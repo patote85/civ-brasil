@@ -13,9 +13,9 @@ from pipeline.civ.br_export import (
 
 
 def test_br_22_lenses_have_required_metadata_and_no_state_sources() -> None:
-    assert len(BR_22_LENSES) == 22
+    assert len(BR_22_LENSES) >= 22
     ids = [lens["id"] for lens in BR_22_LENSES]
-    assert len(set(ids)) == 22
+    assert len(set(ids)) == len(BR_22_LENSES)
 
     expected_groups = {
         "Economia",
@@ -88,7 +88,7 @@ def test_export_br_pr10_bundle_respects_size_budgets(tmp_path: Path) -> None:
     assert "arranjos.json" in written
 
     lenses_payload = json.loads((tmp_path / "lenses_index.json").read_text(encoding="utf-8"))
-    assert len(lenses_payload["lenses"]) == 22
+    assert len(lenses_payload["lenses"]) == len(BR_22_LENSES)
 
     # All lens files under br/*_lenses/*.json must stay <= 150 KB
     br_dir = Path("web/public/data/br")

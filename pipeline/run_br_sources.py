@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from pipeline.checkpoints import write_stage_checkpoint
 from pipeline.reconcile import write_parquet_atomic
+from pipeline.sources.anatel import ensure_anatel_raw_file
 from pipeline.sources.aneel_siga import ensure_aneel_siga_raw_file, load_aneel_siga_from_file
 from pipeline.sources.cnes import ensure_cnes_raw_files, load_cnes_from_files
 from pipeline.sources.ibge_censo import ensure_censo_raw_file
@@ -28,6 +30,7 @@ from pipeline.sources.ipea_atlas_violencia import ensure_atlas_violencia_raw_fil
 from pipeline.sources.ipea_idhm import ensure_ipea_idhm_raw_files, load_ipea_idhm_from_files
 from pipeline.sources.mds_bolsa import ensure_bolsa_familia_raw_files
 from pipeline.sources.rais import ensure_rais_raw_file, load_rais_from_file
+from pipeline.sources.stn_finbra import ensure_finbra_raw_files
 from pipeline.sources.tse import ensure_tse_raw_file, load_tse_from_file
 from pipeline.types import UF_IBGE_CODES, CdMun, UfCode
 
@@ -123,6 +126,20 @@ def run_br_sources_pipeline(
     if atlas_sync.downloaded:
         downloads_count += 1
 
+    finbra_rec_sync, finbra_trib_sync, finbra_records = ensure_finbra_raw_files(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+        pop_by_mun=pop_by_mun,
+    )
+    anatel_sync, anatel_records = ensure_anatel_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    downloads_count += sum(
+        1 for f in (finbra_rec_sync.downloaded, finbra_trib_sync.downloaded, anatel_sync.downloaded)
+        if f
+    )
+
     all_cds = set(all_muns.keys())
     idhm_all = load_ipea_idhm_from_files(idhm_sync.path, gini_sync.path, all_cds)
 
@@ -206,6 +223,10 @@ def run_br_sources_pipeline(
     rows_bf_fam: list[int | None] = []
     rows_bf_val: list[float | None] = []
     rows_san: list[float | None] = []
+    rows_rec_pc: list[float | None] = []
+    rows_autonomia: list[float | None] = []
+    rows_bl_dens: list[float | None] = []
+    rows_bl_acessos: list[int | None] = []
 
     post_2010_missing_idhm: list[str] = []
     for cd in sorted_cds:
@@ -244,6 +265,14 @@ def run_br_sources_pipeline(
         san_rec = san_records.get(cd)
         rows_san.append(san_rec.esgoto_adequado_pct if san_rec is not None else None)
 
+        fin_rec = finbra_records.get(cd)
+        rows_rec_pc.append(fin_rec.receita_corrente_pc if fin_rec is not None else None)
+        rows_autonomia.append(fin_rec.autonomia_fiscal_pct if fin_rec is not None else None)
+
+        ana_rec = anatel_records.get(cd)
+        rows_bl_dens.append(ana_rec.banda_larga_densidade if ana_rec is not None else None)
+        rows_bl_acessos.append(ana_rec.banda_larga_acessos if ana_rec is not None else None)
+
     table = pa.table(
         {
             "cd_mun": rows_cd,
@@ -265,6 +294,10 @@ def run_br_sources_pipeline(
             "bf_familias": rows_bf_fam,
             "bf_valor_mil": rows_bf_val,
             "saneamento_esgoto_pct": rows_san,
+            "receita_corrente_pc": rows_rec_pc,
+            "autonomia_fiscal_pct": rows_autonomia,
+            "banda_larga_densidade": rows_bl_dens,
+            "banda_larga_acessos": rows_bl_acessos,
         },
         schema=pa.schema(
             [
@@ -287,6 +320,10 @@ def run_br_sources_pipeline(
                 ("bf_familias", pa.int64()),
                 ("bf_valor_mil", pa.float64()),
                 ("saneamento_esgoto_pct", pa.float64()),
+                ("receita_corrente_pc", pa.float64()),
+                ("autonomia_fiscal_pct", pa.float64()),
+                ("banda_larga_densidade", pa.float64()),
+                ("banda_larga_acessos", pa.int64()),
             ]
         ),
     )
@@ -309,6 +346,8 @@ def run_br_sources_pipeline(
             "ipea_atlas_violencia": sum(1 for v in rows_homic if v is not None),
             "mds_bolsa_familia": sum(1 for v in rows_bf_fam if v is not None),
             "ibge_saneamento_2022": sum(1 for v in rows_san if v is not None),
+            "stn_finbra": sum(1 for v in rows_rec_pc if v is not None),
+            "anatel_banda_larga": sum(1 for v in rows_bl_dens if v is not None),
         },
         "post_2010_missing_idhm": post_2010_missing_idhm,
         "totals": {
@@ -320,6 +359,7 @@ def run_br_sources_pipeline(
             "tse_aptos": sum(v for v in rows_tse_aptos if v is not None),
             "tse_comparecimento": sum(v for v in rows_tse_comp if v is not None),
             "bf_familias": sum(v for v in rows_bf_fam if v is not None),
+            "banda_larga_acessos": sum(v for v in rows_bl_acessos if v is not None),
             "usinas_count": sum(c for c, _ in usinas_by_uf.values()),
             "usinas_mw": round(sum(mw for _, mw in usinas_by_uf.values()), 1),
         },
@@ -328,6 +368,70 @@ def run_br_sources_pipeline(
     print(json.dumps(checkpoint["totals"], indent=2, ensure_ascii=False))
     print(json.dumps(checkpoint["coverage"], indent=2, ensure_ascii=False))
     return checkpoint
+
+
+def enrich_br_indicators_with_extra_sources(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    raw_root: Path | None = None,
+    manifest_path: Path = MANIFEST_PATH,
+) -> dict[str, int]:
+    """Enrich an existing br_municipios_indicators.parquet with Wave 1+ sources."""
+    existing = pq.read_table(indicators_path)
+    rows = existing.to_pylist()
+    pop_by_mun: dict[CdMun, int] = {
+        CdMun(str(r["cd_mun"])): int(r["pop_2022"] or 0) for r in rows
+    }
+
+    _, _, finbra_records = ensure_finbra_raw_files(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+        pop_by_mun=pop_by_mun,
+    )
+    _, anatel_records = ensure_anatel_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+
+    extra_fields: dict[str, tuple[pa.DataType, list[Any]]] = {
+        "receita_corrente_pc": (pa.float64(), []),
+        "autonomia_fiscal_pct": (pa.float64(), []),
+        "banda_larga_densidade": (pa.float64(), []),
+        "banda_larga_acessos": (pa.int64(), []),
+    }
+    for r in rows:
+        cd = CdMun(str(r["cd_mun"]))
+        fin_rec = finbra_records.get(cd)
+        ana_rec = anatel_records.get(cd)
+        extra_fields["receita_corrente_pc"][1].append(
+            fin_rec.receita_corrente_pc if fin_rec is not None else None
+        )
+        extra_fields["autonomia_fiscal_pct"][1].append(
+            fin_rec.autonomia_fiscal_pct if fin_rec is not None else None
+        )
+        extra_fields["banda_larga_densidade"][1].append(
+            ana_rec.banda_larga_densidade if ana_rec is not None else None
+        )
+        extra_fields["banda_larga_acessos"][1].append(
+            ana_rec.banda_larga_acessos if ana_rec is not None else None
+        )
+
+    out_table = existing
+    for col_name, (col_type, col_vals) in extra_fields.items():
+        arr = pa.array(col_vals, type=col_type)
+        idx = out_table.schema.get_field_index(col_name)
+        if idx >= 0:
+            out_table = out_table.set_column(idx, col_name, arr)
+        else:
+            out_table = out_table.append_column(col_name, arr)
+
+    write_parquet_atomic(out_table, indicators_path)
+    return {
+        "mun_count": len(rows),
+        "stn_finbra": sum(1 for v in extra_fields["receita_corrente_pc"][1] if v is not None),
+        "anatel_banda_larga": sum(
+            1 for v in extra_fields["banda_larga_densidade"][1] if v is not None
+        ),
+    }
 
 
 if __name__ == "__main__":
