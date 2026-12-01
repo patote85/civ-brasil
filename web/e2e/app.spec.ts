@@ -117,6 +117,7 @@ test("restores shareable URL state (lens, Civ mode, and City View)", async ({ pa
   await expect(cityDrawer).toContainText("São José dos Campos");
 
   // Default statewide camera must be preserved (no implicit zoom x/y/z injected)
+  await page.locator("#btn-share-menu").click();
   await page.locator("#btn-share").click();
   const sharedUrl = new URL(page.url());
   expect(sharedUrl.searchParams.get("cidade")).toBe("3549904");
@@ -125,7 +126,7 @@ test("restores shareable URL state (lens, Civ mode, and City View)", async ({ pa
 
   // Rapid second click must not leave the button stuck on a feedback label
   await page.locator("#btn-share").click();
-  await expect(page.locator("#btn-share")).toHaveText("Compartilhar", { timeout: 3000 });
+  await expect(page.locator("#btn-share")).toHaveText("Copiar link desta visão", { timeout: 3000 });
   expect(consoleErrors).toEqual([]);
 });
 
@@ -388,3 +389,50 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 14: Help modal (?), WASD/arrow pan, +/- zoom, and Share popover", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/");
+  await expect(page.locator("#status")).toContainText("1091 hexes");
+
+  // Open Help via ? button and close with Escape
+  await page.locator("#btn-help").click();
+  const helpModal = page.locator("#help-modal");
+  await expect(helpModal).toBeVisible();
+  await expect(helpModal).toContainText("Mover");
+  await expect(helpModal).toContainText("Explorar");
+  await expect(helpModal).toContainText("Painéis");
+  await page.keyboard.press("Escape");
+  await expect(helpModal).toBeHidden();
+
+  // Toggle Help via '?' keyboard shortcut
+  await page.keyboard.press("?");
+  await expect(helpModal).toBeVisible();
+  await page.keyboard.press("?");
+  await expect(helpModal).toBeHidden();
+
+  // Keyboard pan (w, d) and zoom (+) update shareable URL camera
+  await page.keyboard.press("w");
+  await page.keyboard.press("d");
+  await page.keyboard.press("+");
+  const movedUrl = new URL(page.url());
+  expect(movedUrl.searchParams.get("z")).not.toBeNull();
+  expect(Number(movedUrl.searchParams.get("x"))).toBeGreaterThan(500);
+  expect(Number(movedUrl.searchParams.get("y"))).toBeLessThan(350);
+
+  // Share popover groups copy link and PNG export
+  await page.locator("#btn-share-menu").click();
+  await expect(page.locator("#share-popover")).toBeVisible();
+  await expect(page.locator("#btn-share")).toBeVisible();
+  await expect(page.locator("#btn-png")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#share-popover")).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+});
+

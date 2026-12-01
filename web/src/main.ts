@@ -15,6 +15,7 @@ import {
 } from "./br/brData";
 import { renderArranjoView, renderBrMunView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
+import { computePinchZoom, renderHelpModal, zoomAtPoint } from "./help/helpModal";
 import {
   normalizeSearchText,
   parseArranjosDataset,
@@ -87,14 +88,18 @@ async function bootstrap(): Promise<void> {
   const btnPoints = document.getElementById("btn-points");
   const btnExplorer = document.getElementById("btn-explorer");
   const btnAlmanac = document.getElementById("btn-almanac");
+  const btnShareMenu = document.getElementById("btn-share-menu");
+  const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
   const btnPng = document.getElementById("btn-png");
+  const btnHelp = document.getElementById("btn-help");
   const btnReset = document.getElementById("btn-reset");
   const btnSearch = document.getElementById("btn-search");
   const btnCloseSearch = document.getElementById("btn-close-search");
   const searchModal = document.getElementById("search-modal");
   const explorerModal = document.getElementById("explorer-modal");
   const almanacModal = document.getElementById("almanac-modal");
+  const helpModal = document.getElementById("help-modal");
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
 
@@ -114,14 +119,18 @@ async function bootstrap(): Promise<void> {
     !btnPoints ||
     !btnExplorer ||
     !btnAlmanac ||
+    !btnShareMenu ||
+    !sharePopover ||
     !btnShare ||
     !btnPng ||
+    !btnHelp ||
     !btnReset ||
     !btnSearch ||
     !btnCloseSearch ||
     !searchModal ||
     !explorerModal ||
     !almanacModal ||
+    !helpModal ||
     !(searchInput instanceof HTMLInputElement) ||
     !searchResults
   ) {
@@ -505,6 +514,12 @@ async function bootstrap(): Promise<void> {
       brandSubtitle.textContent = nextSubtitle;
       btnScopeBr.textContent = nextScopeBtnLabel;
       btnExplorer.classList.remove("hidden");
+      searchInput.placeholder =
+        normalized === "BR"
+          ? "Buscar entre os 5.570 municípios do Brasil…"
+          : normalized === "SP"
+            ? "Buscar entre os 645 municípios de SP (ex.: São José dos Campos)…"
+            : `Buscar município em ${BR_UF_NAMES[normalized] ?? normalized}…`;
 
       if (resetCamera) {
         camera.x = 500;
@@ -553,12 +568,28 @@ async function bootstrap(): Promise<void> {
     return;
   }
 
+  const activePointers = new Map<number, { x: number; y: number }>();
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1.0;
+
   canvas.addEventListener("pointerdown", (e) => {
-    dragging = true;
-    downX = e.clientX;
-    downY = e.clientY;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const p0 = pts[0];
+      const p1 = pts[1];
+      if (p0 && p1) {
+        pinchStartDist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        pinchStartZoom = camera.zoom;
+      }
+      dragging = false;
+    } else {
+      dragging = true;
+      downX = e.clientX;
+      downY = e.clientY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    }
     canvas.setPointerCapture(e.pointerId);
   });
 
@@ -589,6 +620,20 @@ async function bootstrap(): Promise<void> {
   };
 
   canvas.addEventListener("pointermove", (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointers.size === 2 && pinchStartDist > 0) {
+      const pts = Array.from(activePointers.values());
+      const p0 = pts[0];
+      const p1 = pts[1];
+      if (p0 && p1) {
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        camera.zoom = computePinchZoom(pinchStartDist, dist, pinchStartZoom);
+        redraw();
+      }
+      return;
+    }
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
@@ -621,8 +666,26 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  canvas.addEventListener("pointercancel", (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinchStartDist = 0;
+    dragging = false;
+  });
+
   canvas.addEventListener("pointerup", (e) => {
-    const wasClick = Math.hypot(e.clientX - downX, e.clientY - downY) < 5;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1) {
+      pinchStartDist = 0;
+      const remaining = Array.from(activePointers.values())[0];
+      if (remaining) {
+        lastX = remaining.x;
+        lastY = remaining.y;
+      }
+      dragging = false;
+      return;
+    }
+    const wasClick = pinchStartDist === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 5;
+    pinchStartDist = 0;
     dragging = false;
     if (!wasClick) return;
     const rect = canvas.getBoundingClientRect();
@@ -709,16 +772,44 @@ async function bootstrap(): Promise<void> {
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
       camera.zoom = Math.max(0.75, Math.min(7.0, camera.zoom * factor));
+      syncUrl();
       redraw();
     },
     { passive: false },
   );
 
-  minimap.addEventListener("click", (e) => {
-    const rect = minimap.getBoundingClientRect();
-    camera.x = ((e.clientX - rect.left) / minimap.width) * 1000;
-    camera.y = ((e.clientY - rect.top) / minimap.height) * 700;
+  canvas.addEventListener("dblclick", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const [wx, wy] = renderer.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, camera);
+    const nextCam = zoomAtPoint(camera, wx, wy, camera.zoom * 1.65);
+    camera.x = nextCam.x;
+    camera.y = nextCam.y;
+    camera.zoom = nextCam.zoom;
+    syncUrl();
     redraw();
+  });
+
+  let minimapDragging = false;
+  const jumpMinimap = (e: PointerEvent): void => {
+    const rect = minimap.getBoundingClientRect();
+    camera.x = Math.max(0, Math.min(1000, ((e.clientX - rect.left) / minimap.width) * 1000));
+    camera.y = Math.max(0, Math.min(700, ((e.clientY - rect.top) / minimap.height) * 700));
+    syncUrl();
+    redraw();
+  };
+  minimap.addEventListener("pointerdown", (e) => {
+    minimapDragging = true;
+    minimap.setPointerCapture(e.pointerId);
+    jumpMinimap(e);
+  });
+  minimap.addEventListener("pointermove", (e) => {
+    if (minimapDragging) jumpMinimap(e);
+  });
+  minimap.addEventListener("pointerup", () => {
+    minimapDragging = false;
+  });
+  minimap.addEventListener("pointercancel", () => {
+    minimapDragging = false;
   });
 
   const toggleMode = (): void => {
@@ -727,6 +818,14 @@ async function bootstrap(): Promise<void> {
     btnMode.textContent = mode === "atlas" ? "Modo: Atlas" : "Modo: Civ";
     syncUrl();
     syncLegend();
+    redraw();
+  };
+
+  const cyclePoints = (): void => {
+    pointsMode = pointsMode === "auto" ? "on" : pointsMode === "on" ? "off" : "auto";
+    btnPoints.textContent =
+      pointsMode === "auto" ? "Pontos: AUTO" : pointsMode === "on" ? "Pontos: ON" : "Pontos: OFF";
+    syncUrl();
     redraw();
   };
 
@@ -746,13 +845,7 @@ async function bootstrap(): Promise<void> {
     btnBanners.textContent = showBanners ? "Cidades: ON" : "Cidades: OFF";
     redraw();
   });
-  btnPoints.addEventListener("click", () => {
-    pointsMode = pointsMode === "auto" ? "on" : pointsMode === "on" ? "off" : "auto";
-    btnPoints.textContent =
-      pointsMode === "auto" ? "Pontos: AUTO" : pointsMode === "on" ? "Pontos: ON" : "Pontos: OFF";
-    syncUrl();
-    redraw();
-  });
+  btnPoints.addEventListener("click", cyclePoints);
   btnReset.addEventListener("click", () => {
     camera.x = 500;
     camera.y = 350;
@@ -761,7 +854,26 @@ async function bootstrap(): Promise<void> {
     closeCityView();
     redraw();
   });
-  const shareDefaultLabel = btnShare.textContent?.trim() || "Compartilhar";
+  const closeSharePopover = (): void => {
+    sharePopover.classList.add("hidden");
+    btnShareMenu.setAttribute("aria-expanded", "false");
+  };
+  btnShareMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isHidden = sharePopover.classList.contains("hidden");
+    sharePopover.classList.toggle("hidden", !isHidden);
+    btnShareMenu.setAttribute("aria-expanded", String(isHidden));
+  });
+  document.addEventListener("click", (e) => {
+    if (!sharePopover.classList.contains("hidden")) {
+      const target = e.target;
+      if (target instanceof Node && !sharePopover.contains(target) && target !== btnShareMenu) {
+        closeSharePopover();
+      }
+    }
+  });
+
+  const shareDefaultLabel = btnShare.textContent?.trim() || "Copiar link desta visão";
   let shareResetTimer: number | null = null;
   const setShareFeedback = (label: string): void => {
     if (shareResetTimer !== null) {
@@ -786,6 +898,7 @@ async function bootstrap(): Promise<void> {
     );
   });
   btnPng.addEventListener("click", () => {
+    closeSharePopover();
     const link = document.createElement("a");
     link.download = `civ-brasil-${grid.uf.toLowerCase()}-${activeLensMeta.id}.png`;
     link.href = renderer.exportPngDataUrl(activeLensMeta, grid);
@@ -928,6 +1041,18 @@ async function bootstrap(): Promise<void> {
     if (e.target === explorerModal) closeExplorer();
   });
 
+  const closeHelp = (): void => {
+    helpModal.classList.add("hidden");
+  };
+  const openHelp = (): void => {
+    renderHelpModal(helpModal, closeHelp);
+    helpModal.classList.remove("hidden");
+  };
+  btnHelp.addEventListener("click", openHelp);
+  helpModal.addEventListener("click", (e) => {
+    if (e.target === helpModal) closeHelp();
+  });
+
   btnSearch.addEventListener("click", openSearch);
   btnCloseSearch.addEventListener("click", () => searchModal.classList.add("hidden"));
   searchModal.addEventListener("click", (e) => {
@@ -946,24 +1071,68 @@ async function bootstrap(): Promise<void> {
         searchModal.classList.add("hidden");
         closeExplorer();
         closeAlmanac();
+        closeHelp();
       }
       return;
     }
-    if (e.key === "/" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) {
+    const lower = e.key.toLowerCase();
+    const panStep = 45 / camera.zoom;
+
+    if (e.key === "?" || (e.shiftKey && e.key === "/")) {
+      e.preventDefault();
+      if (helpModal.classList.contains("hidden")) openHelp();
+      else closeHelp();
+    } else if (e.key === "/" || ((e.ctrlKey || e.metaKey) && lower === "k")) {
       e.preventDefault();
       openSearch();
-    } else if (e.key.toLowerCase() === "e") {
+    } else if (lower === "e") {
       e.preventDefault();
-      openExplorer();
-    } else if (e.key.toLowerCase() === "m") {
+      void openExplorer();
+    } else if (lower === "m") {
       toggleMode();
-    } else if (e.key.toLowerCase() === "l") {
+    } else if (lower === "r") {
+      cyclePoints();
+    } else if (lower === "l") {
       const idx = lensIndex.lenses.findIndex((l) => l.id === activeLensMeta.id);
       const step = e.shiftKey ? -1 : 1;
       const next = lensIndex.lenses[(idx + step + lensIndex.lenses.length) % lensIndex.lenses.length];
       if (next) void loadLens(next.id);
+    } else if (e.key === "ArrowUp" || lower === "w") {
+      e.preventDefault();
+      camera.y -= panStep;
+      syncUrl();
+      redraw();
+    } else if (e.key === "ArrowDown" || lower === "s") {
+      e.preventDefault();
+      camera.y += panStep;
+      syncUrl();
+      redraw();
+    } else if (e.key === "ArrowLeft" || lower === "a") {
+      e.preventDefault();
+      camera.x -= panStep;
+      syncUrl();
+      redraw();
+    } else if (e.key === "ArrowRight" || lower === "d") {
+      e.preventDefault();
+      camera.x += panStep;
+      syncUrl();
+      redraw();
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      camera.zoom = Math.max(0.75, Math.min(7.0, camera.zoom * 1.25));
+      syncUrl();
+      redraw();
+    } else if (e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      camera.zoom = Math.max(0.75, Math.min(7.0, camera.zoom / 1.25));
+      syncUrl();
+      redraw();
     } else if (e.key === "Escape") {
-      if (!almanacModal.classList.contains("hidden")) {
+      if (!sharePopover.classList.contains("hidden")) {
+        closeSharePopover();
+      } else if (!helpModal.classList.contains("hidden")) {
+        closeHelp();
+      } else if (!almanacModal.classList.contains("hidden")) {
         closeAlmanac();
       } else if (!explorerModal.classList.contains("hidden")) {
         closeExplorer();
