@@ -8,7 +8,6 @@ from typing import Any
 
 import pyarrow.parquet as pq
 
-from pipeline.reconcile import write_parquet_atomic as _unused  # noqa: F401
 from pipeline.sources._common import atomic_write_bytes
 
 _UF_TO_REGION: dict[str, str] = {
