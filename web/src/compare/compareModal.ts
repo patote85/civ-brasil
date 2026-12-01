@@ -92,18 +92,25 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
     const normA = normalizeSearchText(filterA);
     const normB = normalizeSearchText(filterB);
 
+    const buildMunList = (selectedCd: string, normNeedle: string): ExplorerRow[] => {
+      const filtered = sortedMuns
+        .filter((m) => !normNeedle || normalizeSearchText(m.nome).includes(normNeedle))
+        .slice(0, 80);
+      if (!filtered.some((m) => m.cd_mun === selectedCd)) {
+        const selectedRow = sortedMuns.find((m) => m.cd_mun === selectedCd);
+        if (selectedRow) return [selectedRow, ...filtered];
+      }
+      return filtered;
+    };
+
     const listA = isMun
-      ? sortedMuns
-          .filter((m) => m.cd_mun === selMunA || !normA || normalizeSearchText(m.nome).includes(normA))
-          .slice(0, 80)
+      ? buildMunList(selMunA, normA)
       : sortedUfs.filter(
           (u) => u.uf === selUfA || !normA || normalizeSearchText(`${u.nome} ${u.uf}`).includes(normA),
         );
 
     const listB = isMun
-      ? sortedMuns
-          .filter((m) => m.cd_mun === selMunB || !normB || normalizeSearchText(m.nome).includes(normB))
-          .slice(0, 80)
+      ? buildMunList(selMunB, normB)
       : sortedUfs.filter(
           (u) => u.uf === selUfB || !normB || normalizeSearchText(`${u.nome} ${u.uf}`).includes(normB),
         );

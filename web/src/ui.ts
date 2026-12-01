@@ -247,10 +247,16 @@ export function renderLegend(
   activeBucket: number | null,
   onHoverBucket: (bucketIndex: number | null) => void,
   onInterpret?: () => void,
-  options?: { collapsed?: boolean; onToggleCollapse?: () => void },
+  options?: {
+    collapsed?: boolean;
+    onToggleCollapse?: () => void;
+    lockedBucket?: number | null;
+    onSelectBucket?: (bucketIndex: number | null) => void;
+  },
 ): void {
   container.replaceChildren();
   const collapsed = Boolean(options?.collapsed);
+  const lockedBucket = options?.lockedBucket ?? null;
   container.classList.toggle("collapsed", collapsed);
 
   const header = document.createElement("div");
@@ -260,6 +266,20 @@ export function renderLegend(
   title.className = "legend-title";
   title.textContent = `${lensMeta.civ_name} · ${lensMeta.br_name}`;
 
+  const headerControls = document.createElement("div");
+  headerControls.className = "legend-header-controls";
+
+  if (lockedBucket !== null) {
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "legend-clear-btn";
+    clearBtn.dataset.testid = "legend-clear-filter";
+    clearBtn.textContent = "Limpar filtro";
+    clearBtn.title = "Remover filtro de faixa no mapa";
+    clearBtn.addEventListener("click", () => options?.onSelectBucket?.(null));
+    headerControls.appendChild(clearBtn);
+  }
+
   const toggleBtn = document.createElement("button");
   toggleBtn.type = "button";
   toggleBtn.className = "legend-toggle-btn";
@@ -268,24 +288,56 @@ export function renderLegend(
   toggleBtn.title = collapsed ? "Expandir legenda" : "Recolher legenda";
   toggleBtn.textContent = collapsed ? "▾" : "▴";
   toggleBtn.addEventListener("click", () => options?.onToggleCollapse?.());
+  headerControls.appendChild(toggleBtn);
 
-  header.append(title, toggleBtn);
+  header.append(title, headerControls);
 
   const sub = document.createElement("div");
   sub.className = "legend-sub";
-  sub.textContent =
-    lensMeta.id === "terreno"
-      ? "Passe o mouse para destacar um bioma"
-      : `Unidade: ${lensMeta.unit}`;
+  if (lockedBucket !== null) {
+    sub.textContent = "Filtro ativo no mapa · clique na faixa para limpar";
+  } else {
+    sub.textContent =
+      lensMeta.id === "terreno"
+        ? "Clique em um bioma para filtrar no mapa"
+        : `Unidade: ${lensMeta.unit} · clique na faixa para filtrar`;
+  }
 
   const list = document.createElement("ul");
   list.className = "legend-items";
+
+  const bindBucketItem = (item: HTMLLIElement, idx: number): void => {
+    const isLocked = lockedBucket === idx;
+    const isActive = activeBucket === idx || isLocked;
+    item.className = isLocked
+      ? "legend-item active locked"
+      : isActive
+        ? "legend-item active"
+        : "legend-item";
+    item.role = "button";
+    item.tabIndex = 0;
+    item.dataset.bucketIdx = String(idx);
+    item.setAttribute("aria-pressed", String(isLocked));
+
+    const toggleBucket = (): void => {
+      options?.onSelectBucket?.(isLocked ? null : idx);
+    };
+    item.addEventListener("mouseenter", () => onHoverBucket(idx));
+    item.addEventListener("mouseleave", () => onHoverBucket(null));
+    item.addEventListener("click", toggleBucket);
+    item.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        toggleBucket();
+      }
+    });
+  };
 
   if (lensMeta.id === "terreno") {
     BIOME_ORDER.forEach((biomeId, idx) => {
       const style = BIOME_STYLES[biomeId];
       const item = document.createElement("li");
-      item.className = activeBucket === idx ? "legend-item active" : "legend-item";
+      bindBucketItem(item, idx);
 
       const swatch = document.createElement("span");
       swatch.className = "legend-swatch";
@@ -294,8 +346,6 @@ export function renderLegend(
       const label = document.createElement("span");
       label.textContent = style.label;
 
-      item.addEventListener("mouseenter", () => onHoverBucket(idx));
-      item.addEventListener("mouseleave", () => onHoverBucket(null));
       item.append(swatch, label);
       list.appendChild(item);
     });
@@ -303,7 +353,7 @@ export function renderLegend(
     const buckets = buildLegendBuckets(lensData, lensMeta.palette, mode);
     buckets.forEach((bucket, idx) => {
       const item = document.createElement("li");
-      item.className = activeBucket === idx ? "legend-item active" : "legend-item";
+      bindBucketItem(item, idx);
 
       const swatch = document.createElement("span");
       swatch.className = "legend-swatch";
@@ -312,8 +362,6 @@ export function renderLegend(
       const label = document.createElement("span");
       label.textContent = bucket.label;
 
-      item.addEventListener("mouseenter", () => onHoverBucket(idx));
-      item.addEventListener("mouseleave", () => onHoverBucket(null));
       item.append(swatch, label);
       list.appendChild(item);
     });
