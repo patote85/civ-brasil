@@ -157,3 +157,37 @@ test("loads Brazil H3 res 3 overview and drills down on-demand into AM, PE, and 
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("defaults to Civ 4X mode with Terreno biome lens and toggles cleanly to Atlas", async ({
+  page,
+}, testInfo) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/");
+  await expect(page.locator("#btn-mode")).toHaveText("Modo: Civ");
+  await expect(page.locator("body")).toHaveAttribute("data-mode", "civ");
+  await expect(page.locator("#legend")).toContainText("Terreno");
+  await expect(page.locator("#legend")).toContainText("Mata Atlântica");
+
+  if (testInfo.project.name === "desktop-1280x800") {
+    await page.screenshot({ path: "../docs/evidencias/pr8/desktop-sp-civ-4x.png" });
+  }
+
+  await page.goto("/?uf=BR");
+  await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
+  await expect(page.locator("#legend")).toContainText("Amazônia");
+
+  if (testInfo.project.name === "desktop-1280x800") {
+    await page.screenshot({ path: "../docs/evidencias/pr8/desktop-br-civ-4x.png" });
+  }
+
+  await page.locator("#btn-mode").click();
+  await expect(page.locator("#btn-mode")).toHaveText("Modo: Atlas");
+  await expect(page.locator("body")).toHaveAttribute("data-mode", "atlas");
+  expect(consoleErrors).toEqual([]);
+});
+

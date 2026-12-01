@@ -5,6 +5,7 @@ import {
   renderAlmanac,
   type SourcesCatalog,
 } from "./almanac/almanac";
+import { buildTerrainLens, TERRAIN_LENS_META } from "./art/terrain";
 import {
   BR_BASE_LENSES,
   BR_UF_NAMES,
@@ -140,7 +141,7 @@ async function bootstrap(): Promise<void> {
   const cityByCd = new Map<string, CityProfile>();
   const cityByNormName = new Map<string, CityProfile>();
 
-  let mode: VisualMode = initialUrlState.mode ?? "atlas";
+  let mode: VisualMode = initialUrlState.mode ?? "civ";
   let showBanners = true;
   let pointsMode: PointsMode = initialUrlState.pointsMode ?? "auto";
   let hoverIndex: number | null = null;
@@ -158,6 +159,7 @@ async function bootstrap(): Promise<void> {
     zoom: initialUrlState.camZ ?? 1.0,
   };
 
+  document.body.dataset.mode = mode;
   btnMode.textContent = mode === "atlas" ? "Modo: Atlas" : "Modo: Civ";
   btnPoints.textContent =
     pointsMode === "auto" ? "Pontos: AUTO" : pointsMode === "on" ? "Pontos: ON" : "Pontos: OFF";
@@ -199,6 +201,7 @@ async function bootstrap(): Promise<void> {
   const redraw = (): void => {
     const ms = renderer.render({
       grid,
+      ufDom: activeScope === "BR" ? brOverview?.ufDom : undefined,
       lensMeta: activeLensMeta,
       lensData: activeLensData,
       mode,
@@ -234,7 +237,9 @@ async function bootstrap(): Promise<void> {
     const cacheKey = `${targetScope}:${lensId}`;
     let data = lensCache.get(cacheKey);
     if (!data) {
-      if (targetScope === "BR" && brOverview) {
+      if (lensId === TERRAIN_LENS_META.id) {
+        data = buildTerrainLens(grid, targetScope === "BR" ? brOverview?.ufDom : undefined);
+      } else if (targetScope === "BR" && brOverview) {
         data = brOverview.lenses[lensId];
       } else if (targetScope === "SP") {
         const raw = await fetchJson(`/data/sp/lentes/${lensId}.json`);
@@ -338,7 +343,9 @@ async function bootstrap(): Promise<void> {
       if (mySeq !== loadSeq) return;
       activeScope = normalized;
       grid = nextGrid;
-      lensIndex = nextLensIndex;
+      lensIndex = nextLensIndex.lenses.some((l) => l.id === TERRAIN_LENS_META.id)
+        ? nextLensIndex
+        : { uf: nextLensIndex.uf, lenses: [TERRAIN_LENS_META, ...nextLensIndex.lenses] };
       selectedIndex = null;
       hoverIndex = null;
       filterBucket = null;
@@ -513,6 +520,7 @@ async function bootstrap(): Promise<void> {
 
   const toggleMode = (): void => {
     mode = mode === "atlas" ? "civ" : "atlas";
+    document.body.dataset.mode = mode;
     btnMode.textContent = mode === "atlas" ? "Modo: Atlas" : "Modo: Civ";
     syncUrl();
     syncLegend();

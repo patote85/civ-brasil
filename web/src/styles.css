@@ -782,4 +782,64 @@ body {
   }
 }
 
+.yield-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.yield-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.turn-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(212, 162, 38, 0.14);
+  border: 1px solid rgba(212, 162, 38, 0.55);
+  color: #f6e05e;
+}
+
+body[data-mode="civ"] .topbar {
+  background: linear-gradient(180deg, #132234 0%, #0c1724 100%);
+  border-bottom: 1px solid rgba(212, 162, 38, 0.48);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+body[data-mode="civ"] .brand h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.08em;
+  color: #f8d86c;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+body[data-mode="civ"] .lensbar {
+  background: #0b1521;
+  border-bottom: 1px solid rgba(212, 162, 38, 0.28);
+}
+
+body[data-mode="civ"] .lens-btn.active {
+  background: linear-gradient(180deg, #334e6b 0%, #1f334a 100%);
+  border-color: #eab308;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.25);
+}
+
+body[data-mode="civ"] .legend,
+body[data-mode="civ"] .minimap-box,
+body[data-mode="civ"] .city-drawer {
+  border-color: rgba(212, 162, 38, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+body[data-mode="civ"] .legend-title {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #f8d86c;
+}
+
+
 
