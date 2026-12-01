@@ -350,7 +350,7 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "source_label": "MapBiomas · Estatísticas Municipais",
         "ano_ref": 2023,
         "kind": "rate",
-        "unit": "%",
+        "unit": "bioma",
         "scale": "linear",
         "palette": "food",
         "note": (

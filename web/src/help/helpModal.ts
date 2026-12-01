@@ -72,6 +72,7 @@ const CONTROL_SECTIONS: readonly { readonly title: string; readonly rows: readon
     rows: [
       { keys: ["?"], desc: "Abrir esta ajuda e lista de controles" },
       { keys: ["Almanaque"], desc: "Metodologia, rendimentos, biomas, UFs e fontes" },
+      { keys: ["Conselheiros"], desc: "Diagnóstico estratégico e prioridades do território" },
       { keys: ["E"], desc: "Abrir Explorer tabular e gráfico de dispersão" },
       { keys: ["Esc"], desc: "Fechar ajuda, busca, Almanaque, Explorer ou City View" },
     ],
