@@ -206,6 +206,18 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     unit: "aeródromos",
     get: (r) => r.aerodromos_publicos ?? null,
   },
+  {
+    key: "caged_saldo_12m",
+    label: "Dinamismo (Saldo CAGED 12m)",
+    unit: "vagas",
+    get: (r) => r.caged_saldo_12m ?? null,
+  },
+  {
+    key: "ciencia_tec_pc",
+    label: "Ciência & Tec. (STN R$/hab)",
+    unit: "R$/hab",
+    get: (r) => r.ciencia_tec_pc ?? null,
+  },
 ];
 
 const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [

@@ -90,6 +90,19 @@ lenses:
     palette: districts
     note: Quociente Locacional máximo por divisão CNAE 2 dígitos (QL > 2 indica distrito produtivo especializado); média ponderada pela população do hex.
 
+  - id: dinamismo
+    civ_name: Dinamismo
+    br_name: Admissões Novo CAGED (12m)
+    source_id: mte_caged
+    source_label: MTE · Novo CAGED
+    ano_ref: 2026
+    column: caged_admissoes_12m
+    kind: sum
+    unit: admissões
+    scale: quantile
+    palette: production
+    note: Admissões e saldo líquido de empregos formais nos últimos 12 meses (Novo CAGED até out/2026).
+
   - id: ciencia_educacao
     civ_name: Ciência & Educação
     br_name: Matrículas no Ensino Superior
