@@ -107,48 +107,63 @@ export function renderBrMunView(
     if (val === null || val === undefined || !Number.isFinite(val)) return "—";
     if (unit === "R$") return `R$ ${Math.round(val).toLocaleString("pt-BR")}`;
     if (unit === "nota") return val.toFixed(1).replace(".", ",");
+    if (unit === "idx3") return val.toFixed(3).replace(".", ",");
     return formatPtBrCompact(val, unit);
   };
 
-  const kpis: readonly [string, string][] = [
+  const statCardHtml = (label: string, value: string): string => `
+    <div class="city-stat-card">
+      <span class="city-stat-label">${escapeHtml(label)}</span>
+      <strong class="city-stat-value">${escapeHtml(value)}</strong>
+    </div>`;
+
+  const sectionHtml = (title: string, cards: readonly [string, string][]): string => `
+    <section class="city-section">
+      <h3 class="city-section-title">${escapeHtml(title)}</h3>
+      <div class="city-stats-grid">${cards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
+    </section>`;
+
+  const heroCards: readonly [string, string][] = [
     ["População (2022)", fmt(row.pop, "habitantes")],
-    ["PIB (2021)", fmt(row.pib_mil, "R$ mil")],
+    ["Ouro (PIB)", fmt(row.pib_mil, "R$ mil")],
     ["PIB per capita", fmt(row.pib_pc, "R$")],
+    ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],
+  ];
+
+  const financesCards: readonly [string, string][] = [
     ["Receita/hab (SICONFI)", fmt(row.receita_pc, "R$")],
     ["Autonomia Fiscal", fmt(row.autonomia_fiscal_pct, "%")],
-    ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],
     ["Saldo CAGED (12m)", fmt(row.caged_saldo_12m, "vagas")],
     ["C&T / hab (STN)", fmt(row.ciencia_tec_pc, "R$")],
-    ["Banda Larga (ANATEL)", fmt(row.banda_larga_dens, "/100 hab")],
-    ["IDHM (2010)", fmt(row.idhm, "índice")],
-    ["Gini (2010)", fmt(row.gini, "índice")],
+  ];
+
+  const eduHealthCards: readonly [string, string][] = [
     ["IDEB Médio", fmt(row.ideb_medio, "nota")],
     ["Leitos CNES", fmt(row.leitos, "leitos")],
     ["Mort. Infantil", fmt(row.mortalidade_infantil, "/1k")],
+  ];
+
+  const infraCards: readonly [string, string][] = [
+    ["Banda Larga (ANATEL)", fmt(row.banda_larga_dens, "/100 hab")],
     ["Saneamento", fmt(row.saneamento_pct, "%")],
     ["Água (Rede 2022)", fmt(row.agua_rede_pct, "%")],
     ["Aeródromos (ANAC)", fmt(row.aerodromos_publicos, "aeródromos")],
     ["Focos Calor (2025)", fmt(row.focos_calor, "focos")],
-    ["Bolsa Família", fmt(row.bf_familias, "famílias")],
-    ["Part. TSE (2024)", fmt(row.participacao_pct, "%")],
-    ["Homicídios/100k", fmt(row.homicidio_100k, "/100k")],
   ];
 
-  const kpisHtml = kpis
-    .map(
-      ([label, value]) => `
-      <div class="city-kpi">
-        <span>${escapeHtml(label)}</span>
-        <strong>${escapeHtml(value)}</strong>
-      </div>`,
-    )
-    .join("");
+  const civicCards: readonly [string, string][] = [
+    ["Part. TSE (2024)", fmt(row.participacao_pct, "%")],
+    ["IDHM (2010)", fmt(row.idhm, "idx3")],
+    ["Gini (2010)", fmt(row.gini, "idx3")],
+    ["Bolsa Família", fmt(row.bf_familias, "famílias")],
+    ["Homicídios/100k", fmt(row.homicidio_100k, "/100k")],
+  ];
 
   const conselheirosHtml =
     conselheiros && conselheiros.length > 0
       ? `
     <section class="city-section">
-      <h3>Conselheiros do Civ</h3>
+      <h3 class="city-section-title">Conselheiros do Civ</h3>
       <ul class="city-list" data-testid="conselheiros-list">
         ${conselheiros
           .map(
@@ -179,28 +194,37 @@ export function renderBrMunView(
     : "";
 
   container.innerHTML = `
-    <div class="city-drawer-header">
+    <div class="city-header">
       <div>
-        <h2>${escapeHtml(row.nome)} (${escapeHtml(row.uf ?? "")})</h2>
-        <div class="city-subtitle">IBGE ${escapeHtml(row.cd_mun)}${row.regiao ? ` · Região ${escapeHtml(row.regiao)}` : ""}${row.baixa_populacao ? " · < 20k hab" : ""}</div>
+        <h2 class="city-title">${escapeHtml(row.nome)}${row.uf ? ` (${escapeHtml(row.uf)})` : ""}</h2>
+        <div class="city-subtitle">IBGE ${escapeHtml(row.cd_mun)}${row.regiao ? ` · Região ${escapeHtml(row.regiao)}` : ""}${row.baixa_populacao ? " · < 20k hab" : ""} · City View</div>
         ${rankHtml}
       </div>
       <div class="city-header-actions">
         ${compareBtnHtml}
-        <button type="button" class="action-btn" id="btn-close-br-mun">Voltar p/ mapa</button>
+        <button type="button" class="action-btn" id="btn-close-br-mun" aria-label="Fechar City View">Fechar</button>
       </div>
     </div>
 
-    <div class="city-kpis">${kpisHtml}</div>
+    <div class="city-stats-grid">${heroCards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
 
+    ${sectionHtml("Finanças Públicas & Dinamismo (SICONFI · CAGED · STN)", financesCards)}
+    ${sectionHtml("Ciência, Educação & Saúde (INEP · CNES · DATASUS)", eduHealthCards)}
+    ${sectionHtml("Infraestrutura, Conectividade & Ambiente (ANATEL · IBGE · ANAC · INPE)", infraCards)}
+    ${sectionHtml("Indicadores Cívicos, Sociais & Segurança (TSE · IPEA · Ipeadata)", civicCards)}
+    <div id="br-mun-tse-anchor"></div>
     ${conselheirosHtml}
     ${arranjoHtml}
+
+    <footer class="city-footer">
+      Fontes: IBGE Censo 2022 · IBGE PIB 2021 · SICONFI/STN · MTE RAIS/CAGED · ANATEL · INEP · CNES · DATASUS · ANAC · INPE · TSE 2024/2026 · IPEA 2010.
+    </footer>
   `;
 
-  const tseSection = mountTseElectionsSection(container, row.cd_mun);
-  const kpisEl = container.querySelector(".city-kpis");
-  if (kpisEl) {
-    kpisEl.after(tseSection);
+  const anchor = container.querySelector("#br-mun-tse-anchor");
+  if (anchor) {
+    const tseSection = mountTseElectionsSection(container, row.cd_mun);
+    anchor.replaceWith(tseSection);
   }
 
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
