@@ -211,11 +211,41 @@ body {
   backdrop-filter: blur(4px);
 }
 
+.legend-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .legend-title {
   margin: 0;
   font-size: 0.8rem;
   font-weight: 700;
   color: #f6e05e;
+}
+
+.legend-toggle-btn {
+  background: transparent;
+  border: 1px solid #334e6f;
+  border-radius: 4px;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.legend-toggle-btn:hover {
+  border-color: #f6e05e;
+  color: #f6e05e;
+}
+
+.legend.collapsed .legend-sub,
+.legend.collapsed .legend-items,
+.legend.collapsed .legend-meta,
+.legend.collapsed .legend-interpret-btn {
+  display: none;
 }
 
 .legend-sub {
@@ -908,9 +938,7 @@ body[data-mode="civ"] .legend-title {
 }
 
 .share-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
+  position: fixed;
   min-width: 215px;
   background: #0f1826;
   border: 1px solid #2d435e;
@@ -920,7 +948,7 @@ body[data-mode="civ"] .legend-title {
   flex-direction: column;
   gap: 3px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
-  z-index: 40;
+  z-index: 60;
 }
 
 .share-popover.hidden {
@@ -1137,10 +1165,8 @@ body[data-mode="civ"] .legend-title {
 }
 
 .lens-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  width: min(560px, 90vw);
+  position: fixed;
+  width: min(560px, calc(100vw - 20px));
   max-height: 70vh;
   overflow-y: auto;
   background: #0f1826;
@@ -1247,6 +1273,54 @@ body[data-mode="civ"] .legend-title {
 .advisor-jump-btn:hover {
   text-decoration: underline;
 }
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  .yields-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .yields-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .top-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .top-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .top-actions > * {
+    flex-shrink: 0;
+  }
+
+  .lens-buttons {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lens-buttons::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lens-btn {
+    flex-shrink: 0;
+  }
+}
+
 
 
 

@@ -51,7 +51,7 @@ export function parseUrlState(search: string): UrlAppState {
 
 export function serializeUrlState(baseHref: string, state: UrlAppState): string {
   const url = new URL(baseHref);
-  if (state.uf && state.uf !== "SP") url.searchParams.set("uf", state.uf);
+  if (state.uf && state.uf !== "BR") url.searchParams.set("uf", state.uf);
   else url.searchParams.delete("uf");
 
   if (state.lensId) url.searchParams.set("lente", state.lensId);
