@@ -28,6 +28,7 @@ import {
   parsePointsDataset,
   parsePositionalLens,
   parseUfGridDataset,
+  searchBrExplorer,
   searchMunicipalities,
   tryParseOptional,
   type ArranjoProfile,
@@ -46,6 +47,7 @@ import {
 import { mountExplorer } from "./explorer/explorer";
 import { HexMapRenderer, type CameraState } from "./renderer";
 import {
+  applyClampedPopoverPosition,
   buildTooltipHtml,
   renderLegend,
   renderLensButtons,
@@ -151,7 +153,10 @@ async function bootstrap(): Promise<void> {
   let activeScope =
     initialUrlState.uf && (initialUrlState.uf === "BR" || initialUrlState.uf in BR_UF_NAMES)
       ? initialUrlState.uf
-      : "SP";
+      : initialUrlState.cityCd?.startsWith("35")
+        ? "SP"
+        : "BR";
+  let legendCollapsed = window.innerWidth <= 640;
   let grid: UfGridDataset;
   let lensIndex: LensIndex;
   let spGrid: UfGridDataset | null = null;
@@ -202,7 +207,7 @@ async function bootstrap(): Promise<void> {
       lensId: activeLensMeta?.id ?? null,
       mode,
       pointsMode,
-      cityCd: activeScope === "SP" ? activeCityCd : null,
+      cityCd: activeScope === "SP" ? activeCityCd : activeBrMunCd,
       arranjoSlug: activeArranjoSlug,
       camX: camera.x,
       camY: camera.y,
@@ -387,6 +392,13 @@ async function bootstrap(): Promise<void> {
       () => {
         void openAlmanac("lentes");
       },
+      {
+        collapsed: legendCollapsed,
+        onToggleCollapse: () => {
+          legendCollapsed = !legendCollapsed;
+          syncLegend();
+        },
+      },
     );
   };
 
@@ -483,7 +495,7 @@ async function bootstrap(): Promise<void> {
         nextGrid = brOverview.grid;
         nextLensIndex = idx;
         nextSubtitle = "Brasil · 27 UFs · H3 res 3";
-        nextScopeBtnLabel = "Voltar p/ SP";
+        nextScopeBtnLabel = "Explorar SP";
       } else if (normalized === "SP") {
         await ensureSpLoaded();
         if (mySeq !== loadSeq || !spGrid || !spLensIndex) return;
@@ -529,6 +541,7 @@ async function bootstrap(): Promise<void> {
       }
       brandSubtitle.textContent = nextSubtitle;
       btnScopeBr.textContent = nextScopeBtnLabel;
+      btnPoints.classList.toggle("hidden", normalized !== "SP");
       btnExplorer.classList.remove("hidden");
       searchInput.placeholder =
         normalized === "BR"
@@ -567,6 +580,16 @@ async function bootstrap(): Promise<void> {
       if (restoredCity) {
         if (restoredCity.hex_idx >= 0) selectedIndex = restoredCity.hex_idx;
         openCityView(restoredCity);
+        redraw();
+      }
+    } else if (activeScope !== "BR" && initialUrlState.cityCd) {
+      const loaded = await ensureBrExplorerLoaded();
+      const restoredRow = loaded.explorer?.municipios.find(
+        (m) => m.cd_mun === initialUrlState.cityCd,
+      );
+      if (restoredRow) {
+        if (restoredRow.hex_idx >= 0) selectedIndex = restoredRow.hex_idx;
+        openBrMunView(restoredRow);
         redraw();
       }
     } else if (initialUrlState.arranjoSlug) {
@@ -879,6 +902,9 @@ async function bootstrap(): Promise<void> {
     const isHidden = sharePopover.classList.contains("hidden");
     sharePopover.classList.toggle("hidden", !isHidden);
     btnShareMenu.setAttribute("aria-expanded", String(isHidden));
+    if (isHidden) {
+      applyClampedPopoverPosition(btnShareMenu, sharePopover);
+    }
   });
   const closeLensPopover = (): void => {
     const pop = lensButtons.querySelector<HTMLElement>('[data-testid="lens-popover"]');
@@ -933,6 +959,58 @@ async function bootstrap(): Promise<void> {
   });
 
   const renderSearchList = (query: string): void => {
+    if (activeScope === "BR" && query.trim().length > 0) {
+      const targetQuery = query;
+      void ensureBrExplorerLoaded().then((loaded) => {
+        if (activeScope !== "BR" || searchInput.value !== targetQuery) return;
+        const brMatches = loaded.explorer ? searchBrExplorer(loaded.explorer, targetQuery, 25) : [];
+        searchResults.replaceChildren();
+        if (brMatches.length === 0) {
+          const empty = document.createElement("li");
+          empty.className = "search-result-item";
+          empty.textContent = "Nenhum município encontrado.";
+          searchResults.appendChild(empty);
+          return;
+        }
+        for (const row of brMatches) {
+          const li = document.createElement("li");
+          li.className = "search-result-item";
+          li.tabIndex = 0;
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = `${row.nome} (${row.uf})`;
+          const popSpan = document.createElement("span");
+          popSpan.textContent = `${Math.round(row.pop).toLocaleString("pt-BR")} hab.`;
+          li.append(nameSpan, popSpan);
+          const selectBrMatch = (): void => {
+            searchModal.classList.add("hidden");
+            const targetUf = row.uf;
+            if (!targetUf || !(targetUf in BR_UF_NAMES)) return;
+            void loadScope(targetUf, activeLensMeta?.id ?? null).then(() => {
+              if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
+              camera.x = row.x;
+              camera.y = row.y;
+              camera.zoom = 2.8;
+              if (row.uf === "SP") {
+                const profile =
+                  cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
+                if (profile) openCityView(profile);
+                else syncUrl();
+              } else {
+                openBrMunView(row);
+              }
+              redraw();
+            });
+          };
+          li.addEventListener("click", selectBrMatch);
+          li.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") selectBrMatch();
+          });
+          searchResults.appendChild(li);
+        }
+      });
+      return;
+    }
+
     const matches = searchMunicipalities(grid, query, 25);
     searchResults.replaceChildren();
     if (matches.length === 0) {
@@ -957,6 +1035,13 @@ async function bootstrap(): Promise<void> {
         camera.y = match.y;
         camera.zoom = 2.8;
         searchModal.classList.add("hidden");
+        if (activeScope === "BR" && brOverview) {
+          const ufTarget = brOverview.ufDom[match.hexIndex];
+          if (ufTarget && ufTarget in BR_UF_NAMES) {
+            void loadScope(ufTarget, activeLensMeta?.id ?? null);
+            return;
+          }
+        }
         const profile =
           activeScope === "SP" ? cityByNormName.get(normalizeSearchText(match.nome)) : undefined;
         if (profile) {
@@ -1018,7 +1103,21 @@ async function bootstrap(): Promise<void> {
             }
             redraw();
           } else if (row.uf && row.uf in BR_UF_NAMES) {
-            void loadScope(row.uf, activeLensMeta?.id ?? null);
+            void loadScope(row.uf, activeLensMeta?.id ?? null).then(() => {
+              if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
+              camera.x = row.x;
+              camera.y = row.y;
+              camera.zoom = 2.8;
+              if (row.uf === "SP") {
+                const profile =
+                  cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
+                if (profile) openCityView(profile);
+                else syncUrl();
+              } else {
+                openBrMunView(row);
+              }
+              redraw();
+            });
           }
         },
         closeExplorer,

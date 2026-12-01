@@ -56,6 +56,70 @@ export function renderYieldsBar(container: HTMLElement, grid: UfGridDataset): vo
   }
 }
 
+export interface PopoverRect {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export interface PopoverSize {
+  width: number;
+  height: number;
+}
+
+export function computeClampedPopoverPosition(
+  anchorRect: PopoverRect,
+  popSize: PopoverSize,
+  vw: number,
+  vh: number,
+  margin = 10,
+): { left: number; top: number; maxHeight: number } {
+  const maxWidth = Math.max(200, vw - margin * 2);
+  const effectiveW = Math.min(popSize.width, maxWidth);
+  const maxHeight = Math.max(160, vh - margin * 2);
+  const effectiveH = Math.min(popSize.height, maxHeight);
+
+  let left = anchorRect.left;
+  if (left + effectiveW > vw - margin) {
+    left = anchorRect.right - effectiveW;
+  }
+  left = Math.max(margin, Math.min(left, vw - margin - effectiveW));
+
+  let top = anchorRect.bottom + 6;
+  if (top + effectiveH > vh - margin) {
+    const aboveTop = anchorRect.top - 6 - effectiveH;
+    if (aboveTop >= margin) {
+      top = aboveTop;
+    } else {
+      top = Math.max(margin, vh - margin - effectiveH);
+    }
+  }
+
+  return {
+    left: Math.round(left),
+    top: Math.round(top),
+    maxHeight: Math.round(maxHeight),
+  };
+}
+
+export function applyClampedPopoverPosition(anchor: HTMLElement, popover: HTMLElement): void {
+  const anchorRect = anchor.getBoundingClientRect();
+  const rect = popover.getBoundingClientRect();
+  const popWidth = rect.width || popover.offsetWidth || 320;
+  const popHeight = rect.height || popover.offsetHeight || 360;
+  const { left, top, maxHeight } = computeClampedPopoverPosition(
+    anchorRect,
+    { width: popWidth, height: popHeight },
+    window.innerWidth,
+    window.innerHeight,
+  );
+  const boundedMaxHeight = Math.min(maxHeight, Math.max(160, window.innerHeight - top - 10));
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+  popover.style.maxHeight = `${boundedMaxHeight}px`;
+}
+
 const QUICK_LENS_PRIORITY = ["terreno", "ouro", "producao", "cidadaos", "populacao", "educacao"];
 
 export function renderLensButtons(
@@ -90,7 +154,8 @@ export function renderLensButtons(
     btn.role = "tab";
     btn.ariaSelected = String(lens.id === activeId);
     btn.className = lens.id === activeId ? "lens-btn active" : "lens-btn";
-    btn.textContent = `${lens.civ_name} (${lens.br_name})`;
+    btn.textContent = lens.civ_name;
+    btn.title = `${lens.civ_name} (${lens.br_name})`;
     btn.dataset.lensId = lens.id;
     btn.addEventListener("click", () => onSelect(lens.id));
     container.appendChild(btn);
@@ -164,6 +229,9 @@ export function renderLensButtons(
       const willOpen = popover.classList.contains("hidden");
       popover.classList.toggle("hidden", !willOpen);
       moreBtn.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        applyClampedPopoverPosition(moreBtn, popover);
+      }
     });
 
     wrap.append(moreBtn, popover);
@@ -179,12 +247,29 @@ export function renderLegend(
   activeBucket: number | null,
   onHoverBucket: (bucketIndex: number | null) => void,
   onInterpret?: () => void,
+  options?: { collapsed?: boolean; onToggleCollapse?: () => void },
 ): void {
   container.replaceChildren();
+  const collapsed = Boolean(options?.collapsed);
+  container.classList.toggle("collapsed", collapsed);
+
+  const header = document.createElement("div");
+  header.className = "legend-header";
 
   const title = document.createElement("h2");
   title.className = "legend-title";
   title.textContent = `${lensMeta.civ_name} · ${lensMeta.br_name}`;
+
+  const toggleBtn = document.createElement("button");
+  toggleBtn.type = "button";
+  toggleBtn.className = "legend-toggle-btn";
+  toggleBtn.dataset.testid = "legend-toggle";
+  toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+  toggleBtn.title = collapsed ? "Expandir legenda" : "Recolher legenda";
+  toggleBtn.textContent = collapsed ? "▾" : "▴";
+  toggleBtn.addEventListener("click", () => options?.onToggleCollapse?.());
+
+  header.append(title, toggleBtn);
 
   const sub = document.createElement("div");
   sub.className = "legend-sub";
@@ -250,7 +335,7 @@ export function renderLegend(
   meta.className = "legend-meta";
   meta.textContent = `Fonte: ${lensMeta.source_label} · Ano: ${lensMeta.ano_ref}. ${lensMeta.note}`;
 
-  container.append(title, sub, list, meta);
+  container.append(header, sub, list, meta);
   if (onInterpret) {
     const btn = document.createElement("button");
     btn.type = "button";

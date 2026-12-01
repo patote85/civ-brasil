@@ -285,6 +285,29 @@ export function searchMunicipalities(
   return matches;
 }
 
+export function searchBrExplorer(
+  dataset: ExplorerDataset,
+  query: string,
+  limit = 25,
+): ExplorerRow[] {
+  const needle = normalizeSearchText(query);
+  const scored: { row: ExplorerRow; rank: number }[] = [];
+  for (const row of dataset.municipios) {
+    const norm = normalizeSearchText(row.nome);
+    if (needle && !norm.includes(needle)) continue;
+    let rank = 2;
+    if (!needle) rank = 0;
+    else if (norm === needle) rank = 0;
+    else if (norm.startsWith(needle)) rank = 1;
+    scored.push({ row, rank });
+  }
+  scored.sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return b.row.pop - a.row.pop;
+  });
+  return scored.slice(0, limit).map((s) => s.row);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

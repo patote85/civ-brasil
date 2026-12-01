@@ -21,7 +21,7 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
     }
   });
 
-  await page.goto("/");
+  await page.goto("/?uf=SP");
   const canvas = page.locator("#map-canvas");
   await expect(canvas).toBeVisible();
   await expect(page.locator("#status")).toContainText("1091 hexes");
@@ -179,7 +179,7 @@ test("defaults to Civ 4X mode with Terreno biome lens and toggles cleanly to Atl
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-  await page.goto("/");
+  await page.goto("/?uf=SP");
   await expect(page.locator("#btn-mode")).toHaveText("Modo: Civ");
   await expect(page.locator("body")).toHaveAttribute("data-mode", "civ");
   await expect(page.locator("#legend")).toContainText("Terreno");
@@ -269,7 +269,7 @@ test("displays deterministic Conselheiros and meets performance budget (5-run me
 
   for (let i = 0; i < 5; i++) {
     const t0 = Date.now();
-    await page.goto("/");
+    await page.goto("/?uf=SP");
     await expect(page.locator("#status")).toContainText("1091 hexes");
     firstDrawSamples.push(Date.now() - t0);
 
@@ -397,7 +397,7 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
   if (!freshAmBox) throw new Error("AM canvas boundingBox ausente após reset");
   await page.mouse.click(
     freshAmBox.x + freshAmBox.width * 0.5,
-    freshAmBox.y + freshAmBox.height * 0.3,
+    freshAmBox.y + freshAmBox.height * 0.45,
   );
   const drawer = page.locator("#city-drawer");
   await expect(drawer).toBeVisible({ timeout: 5000 });
@@ -413,7 +413,7 @@ test("PR 14: Help modal (?), WASD/arrow pan, +/- zoom, and Share popover", async
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-  await page.goto("/");
+  await page.goto("/?uf=SP");
   await expect(page.locator("#status")).toContainText("1091 hexes");
 
   // Open Help via ? button and close with Escape
@@ -463,7 +463,11 @@ test("PR 15: 7-tab Almanac Civilopedia, legend interpret shortcut and UF jump", 
   await expect(page.locator("#legend")).toContainText("Desigualdade");
 
   // Legend 'Como interpretar →' opens Almanac directly on Lentes tab with active lens highlighted
-  await page.locator('[data-testid="legend-interpret-link"]').click();
+  const interpretLink = page.locator('[data-testid="legend-interpret-link"]');
+  if (!(await interpretLink.isVisible())) {
+    await page.locator('[data-testid="legend-toggle"]').click();
+  }
+  await interpretLink.click();
   const almanacModal = page.locator("#almanac-modal");
   await expect(almanacModal).toBeVisible();
   await expect(almanacModal.locator(".almanac-lens-card.highlighted")).toContainText("Desigualdade");
@@ -500,7 +504,7 @@ test("PR 16: Global Advisors briefing (BR & SP) with city jump", async ({ page }
   await page.keyboard.press("Escape");
   await expect(advisorsModal).toBeHidden();
 
-  await page.goto("/");
+  await page.goto("/?uf=SP");
   await page.locator("#btn-advisors").click();
   await expect(advisorsModal).toBeVisible();
   await expect(advisorsModal).toContainText("645 municípios analisados");
@@ -510,6 +514,75 @@ test("PR 16: Global Advisors briefing (BR & SP) with city jump", async ({ page }
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 17: defaults to Brazil, supports global search, clamps popovers, collapses mobile legend, and restores ?cidade= on PE", async ({
+  page,
+}, testInfo) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/");
+  await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
+  await expect(page.locator("#btn-points")).toBeHidden();
+
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  if (viewport) {
+    await page.locator('[data-testid="lens-more-btn"]').click();
+    const lensPopover = page.locator('[data-testid="lens-popover"]');
+    await expect(lensPopover).toBeVisible();
+    const lensBox = await lensPopover.boundingBox();
+    expect(lensBox).not.toBeNull();
+    if (lensBox) {
+      expect(lensBox.x).toBeGreaterThanOrEqual(0);
+      expect(lensBox.x + lensBox.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(lensBox.y).toBeGreaterThanOrEqual(0);
+      expect(lensBox.y + lensBox.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
+    await page.keyboard.press("Escape");
+
+    await page.locator("#btn-share-menu").click();
+    const sharePopover = page.locator("#share-popover");
+    await expect(sharePopover).toBeVisible();
+    const shareBox = await sharePopover.boundingBox();
+    expect(shareBox).not.toBeNull();
+    if (shareBox) {
+      expect(shareBox.x).toBeGreaterThanOrEqual(0);
+      expect(shareBox.x + shareBox.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(shareBox.y).toBeGreaterThanOrEqual(0);
+      expect(shareBox.y + shareBox.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
+    await page.locator("#btn-share-menu").click();
+  }
+
+  if (testInfo.project.name === "mobile-375x812") {
+    await expect(page.locator("#legend")).toHaveClass(/collapsed/);
+    await page.locator('[data-testid="legend-toggle"]').click();
+    await expect(page.locator("#legend")).not.toHaveClass(/collapsed/);
+  }
+
+  // Global search from BR lands in AM and opens Manaus City View
+  await page.locator("#btn-search").click();
+  await page.locator("#search-input").fill("Manaus");
+  const manausHit = page.locator("#search-results .search-result-item", { hasText: "Manaus (AM)" }).first();
+  await expect(manausHit).toBeVisible();
+  await manausHit.click();
+  await expect(page.locator("#brand-subtitle")).toContainText("Amazonas");
+  await expect(page.locator("#city-drawer")).toBeVisible();
+  await expect(page.locator("#city-drawer")).toContainText("Manaus");
+
+  // Direct ?uf=PE&cidade=2611606 restores Recife City View
+  await page.goto("/?uf=PE&cidade=2611606");
+  await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
+  await expect(page.locator("#city-drawer")).toBeVisible();
+  await expect(page.locator("#city-drawer")).toContainText("Recife");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
