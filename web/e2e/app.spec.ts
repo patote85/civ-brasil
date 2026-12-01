@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("renders SP hex map, switches all lenses with notes, opens City View and Explorer (645 rows)", async ({
@@ -235,5 +237,78 @@ test("opens BR Explorer (5570 municipalities) with UF/Region filters and Arranjo
 
   expect(consoleErrors).toEqual([]);
 });
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return Number((sorted[mid] ?? 0).toFixed(1));
+}
+
+test("displays deterministic Conselheiros and meets performance budget (5-run median)", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/?lente=ouro&cidade=3549904");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator('[data-testid="conselheiros-list"]')).toBeVisible({ timeout: 5000 });
+  await expect(drawer).toContainText("Conselheiro de Economia");
+
+  const firstDrawSamples: number[] = [];
+  const lensSwitchSamples: number[] = [];
+  const explorerOpenSamples: number[] = [];
+
+  for (let i = 0; i < 5; i++) {
+    const t0 = Date.now();
+    await page.goto("/");
+    await expect(page.locator("#status")).toContainText("1091 hexes");
+    firstDrawSamples.push(Date.now() - t0);
+
+    const t1 = Date.now();
+    await page.locator('[data-lens-id="producao"]').click();
+    await expect(page.locator("#legend")).toContainText("Produção");
+    lensSwitchSamples.push(Date.now() - t1);
+
+    const t2 = Date.now();
+    await page.locator("#btn-explorer").click();
+    await expect(page.locator("#explorer-modal")).toBeVisible();
+    explorerOpenSamples.push(Date.now() - t2);
+  }
+
+  const perfPath = path.resolve("../docs/evidencias/pr11/perf.json");
+  fs.mkdirSync(path.dirname(perfPath), { recursive: true });
+  const existing: Record<string, unknown> = fs.existsSync(perfPath)
+    ? (JSON.parse(fs.readFileSync(perfPath, "utf-8")) as Record<string, unknown>)
+    : {};
+
+  const firstMed = median(firstDrawSamples);
+  const lensMed = median(lensSwitchSamples);
+  const expMed = median(explorerOpenSamples);
+
+  const budgets = {
+    first_draw_ms: 2500,
+    lens_switch_ms: 800,
+    explorer_open_ms: 1000,
+  };
+
+  expect(firstMed).toBeLessThanOrEqual(budgets.first_draw_ms);
+  expect(lensMed).toBeLessThanOrEqual(budgets.lens_switch_ms);
+  expect(expMed).toBeLessThanOrEqual(budgets.explorer_open_ms);
+
+  existing[testInfo.project.name] = {
+    first_draw_ms: firstMed,
+    lens_switch_ms: lensMed,
+    explorer_open_ms: expMed,
+    samples: {
+      first_draw_ms: firstDrawSamples,
+      lens_switch_ms: lensSwitchSamples,
+      explorer_open_ms: explorerOpenSamples,
+    },
+  };
+  existing.budgets_ms = budgets;
+  existing.note =
+    "Mediana de 5 execuções locais no Vite preview; orçamento fixado com folga >=30% para variância de CI.";
+  fs.writeFileSync(perfPath, `${JSON.stringify(existing, null, 2)}\n`, "utf-8");
+});
+
 
 

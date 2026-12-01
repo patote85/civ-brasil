@@ -1,4 +1,4 @@
-import { formatPtBrCompact, type CityProfile } from "../data";
+import { formatPtBrCompact, type CityProfile, type ConselheiroMessage } from "../data";
 
 function makeStatCard(label: string, value: string): HTMLElement {
   const card = document.createElement("div");
@@ -31,6 +31,7 @@ export function renderCityView(
   container: HTMLElement,
   city: CityProfile,
   onClose: () => void,
+  conselheiros?: readonly ConselheiroMessage[],
 ): void {
   container.replaceChildren();
 
@@ -190,6 +191,25 @@ export function renderCityView(
     );
     sensSection.appendChild(sensGrid);
     container.appendChild(sensSection);
+  }
+
+  if (conselheiros && conselheiros.length > 0) {
+    const advSection = makeSection("Conselheiros do Civ");
+    const advList = document.createElement("ul");
+    advList.className = "city-list";
+    advList.dataset.testid = "conselheiros-list";
+    for (const msg of conselheiros) {
+      const li = document.createElement("li");
+      li.className = "city-list-item";
+      const titleEl = document.createElement("strong");
+      titleEl.textContent = `${msg.titulo}: `;
+      const textEl = document.createElement("span");
+      textEl.textContent = msg.texto;
+      li.append(titleEl, textEl);
+      advList.appendChild(li);
+    }
+    advSection.appendChild(advList);
+    container.appendChild(advSection);
   }
 
   const footer = document.createElement("footer");

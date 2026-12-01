@@ -816,6 +816,46 @@ export function parseArranjosDataset(raw: unknown): ArranjosDataset {
   return { count: Number(raw.count ?? arranjos.length), arranjos };
 }
 
+export interface ConselheiroMessage {
+  readonly conselheiro: string;
+  readonly titulo: string;
+  readonly regra: string;
+  readonly fonte: string;
+  readonly ano: number;
+  readonly texto: string;
+}
+
+export interface ConselheirosUfDataset {
+  readonly uf: string;
+  readonly count: number;
+  readonly by_mun: Readonly<Record<string, readonly ConselheiroMessage[]>>;
+}
+
+export function parseConselheirosUfDataset(raw: unknown): ConselheirosUfDataset {
+  if (!isRecord(raw) || typeof raw.uf !== "string" || !isRecord(raw.by_mun)) {
+    throw new Error("conselheiros UF JSON inválido");
+  }
+  const byMun: Record<string, ConselheiroMessage[]> = {};
+  for (const [cd, list] of Object.entries(raw.by_mun)) {
+    if (!Array.isArray(list)) continue;
+    byMun[cd] = list
+      .filter((item): item is Record<string, unknown> => isRecord(item))
+      .map((item) => ({
+        conselheiro: String(item.conselheiro ?? ""),
+        titulo: String(item.titulo ?? ""),
+        regra: String(item.regra ?? ""),
+        fonte: String(item.fonte ?? ""),
+        ano: Number(item.ano ?? 0),
+        texto: String(item.texto ?? ""),
+      }));
+  }
+  return {
+    uf: raw.uf,
+    count: Number(raw.count ?? Object.keys(byMun).length),
+    by_mun: byMun,
+  };
+}
+
 export function tryParseOptional<T>(raw: unknown, parser: (value: unknown) => T): T | null {
   if (raw === null || raw === undefined) return null;
   try {

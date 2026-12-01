@@ -504,6 +504,30 @@ def _verify_pr4_sensitive_and_explorer(
     if initial_bytes > 600_000:
         errors.append(f"Payload inicial SP ({initial_bytes} B) excede 600.000 B")
 
+    perf_path = Path("docs/evidencias/pr11/perf.json")
+    if perf_path.is_file():
+        try:
+            perf_data = json.loads(perf_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"perf.json inválido: {exc}")
+        else:
+            budgets = perf_data.get("budgets_ms", {})
+            for profile in ("desktop-1280x800", "mobile-375x812"):
+                entry = perf_data.get(profile)
+                if not isinstance(entry, dict):
+                    continue
+                for metric, budget in budgets.items():
+                    val = entry.get(metric)
+                    if (
+                        isinstance(val, (int, float))
+                        and isinstance(budget, (int, float))
+                        and float(val) > float(budget)
+                    ):
+                        errors.append(
+                            f"Orçamento de performance violado em {profile}.{metric}: "
+                            f"{val} ms > {budget} ms"
+                        )
+
 
 def main() -> int:
     errors = verify_artifacts()
