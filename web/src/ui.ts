@@ -91,6 +91,7 @@ export function renderLegend(
   mode: VisualMode,
   activeBucket: number | null,
   onHoverBucket: (bucketIndex: number | null) => void,
+  onInterpret?: () => void,
 ): void {
   container.replaceChildren();
 
@@ -163,6 +164,15 @@ export function renderLegend(
   meta.textContent = `Fonte: ${lensMeta.source_label} · Ano: ${lensMeta.ano_ref}. ${lensMeta.note}`;
 
   container.append(title, sub, list, meta);
+  if (onInterpret) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "legend-interpret-btn";
+    btn.dataset.testid = "legend-interpret-link";
+    btn.textContent = "Como interpretar →";
+    btn.addEventListener("click", onInterpret);
+    container.appendChild(btn);
+  }
 }
 
 export function buildTooltipHtml(
