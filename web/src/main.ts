@@ -305,6 +305,19 @@ async function bootstrap(): Promise<void> {
     return ds.by_mun[cdMun];
   };
 
+  const resolveFullMunRow = (row: ExplorerRow): ExplorerRow => {
+    const brMatch = brExplorerData?.municipios.find((r) => r.cd_mun === row.cd_mun);
+    if (!brMatch) return row;
+    return {
+      ...row,
+      ...brMatch,
+      x: row.x,
+      y: row.y,
+      hex_idx: row.hex_idx,
+      roubo_100k: row.roubo_100k ?? brMatch.roubo_100k,
+    };
+  };
+
   const openCityView = (city: CityProfile, hexRows: ExplorerRow[] = []): void => {
     activeArranjoSlug = null;
     activeBrMunCd = null;
@@ -312,18 +325,22 @@ async function bootstrap(): Promise<void> {
     activeHexRows = hexRows;
     const rankRows = brExplorerData?.municipios ?? explorerData?.municipios ?? [];
     const ranks = computeCityRanks(city.cd_mun, rankRows);
+    const fullRow =
+      brExplorerData?.municipios.find((r) => r.cd_mun === city.cd_mun) ??
+      explorerData?.municipios.find((r) => r.cd_mun === city.cd_mun) ??
+      null;
     const onCompare = (): void => {
       void openCompare("mun", city.cd_mun);
     };
     const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
-    renderCityView(cityDrawer, city, closeCityView, cached, ranks, onCompare);
+    renderCityView(cityDrawer, city, closeCityView, cached, ranks, onCompare, fullRow);
     attachHexMunSwitcher(city.cd_mun);
     cityDrawer.classList.remove("hidden");
     syncUrl();
     if (!cached) {
       void loadConselheirosForMun("sp", city.cd_mun).then((msgs) => {
         if (activeCityCd === city.cd_mun && msgs && msgs.length > 0) {
-          renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare);
+          renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare, fullRow);
           attachHexMunSwitcher(city.cd_mun);
         }
       });
@@ -389,7 +406,8 @@ async function bootstrap(): Promise<void> {
     }
   };
 
-  const openBrMunView = (row: ExplorerRow, hexRows: ExplorerRow[] = []): void => {
+  const openBrMunView = (rawRow: ExplorerRow, hexRows: ExplorerRow[] = []): void => {
+    const row = resolveFullMunRow(rawRow);
     activeCityCd = null;
     activeArranjoSlug = null;
     activeBrMunCd = row.cd_mun;
@@ -1378,7 +1396,7 @@ async function bootstrap(): Promise<void> {
           const profile =
             cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
           if (profile) openCityView(profile);
-          else syncUrl();
+          else openBrMunView(row);
           redraw();
         } else if (activeScope === "BR" && row.uf && row.uf in BR_UF_NAMES) {
           void loadScope(row.uf, activeLensMeta?.id ?? null).then(() => {

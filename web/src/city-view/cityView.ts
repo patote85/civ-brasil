@@ -1,5 +1,10 @@
 import type { CityRankSummary } from "../compare/compare";
-import { formatPtBrCompact, type CityProfile, type ConselheiroMessage } from "../data";
+import {
+  formatPtBrCompact,
+  type CityProfile,
+  type ConselheiroMessage,
+  type ExplorerRow,
+} from "../data";
 
 function makeStatCard(label: string, value: string): HTMLElement {
   const card = document.createElement("div");
@@ -35,6 +40,7 @@ export function renderCityView(
   conselheiros?: readonly ConselheiroMessage[],
   ranks?: CityRankSummary | null,
   onCompare?: () => void,
+  fullRow?: ExplorerRow | null,
 ): void {
   container.replaceChildren();
 
@@ -213,6 +219,32 @@ export function renderCityView(
     );
     sensSection.appendChild(sensGrid);
     container.appendChild(sensSection);
+  }
+
+  if (fullRow) {
+    const natSection = makeSection("Indicadores Nacionais (Fontes Oficiais)");
+    const natGrid = document.createElement("div");
+    natGrid.className = "city-stats-grid";
+    const fmtOpt = (val: number | null | undefined, unit: string): string => {
+      if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+      if (unit === "R$") return `R$ ${Math.round(val).toLocaleString("pt-BR")}`;
+      return formatPtBrCompact(val, unit);
+    };
+    natGrid.append(
+      makeStatCard("Receita/hab (SICONFI)", fmtOpt(fullRow.receita_pc, "R$")),
+      makeStatCard("Autonomia Fiscal", fmtOpt(fullRow.autonomia_fiscal_pct, "%")),
+      makeStatCard("Saldo CAGED (12m)", fmtOpt(fullRow.caged_saldo_12m, "vagas")),
+      makeStatCard("C&T / hab (STN)", fmtOpt(fullRow.ciencia_tec_pc, "R$")),
+      makeStatCard("Banda Larga (ANATEL)", fmtOpt(fullRow.banda_larga_dens, "/100 hab")),
+      makeStatCard("Saneamento", fmtOpt(fullRow.saneamento_pct, "%")),
+      makeStatCard("Água (Rede 2022)", fmtOpt(fullRow.agua_rede_pct, "%")),
+      makeStatCard("Aeródromos (ANAC)", fmtOpt(fullRow.aerodromos_publicos, "aeródromos")),
+      makeStatCard("Mort. Infantil", fmtOpt(fullRow.mortalidade_infantil, "/1k")),
+      makeStatCard("Focos Calor (2025)", fmtOpt(fullRow.focos_calor, "focos")),
+      makeStatCard("Bolsa Família", fmtOpt(fullRow.bf_familias, "famílias")),
+    );
+    natSection.appendChild(natGrid);
+    container.appendChild(natSection);
   }
 
   if (conselheiros && conselheiros.length > 0) {
