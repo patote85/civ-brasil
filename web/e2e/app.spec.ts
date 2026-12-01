@@ -26,22 +26,28 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
   await expect(canvas).toBeVisible();
   await expect(page.locator("#status")).toContainText("1091 hexes");
 
-  // Switch across all lenses and verify legend source/year/notes
-  const lensBtns = page.locator(".lens-btn");
-  const lensCount = await lensBtns.count();
+  // Switch across all lenses via usaciv-style 'Mais lentes ▾' popover and verify legend source/year/notes
+  expect(await page.locator(".lens-btn").count()).toBe(5);
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  const lensMenuItems = page.locator('[data-testid="lens-popover"] [data-lens-id]');
+  const lensCount = await lensMenuItems.count();
   expect(lensCount).toBeGreaterThanOrEqual(11);
 
   for (let i = 0; i < lensCount; i++) {
-    const btn = lensBtns.nth(i);
-    await btn.click();
+    if (!(await page.locator('[data-testid="lens-popover"]').isVisible())) {
+      await page.locator('[data-testid="lens-more-btn"]').click();
+    }
+    await lensMenuItems.nth(i).click();
     await expect(page.locator("#legend")).toContainText("Fonte:");
     await expect(page.locator("#legend")).toContainText("Ano:");
   }
 
   // Verify sensitive lens mandatory notes
-  await page.locator('[data-lens-id="desenvolvimento"]').click();
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  await page.locator('[data-testid="lens-popover"] [data-lens-id="desenvolvimento"]').click();
   await expect(page.locator("#legend")).toContainText("2010");
-  await page.locator('[data-lens-id="descontentamento"]').click();
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  await page.locator('[data-testid="lens-popover"] [data-lens-id="descontentamento"]').click();
   await expect(page.locator("#legend")).toContainText("subnotificação");
 
   // Search for São José dos Campos and verify City View opens
@@ -268,7 +274,7 @@ test("displays deterministic Conselheiros and meets performance budget (5-run me
     firstDrawSamples.push(Date.now() - t0);
 
     const t1 = Date.now();
-    await page.locator('[data-lens-id="producao"]').click();
+    await page.locator('.lens-btn[data-lens-id="producao"]').click();
     await expect(page.locator("#legend")).toContainText("Produção");
     lensSwitchSamples.push(Date.now() - t1);
 
@@ -325,15 +331,18 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-  // 1. Direct BR load: 15 real national lenses + lazy-loaded Almanac (128 manifest entries)
+  // 1. Direct BR load: 5 quick lenses + 15 real national lenses in 'Mais lentes ▾' + Almanac
   await page.goto("/?uf=BR");
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
-  const brLensCount = await page.locator(".lens-btn").count();
+  expect(await page.locator(".lens-btn").count()).toBe(5);
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  const brLensCount = await page.locator('[data-testid="lens-popover"] [data-lens-id]').count();
   expect(brLensCount).toBeGreaterThanOrEqual(15);
 
-  await page.locator('[data-lens-id="saneamento"]').click();
+  await page.locator('[data-testid="lens-popover"] [data-lens-id="saneamento"]').click();
   await expect(page.locator("#legend")).toContainText("Saneamento");
-  await page.locator('[data-lens-id="descontentamento"]').click();
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  await page.locator('[data-testid="lens-popover"] [data-lens-id="descontentamento"]').click();
   await expect(page.locator("#legend")).toContainText("Descontentamento");
 
   await page.locator("#btn-almanac").click();
@@ -352,8 +361,8 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
   let dfHits = 0;
   for (let gx = 0; gx < 5; gx++) {
     for (let gy = 0; gy < 5; gy++) {
-      const x = dfBox.x + dfBox.width * (0.35 + gx * 0.075);
-      const y = dfBox.y + dfBox.height * (0.35 + gy * 0.075);
+      const x = dfBox.x + dfBox.width * (0.28 + gx * 0.11);
+      const y = dfBox.y + dfBox.height * (0.22 + gy * 0.06);
       await page.mouse.move(x, y);
       const visible = await page.locator("#tooltip").isVisible();
       if (visible) dfHits++;
@@ -369,7 +378,7 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
 
   const panMs: number[] = [];
   const cx = amBox.x + amBox.width * 0.5;
-  const cy = amBox.y + amBox.height * 0.5;
+  const cy = amBox.y + amBox.height * 0.22;
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   for (let step = 1; step <= 5; step++) {
@@ -384,7 +393,12 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
 
   // Reset camera so center click hits AM cleanly on both 1280px desktop and 375px mobile
   await page.locator("#btn-reset").click();
-  await page.mouse.click(cx, cy);
+  const freshAmBox = await page.locator("#map-canvas").boundingBox();
+  if (!freshAmBox) throw new Error("AM canvas boundingBox ausente após reset");
+  await page.mouse.click(
+    freshAmBox.x + freshAmBox.width * 0.5,
+    freshAmBox.y + freshAmBox.height * 0.3,
+  );
   const drawer = page.locator("#city-drawer");
   await expect(drawer).toBeVisible({ timeout: 5000 });
   await expect(drawer.locator('[data-testid="conselheiros-list"]')).toBeVisible({ timeout: 5000 });
@@ -469,5 +483,33 @@ test("PR 15: 7-tab Almanac Civilopedia, legend interpret shortcut and UF jump", 
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 16: Global Advisors briefing (BR & SP) with city jump", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=BR");
+  await page.locator("#btn-advisors").click();
+  const advisorsModal = page.locator("#advisors-modal");
+  await expect(advisorsModal).toBeVisible();
+  await expect(advisorsModal.locator('[data-testid="advisor-card"]')).toHaveCount(6);
+  await expect(advisorsModal).toContainText("5.570 municípios analisados");
+  await page.keyboard.press("Escape");
+  await expect(advisorsModal).toBeHidden();
+
+  await page.goto("/");
+  await page.locator("#btn-advisors").click();
+  await expect(advisorsModal).toBeVisible();
+  await expect(advisorsModal).toContainText("645 municípios analisados");
+  await advisorsModal.locator('[data-testid^="advisor-jump-"]').first().click();
+  await expect(advisorsModal).toBeHidden();
+  await expect(page.locator("#city-drawer")).toBeVisible();
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
