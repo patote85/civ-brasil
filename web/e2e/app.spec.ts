@@ -605,6 +605,44 @@ test("PR 18: auto-frames ES continental cluster ignoring Trindade outlier and do
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 19: opens nearest SP city on Baixada Santista hexes (Mongaguá, Peruíbe) and switches via hex-mun-switcher", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  // Center on hex 380 (703, 527): ['Itanhaém', 'Mongaguá', 'Praia Grande'] -> nearest is Mongaguá
+  await page.goto("/?uf=SP&x=703&y=527&z=3.0");
+  await expect(page.locator("#status")).toContainText("1091 hexes");
+  const canvasBox = await page.locator("#map-canvas").boundingBox();
+  if (!canvasBox) throw new Error("Canvas boundingBox ausente");
+  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Mongaguá");
+
+  const switcher = drawer.locator('[data-testid="hex-mun-switcher"]');
+  await expect(switcher).toBeVisible();
+  await switcher.locator(".hex-mun-chip", { hasText: "Itanhaém" }).click();
+  await expect(drawer).toContainText("Itanhaém");
+
+  // Center on hex 529 (672, 558): ['Peruíbe'] -> previously dead hex, now opens Peruíbe
+  await page.goto("/?uf=SP&x=672&y=558&z=3.0");
+  await expect(page.locator("#status")).toContainText("1091 hexes");
+  const box2 = await page.locator("#map-canvas").boundingBox();
+  if (!box2) throw new Error("Canvas boundingBox ausente");
+  await page.mouse.click(box2.x + box2.width / 2, box2.y + box2.height / 2);
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Peruíbe");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 
