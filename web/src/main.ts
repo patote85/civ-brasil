@@ -19,7 +19,10 @@ import { renderArranjoView, renderBrMunView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
 import { computeCityRanks } from "./compare/compare";
 import { renderCompareModal } from "./compare/compareModal";
+import { composeSocialPng } from "./export/socialPng";
 import { computePinchZoom, renderHelpModal, zoomAtPoint } from "./help/helpModal";
+import { renderTourCard } from "./tours/tourCard";
+import { BRASIL_TOURS } from "./tours/tours";
 import {
   normalizeSearchText,
   parseArranjosDataset,
@@ -97,6 +100,7 @@ async function bootstrap(): Promise<void> {
   const btnAlmanac = document.getElementById("btn-almanac");
   const btnAdvisors = document.getElementById("btn-advisors");
   const btnCompare = document.getElementById("btn-compare");
+  const btnTours = document.getElementById("btn-tours");
   const btnShareMenu = document.getElementById("btn-share-menu");
   const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
@@ -111,6 +115,7 @@ async function bootstrap(): Promise<void> {
   const advisorsModal = document.getElementById("advisors-modal");
   const helpModal = document.getElementById("help-modal");
   const compareModal = document.getElementById("compare-modal");
+  const tourCard = document.getElementById("tour-card");
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
 
@@ -132,6 +137,7 @@ async function bootstrap(): Promise<void> {
     !btnAlmanac ||
     !btnAdvisors ||
     !btnCompare ||
+    !btnTours ||
     !btnShareMenu ||
     !sharePopover ||
     !btnShare ||
@@ -146,6 +152,7 @@ async function bootstrap(): Promise<void> {
     !advisorsModal ||
     !helpModal ||
     !compareModal ||
+    !tourCard ||
     !(searchInput instanceof HTMLInputElement) ||
     !searchResults
   ) {
@@ -1062,9 +1069,16 @@ async function bootstrap(): Promise<void> {
   });
   btnPng.addEventListener("click", () => {
     closeSharePopover();
+    const outCanvas = composeSocialPng(canvas, {
+      scopeLabel: brandSubtitle.textContent ?? grid.uf,
+      lensCivName: activeLensMeta.civ_name,
+      lensBrName: activeLensMeta.br_name,
+      sourceLabel: activeLensMeta.source_label,
+      anoRef: activeLensMeta.ano_ref,
+    });
     const link = document.createElement("a");
     link.download = `civ-brasil-${grid.uf.toLowerCase()}-${activeLensMeta.id}.png`;
-    link.href = renderer.exportPngDataUrl(activeLensMeta, grid);
+    link.href = outCanvas.toDataURL("image/png");
     link.click();
   });
 
@@ -1394,6 +1408,42 @@ async function bootstrap(): Promise<void> {
     void openCompare(cmpMode, idA, idB);
   }
 
+  let activeTourIdx = 0;
+  const closeTour = (): void => {
+    tourCard.classList.add("hidden");
+  };
+  const applyTourStep = async (idx: number): Promise<void> => {
+    activeTourIdx = Math.max(0, Math.min(BRASIL_TOURS.length - 1, idx));
+    const tour = BRASIL_TOURS[activeTourIdx];
+    if (!tour) return;
+    renderTourCard(
+      tourCard,
+      BRASIL_TOURS,
+      activeTourIdx,
+      (nextIdx) => void applyTourStep(nextIdx),
+      closeTour,
+    );
+    tourCard.classList.remove("hidden");
+    camera.x = tour.camX;
+    camera.y = tour.camY;
+    camera.zoom = tour.camZ;
+    if (activeScope !== tour.uf) {
+      await loadScope(tour.uf, tour.lensId, false);
+    } else if (activeLensMeta.id !== tour.lensId) {
+      await loadLens(tour.lensId);
+    } else {
+      syncUrl();
+      redraw();
+    }
+  };
+  btnTours.addEventListener("click", () => {
+    if (tourCard.classList.contains("hidden")) {
+      void applyTourStep(activeTourIdx);
+    } else {
+      closeTour();
+    }
+  });
+
   const closeHelp = (): void => {
     helpModal.classList.add("hidden");
   };
@@ -1500,6 +1550,8 @@ async function bootstrap(): Promise<void> {
         closeExplorer();
       } else if (!searchModal.classList.contains("hidden")) {
         searchModal.classList.add("hidden");
+      } else if (!tourCard.classList.contains("hidden")) {
+        closeTour();
       } else {
         closeCityView();
       }
