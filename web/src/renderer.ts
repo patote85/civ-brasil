@@ -5,6 +5,12 @@ import {
   drawStateBorders,
   type HexTopology,
 } from "./art/geography";
+import {
+  BR_RIVERS,
+  BR_WONDERS,
+  pickBrWonder,
+  type BrWonder,
+} from "./art/brLandmarks";
 import { hexSeed } from "./art/prng";
 import {
   drawCityBanner,
@@ -443,8 +449,14 @@ export class HexMapRenderer {
     }
     ctx.globalAlpha = 1;
 
+    if (grid.uf === "BR" && mode === "civ") {
+      this.drawBrRivers(ctx, camera);
+    }
+
     if (showPoints && points) {
       this.drawPoints(ctx, points, lensMeta.id, camera, mode, w, h);
+    } else if (showPoints && grid.uf === "BR") {
+      this.drawBrWonders(ctx, camera, w, h);
     }
 
     if (showBanners && grid.hubs.length > 0) {
@@ -731,5 +743,75 @@ export class HexMapRenderer {
       mctx.lineWidth = 1.4;
       mctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
     }
+  }
+
+  public pickBrWonderAtScreen(sx: number, sy: number, camera: CameraState): BrWonder | null {
+    const [wx, wy] = this.screenToWorld(sx, sy, camera);
+    return pickBrWonder(wx, wy, 12 / camera.zoom);
+  }
+
+  private drawBrRivers(ctx: CanvasRenderingContext2D, camera: CameraState): void {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const river of BR_RIVERS) {
+      if (river.points.length < 2) continue;
+      ctx.beginPath();
+      river.points.forEach(([wx, wy], i) => {
+        const [sx, sy] = this.worldToScreen(wx, wy, camera);
+        if (i === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.34)";
+      ctx.lineWidth = Math.max(2.0, 2.8 * Math.sqrt(camera.zoom));
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.55)";
+      ctx.lineWidth = Math.max(0.9, 1.1 * Math.sqrt(camera.zoom));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  private drawBrWonders(
+    ctx: CanvasRenderingContext2D,
+    camera: CameraState,
+    w: number,
+    h: number,
+  ): void {
+    ctx.save();
+    ctx.font = "600 10px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    for (const wonder of BR_WONDERS) {
+      const [sx, sy] = this.worldToScreen(wonder.x, wonder.y, camera);
+      if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+
+      const color =
+        wonder.kind === "natural"
+          ? "#34d399"
+          : wonder.kind === "engenharia"
+            ? "#38bdf8"
+            : "#facc15";
+
+      // Diamond wonder marker
+      const r = Math.min(7, Math.max(4.5, 5.2 * Math.sqrt(camera.zoom)));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r);
+      ctx.lineTo(sx + r, sy);
+      ctx.lineTo(sx, sy + r);
+      ctx.lineTo(sx - r, sy);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = "#0a1019";
+      ctx.stroke();
+
+      if (camera.zoom >= 1.35) {
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(`✦ ${wonder.name}`, sx, sy - r - 4);
+      }
+    }
+    ctx.restore();
   }
 }

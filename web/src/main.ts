@@ -233,6 +233,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const shouldRenderPoints = (): boolean => {
+    if (activeScope === "BR") return pointsMode !== "off";
     if (activeScope !== "SP" || !pointsData) return false;
     if (pointsMode === "on") return true;
     if (pointsMode === "off") return false;
@@ -615,7 +616,7 @@ async function bootstrap(): Promise<void> {
       }
       brandSubtitle.textContent = nextSubtitle;
       btnScopeBr.textContent = nextScopeBtnLabel;
-      btnPoints.classList.toggle("hidden", normalized !== "SP");
+      btnPoints.classList.toggle("hidden", normalized !== "SP" && normalized !== "BR");
       btnExplorer.classList.remove("hidden");
       searchInput.placeholder =
         normalized === "BR"
@@ -787,6 +788,25 @@ async function bootstrap(): Promise<void> {
       redraw();
       return;
     }
+    if (activeScope === "BR" && shouldRenderPoints()) {
+      const wonder = renderer.pickBrWonderAtScreen(sx, sy, camera);
+      if (wonder) {
+        if (hoverIndex !== null) {
+          hoverIndex = null;
+          redraw();
+        }
+        tooltip.classList.remove("hidden");
+        tooltip.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 14)}px`;
+        tooltip.style.top = `${Math.min(window.innerHeight - 110, e.clientY + 14)}px`;
+        const wonderKey = `wonder:${wonder.id}`;
+        if (lastTooltipKey !== wonderKey) {
+          tooltip.innerHTML = `<div class="tooltip-title">✦ ${wonder.name} (${wonder.uf})</div><div class="tooltip-muns">${wonder.summary}</div>`;
+          lastTooltipKey = wonderKey;
+        }
+        return;
+      }
+    }
+
     const picked = renderer.pickHex(sx, sy, grid, camera);
     if (picked !== hoverIndex) {
       hoverIndex = picked;
