@@ -77,6 +77,10 @@ export function mountExplorer(
   const hasUfData = dataset.municipios.some((m) => Boolean(m.uf));
   const ufsList = Array.from(new Set(dataset.municipios.map((m) => m.uf).filter(Boolean) as string[])).sort();
   const regioesList = ["N", "NE", "CO", "SE", "S"];
+  const normByCd = new Map<string, string>();
+  for (const r of dataset.municipios) {
+    normByCd.set(r.cd_mun, normalizeSearchText(r.nome));
+  }
 
   const card = document.createElement("div");
   card.className = "explorer-card";
@@ -268,7 +272,7 @@ export function mountExplorer(
     const list = dataset.municipios.filter((r) => {
       if (ufFilter && r.uf !== ufFilter) return false;
       if (regiaoFilter && r.regiao !== regiaoFilter) return false;
-      if (needle && !normalizeSearchText(r.nome).includes(needle)) return false;
+      if (needle && !(normByCd.get(r.cd_mun) ?? "").includes(needle)) return false;
       return true;
     });
 
@@ -422,7 +426,7 @@ export function mountExplorer(
       const py = h - pad - ((yv - minY) / spanY) * (h - pad - 20) - 4;
       projectedPoints.push({ px, py, row });
 
-      const matched = !needle || normalizeSearchText(row.nome).includes(needle);
+      const matched = !needle || (normByCd.get(row.cd_mun) ?? "").includes(needle);
       ctx.beginPath();
       ctx.arc(px, py, matched ? dotR : 1.5, 0, Math.PI * 2);
       ctx.fillStyle = matched

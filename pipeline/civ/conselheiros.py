@@ -199,6 +199,40 @@ def export_conselheiros_bundle(
     return len(encoded)
 
 
+def reconstruct_conselheiros_from_compact(
+    payload: dict[str, Any],
+) -> dict[str, list[dict[str, Any]]]:
+    if payload.get("schema_version") != 2:
+        raw_by_mun = payload.get("by_mun", {})
+        return {str(k): list(v) for k, v in raw_by_mun.items()}
+
+    templates = payload["templates"]
+    out: dict[str, list[dict[str, Any]]] = {}
+    for cd_mun, entry in payload["by_mun"].items():
+        nome = str(entry[0])
+        msgs: list[dict[str, Any]] = []
+        for item in entry[1:]:
+            tpl = templates[int(item[0])]
+            val_str = str(item[1])
+            texto = str(tpl["template"]).format(
+                municipio=nome,
+                valor=val_str,
+                media_uf=str(tpl["media_uf"]),
+                fonte=str(tpl["fonte"]),
+                ano=int(tpl["ano"]),
+            )
+            msgs.append({
+                "conselheiro": str(tpl["conselheiro"]),
+                "titulo": str(tpl["titulo"]),
+                "regra": str(tpl["regra"]),
+                "fonte": str(tpl["fonte"]),
+                "ano": int(tpl["ano"]),
+                "texto": texto,
+            })
+        out[str(cd_mun)] = msgs
+    return out
+
+
 def export_conselheiros_by_uf(
     indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
     rules_path: Path = Path("pipeline/civ/conselheiros.yaml"),
@@ -206,18 +240,88 @@ def export_conselheiros_by_uf(
 ) -> dict[str, int]:
     rows = pq.read_table(indicators_path).to_pylist()
     specs = load_conselheiros_rules(rules_path)
-    by_mun = generate_conselheiros_records(rows, specs)
-    uf_by_mun = {str(r["cd_mun"]): str(r["uf"]).lower() for r in rows}
 
-    grouped: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(dict)
-    for cd_mun, msgs in by_mun.items():
-        uf_slug = uf_by_mun.get(cd_mun, "br")
-        grouped[uf_slug][cd_mun] = msgs
+    all_metrics = {r.metric for spec in specs.values() for r in spec.rules}
+    uf_metric_vals: dict[tuple[str, str], list[float]] = defaultdict(list)
+    rows_by_uf: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for row in rows:
+        uf = str(row.get("uf") or "")
+        rows_by_uf[uf].append(row)
+        for metric in all_metrics:
+            val = _metric_value(row, metric)
+            if val is not None:
+                uf_metric_vals[(uf, metric)].append(val)
+
+    uf_avgs: dict[tuple[str, str], float] = {
+        key: (sum(vals) / len(vals)) for key, vals in uf_metric_vals.items() if vals
+    }
 
     output_dir.mkdir(parents=True, exist_ok=True)
     written: dict[str, int] = {}
-    for uf_slug, uf_map in sorted(grouped.items()):
-        payload = {"uf": uf_slug.upper(), "count": len(uf_map), "by_mun": uf_map}
+
+    for uf, uf_rows in sorted(rows_by_uf.items()):
+        uf_slug = uf.lower()
+        tpl_index: dict[tuple[str, str, str], int] = {}
+        templates: list[dict[str, Any]] = []
+        by_mun: dict[str, list[Any]] = {}
+
+        for row in sorted(uf_rows, key=lambda r: str(r["cd_mun"])):
+            cd_mun = str(row["cd_mun"])
+            nome = str(row.get("nome") or cd_mun)
+            compact_entry: list[Any] = [nome]
+
+            for adv_id in ("economia", "ciencia", "cultura", "seguranca", "territorio"):
+                spec = specs.get(adv_id)
+                if spec is None:
+                    continue
+                for rule in spec.rules:
+                    val = _metric_value(row, rule.metric)
+                    if val is None:
+                        continue
+                    uf_avg = uf_avgs.get((uf, rule.metric), val)
+                    if not _rule_matches(val, uf_avg, rule.op):
+                        continue
+                    val_str = _format_value(val, rule.unit)
+                    avg_str = _format_value(uf_avg, rule.unit)
+                    texto = rule.template.format(
+                        municipio=nome,
+                        valor=val_str,
+                        media_uf=avg_str,
+                        fonte=rule.fonte,
+                        ano=rule.ano,
+                    )
+                    lower = texto.lower()
+                    for bad in FORBIDDEN_TERMS:
+                        if bad in lower:
+                            raise ValueError(f"Termo proibido detectado: {bad!r}")
+
+                    tkey = (adv_id, rule.id, avg_str)
+                    idx = tpl_index.get(tkey)
+                    if idx is None:
+                        idx = len(templates)
+                        tpl_index[tkey] = idx
+                        templates.append({
+                            "conselheiro": adv_id,
+                            "titulo": spec.title,
+                            "regra": rule.id,
+                            "fonte": rule.fonte,
+                            "ano": rule.ano,
+                            "media_uf": avg_str,
+                            "template": rule.template,
+                        })
+                    compact_entry.append([idx, val_str])
+                    break
+
+            by_mun[cd_mun] = compact_entry
+
+        payload = {
+            "uf": uf.upper(),
+            "schema_version": 2,
+            "count": len(by_mun),
+            "templates": templates,
+            "by_mun": by_mun,
+        }
         encoded = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         out_file = output_dir / f"{uf_slug}.json"
         atomic_write_bytes(out_file, encoded)
@@ -227,4 +331,7 @@ def export_conselheiros_by_uf(
 
 if __name__ == "__main__":
     summary = export_conselheiros_by_uf()
-    print(f"Gerados {len(summary)} arquivos por UF (max={max(summary.values())} B)")
+    print(
+        f"Gerados {len(summary)} arquivos v2 por UF "
+        f"(total={sum(summary.values())} B, max={max(summary.values())} B)"
+    )

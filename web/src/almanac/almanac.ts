@@ -126,13 +126,19 @@ export function renderAlmanac(
       tdOrg.textContent = src.orgao;
 
       const tdKey = document.createElement("td");
-      const link = document.createElement("a");
-      link.href = src.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.className = "almanac-link";
-      link.textContent = src.key;
-      tdKey.appendChild(link);
+      if (/^(https?|ftp):\/\//i.test(src.url.trim())) {
+        const link = document.createElement("a");
+        link.href = src.url.trim();
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.className = "almanac-link";
+        link.textContent = src.key;
+        tdKey.appendChild(link);
+      } else {
+        const plain = document.createElement("span");
+        plain.textContent = src.key;
+        tdKey.appendChild(plain);
+      }
 
       const tdAno = document.createElement("td");
       tdAno.textContent = src.ano_ref ? String(src.ano_ref) : "—";

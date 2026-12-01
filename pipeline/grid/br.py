@@ -192,11 +192,16 @@ def _project_cells_equirectangular(
         cx_list.append(round(px, 1))
         cy_list.append(round(py, 1))
         if len(bpts) == 6:
-            for i in range(6):
-                vx = (bpts[i][0] - min_x) * scale + off_x
-                vy = (bpts[i][1] - min_y) * scale + off_y
-                sum_offs[i][0] += vx - px
-                sum_offs[i][1] += vy - py
+            cell_offs = sorted(
+                (
+                    ((bx - min_x) * scale + off_x - px, (by - min_y) * scale + off_y - py)
+                    for bx, by in bpts
+                ),
+                key=lambda p: math.atan2(p[1], p[0]),
+            )
+            for i, (dx, dy) in enumerate(cell_offs):
+                sum_offs[i][0] += dx
+                sum_offs[i][1] += dy
 
     n_hex6 = max(1, sum(1 for b in raw_boundaries if len(b) == 6))
     hex_offsets = [

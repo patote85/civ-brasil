@@ -63,7 +63,15 @@ export function renderLensButtons(
   onSelect: (id: string) => void,
 ): void {
   container.replaceChildren();
+  let lastGroup: string | undefined;
   for (const lens of lenses) {
+    if (lens.group && lens.group !== lastGroup) {
+      const grp = document.createElement("span");
+      grp.className = "lens-group-sep";
+      grp.textContent = lens.group;
+      container.appendChild(grp);
+      lastGroup = lens.group;
+    }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.role = "tab";
