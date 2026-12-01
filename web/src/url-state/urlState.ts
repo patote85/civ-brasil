@@ -8,6 +8,7 @@ export interface UrlAppState {
   readonly mode: VisualMode | null;
   readonly pointsMode: PointsMode | null;
   readonly cityCd: string | null;
+  readonly arranjoSlug?: string | null;
   readonly camX: number | null;
   readonly camY: number | null;
   readonly camZ: number | null;
@@ -32,6 +33,8 @@ export function parseUrlState(search: string): UrlAppState {
     rawPts === "auto" || rawPts === "on" || rawPts === "off" ? rawPts : null;
   const rawCity = params.get("cidade")?.trim() || null;
   const cityCd = rawCity && /^\d{7}$/.test(rawCity) ? rawCity : null;
+  const rawArr = params.get("arranjo")?.trim().toLowerCase() || null;
+  const arranjoSlug = rawArr && /^[a-z0-9-]+$/.test(rawArr) ? rawArr : null;
 
   return {
     uf,
@@ -39,6 +42,7 @@ export function parseUrlState(search: string): UrlAppState {
     mode,
     pointsMode,
     cityCd,
+    ...(arranjoSlug ? { arranjoSlug } : {}),
     camX: parseClampedFloat(params.get("x"), 0, 1000),
     camY: parseClampedFloat(params.get("y"), 0, 700),
     camZ: parseClampedFloat(params.get("z"), 0.75, 7.0),
@@ -64,6 +68,9 @@ export function serializeUrlState(baseHref: string, state: UrlAppState): string 
 
   if (state.cityCd) url.searchParams.set("cidade", state.cityCd);
   else url.searchParams.delete("cidade");
+
+  if (state.arranjoSlug) url.searchParams.set("arranjo", state.arranjoSlug);
+  else url.searchParams.delete("arranjo");
 
   if (
     state.camX !== null &&

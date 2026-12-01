@@ -34,9 +34,11 @@ const METRICS: readonly MetricDef[] = [
   { key: "idhm", label: "IDHM (2010)", unit: "índice" },
   { key: "gini", label: "Gini (2010)", unit: "índice" },
   { key: "participacao_pct", label: "Participação TSE (2024)", unit: "%" },
-  { key: "homicidio_100k", label: "Homicídios/100k (2025)", unit: "/100k" },
+  { key: "homicidio_100k", label: "Homicídios/100k", unit: "/100k" },
   { key: "roubo_100k", label: "Roubos/100k (2025)", unit: "/100k" },
 ];
+
+const PAGE_SIZE = 100;
 
 export function formatExplorerValue(val: number | null, unit: string): string {
   if (val === null || !Number.isFinite(val)) return "—";
@@ -58,15 +60,23 @@ export function mountExplorer(
   dataset: ExplorerDataset,
   onSelectMunicipality: (row: ExplorerRow) => void,
   onClose: () => void,
+  onSelectArranjo?: (arranjoNome: string) => void,
 ): { refresh: () => void } {
   container.replaceChildren();
 
   let query = "";
+  let ufFilter = "";
+  let regiaoFilter = "";
+  let page = 0;
   let sortKey: MetricKey | "nome" = "pop";
   let sortAsc = false;
   let xKey: MetricKey = "pib_pc";
   let yKey: MetricKey = "idhm";
   let useLog = true;
+
+  const hasUfData = dataset.municipios.some((m) => Boolean(m.uf));
+  const ufsList = Array.from(new Set(dataset.municipios.map((m) => m.uf).filter(Boolean) as string[])).sort();
+  const regioesList = ["N", "NE", "CO", "SE", "S"];
 
   const card = document.createElement("div");
   card.className = "explorer-card";
@@ -127,8 +137,41 @@ export function mountExplorer(
     renderScatter();
   });
 
+  controls.append(searchInput);
+
+  if (hasUfData) {
+    const regWrap = document.createElement("label");
+    regWrap.className = "explorer-axis-label";
+    regWrap.textContent = "Região:";
+    const regSel = document.createElement("select");
+    regSel.className = "explorer-select";
+    regSel.dataset.testid = "explorer-region-filter";
+    regSel.innerHTML = `<option value="">Todas</option>${regioesList.map((r) => `<option value="${r}">${r}</option>`).join("")}`;
+    regSel.addEventListener("change", () => {
+      regiaoFilter = regSel.value;
+      page = 0;
+      renderAll();
+    });
+    regWrap.appendChild(regSel);
+
+    const ufWrap = document.createElement("label");
+    ufWrap.className = "explorer-axis-label";
+    ufWrap.textContent = "UF:";
+    const ufSel = document.createElement("select");
+    ufSel.className = "explorer-select";
+    ufSel.dataset.testid = "explorer-uf-filter";
+    ufSel.innerHTML = `<option value="">Todas</option>${ufsList.map((u) => `<option value="${u}">${u}</option>`).join("")}`;
+    ufSel.addEventListener("change", () => {
+      ufFilter = ufSel.value;
+      page = 0;
+      renderAll();
+    });
+    ufWrap.appendChild(ufSel);
+
+    controls.append(regWrap, ufWrap);
+  }
+
   controls.append(
-    searchInput,
     makeSelect("Eixo X:", xKey, (k) => {
       xKey = k;
     }),
@@ -152,7 +195,7 @@ export function mountExplorer(
   const scatterHint = document.createElement("div");
   scatterHint.className = "explorer-scatter-hint";
   scatterHint.textContent =
-    "Clique em qualquer ponto ou linha da tabela para destacar o município no mapa. Notas: IDHM/Gini referem-se a 2010; taxas SSP-SP com população < 20k marcadas com flag.";
+    "Clique em qualquer ponto ou linha da tabela para destacar o município no mapa. Notas: IDHM/Gini referem-se a 2010; municípios < 20k hab marcados com flag.";
   scatterWrap.append(scatterCanvas, scatterHint);
 
   const tableWrap = document.createElement("div");
@@ -186,6 +229,7 @@ export function mountExplorer(
         sortKey = col.key;
         sortAsc = col.key === "nome";
       }
+      page = 0;
       renderTable();
     });
     th.appendChild(btn);
@@ -195,19 +239,38 @@ export function mountExplorer(
 
   const tbody = document.createElement("tbody");
   table.append(thead, tbody);
-  tableWrap.appendChild(table);
+
+  const pager = document.createElement("div");
+  pager.className = "explorer-pager hidden";
+  const prevBtn = document.createElement("button");
+  prevBtn.type = "button";
+  prevBtn.className = "action-btn";
+  prevBtn.textContent = "← Anterior";
+  const pageInfo = document.createElement("span");
+  pageInfo.className = "explorer-count";
+  const nextBtn = document.createElement("button");
+  nextBtn.type = "button";
+  nextBtn.className = "action-btn";
+  nextBtn.textContent = "Próxima →";
+  pager.append(prevBtn, pageInfo, nextBtn);
+
+  tableWrap.append(table, pager);
 
   body.append(scatterWrap, tableWrap);
   card.append(header, controls, body);
   container.appendChild(card);
 
   let projectedPoints: { px: number; py: number; row: ExplorerRow }[] = [];
+  let lastFilteredCount = 0;
 
   const getFiltered = (): ExplorerRow[] => {
     const needle = normalizeSearchText(query);
-    const list = needle
-      ? dataset.municipios.filter((r) => normalizeSearchText(r.nome).includes(needle))
-      : [...dataset.municipios];
+    const list = dataset.municipios.filter((r) => {
+      if (ufFilter && r.uf !== ufFilter) return false;
+      if (regiaoFilter && r.regiao !== regiaoFilter) return false;
+      if (needle && !normalizeSearchText(r.nome).includes(needle)) return false;
+      return true;
+    });
 
     list.sort((a, b) => {
       if (sortKey === "nome") {
@@ -224,16 +287,49 @@ export function mountExplorer(
 
   const renderTable = (): void => {
     const rows = getFiltered();
+    lastFilteredCount = rows.length;
+    const paginate = rows.length > 650;
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    if (page >= totalPages) page = totalPages - 1;
+    const slice = paginate ? rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) : rows;
+
     countBadge.textContent = `${rows.length} de ${dataset.municipios.length} exibidos`;
+    pager.classList.toggle("hidden", !paginate);
+    if (paginate) {
+      const start = page * PAGE_SIZE + 1;
+      const end = Math.min(rows.length, (page + 1) * PAGE_SIZE);
+      pageInfo.textContent = `Página ${page + 1}/${totalPages} (${start}–${end})`;
+      prevBtn.disabled = page <= 0;
+      nextBtn.disabled = page >= totalPages - 1;
+    }
+
     const frag = document.createDocumentFragment();
-    for (const row of rows) {
+    for (const row of slice) {
       const tr = document.createElement("tr");
       tr.className = "explorer-row";
       tr.dataset.testid = "explorer-row";
       tr.tabIndex = 0;
 
       const tdName = document.createElement("td");
-      tdName.textContent = row.baixa_populacao ? `${row.nome} (<20k)` : row.nome;
+      const ufPrefix = row.uf ? ` (${row.uf})` : "";
+      const flagSuffix = row.baixa_populacao ? " (<20k)" : "";
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = `${row.nome}${ufPrefix}${flagSuffix}`;
+      tdName.appendChild(nameSpan);
+
+      if (row.arranjo && onSelectArranjo) {
+        const arrBtn = document.createElement("button");
+        arrBtn.type = "button";
+        arrBtn.className = "arranjo-pill";
+        arrBtn.textContent = `Arranjo`;
+        arrBtn.title = `Abrir City View do arranjo ${row.arranjo}`;
+        arrBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (row.arranjo) onSelectArranjo(row.arranjo);
+        });
+        tdName.appendChild(arrBtn);
+      }
+
       tr.appendChild(tdName);
 
       for (const col of tableCols.slice(1)) {
@@ -255,13 +351,31 @@ export function mountExplorer(
     tbody.replaceChildren(frag);
   };
 
+  prevBtn.addEventListener("click", () => {
+    if (page > 0) {
+      page--;
+      renderTable();
+    }
+  });
+  nextBtn.addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(lastFilteredCount / PAGE_SIZE));
+    if (page < totalPages - 1) {
+      page++;
+      renderTable();
+    }
+  });
+
   const renderScatter = (): void => {
     const ctx = scatterCanvas.getContext("2d");
     const w = scatterCanvas.width;
     const h = scatterCanvas.height;
     const pad = 34;
 
-    const validRows = dataset.municipios.filter((r) => r[xKey] !== null && r[yKey] !== null);
+    const validRows = dataset.municipios.filter((r) => {
+      if (ufFilter && r.uf !== ufFilter) return false;
+      if (regiaoFilter && r.regiao !== regiaoFilter) return false;
+      return r[xKey] !== null && r[yKey] !== null;
+    });
     scatterCanvas.dataset.pointCount = String(validRows.length);
     projectedPoints = [];
 
@@ -277,10 +391,19 @@ export function mountExplorer(
     });
     const yVals = validRows.map((r) => r[yKey] ?? 0);
 
-    const minX = Math.min(...xVals);
-    const maxX = Math.max(...xVals);
-    const minY = Math.min(...yVals);
-    const maxY = Math.max(...yVals);
+    let minX = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    for (const v of xVals) {
+      if (v < minX) minX = v;
+      if (v > maxX) maxX = v;
+    }
+    let minY = Number.POSITIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (const v of yVals) {
+      if (v < minY) minY = v;
+      if (v > maxY) maxY = v;
+    }
+
     const spanX = Math.max(1e-6, maxX - minX);
     const spanY = Math.max(1e-6, maxY - minY);
 
@@ -289,6 +412,7 @@ export function mountExplorer(
     ctx.strokeRect(pad, 12, w - pad - 12, h - pad - 12);
 
     const needle = normalizeSearchText(query);
+    const dotR = validRows.length > 1000 ? 1.7 : 2.8;
     for (let i = 0; i < validRows.length; i++) {
       const row = validRows[i];
       if (!row) continue;
@@ -300,8 +424,12 @@ export function mountExplorer(
 
       const matched = !needle || normalizeSearchText(row.nome).includes(needle);
       ctx.beginPath();
-      ctx.arc(px, py, matched ? 3.0 : 2.0, 0, Math.PI * 2);
-      ctx.fillStyle = matched ? (row.baixa_populacao ? "#f59e0b" : "#38bdf8") : "rgba(100,116,139,0.28)";
+      ctx.arc(px, py, matched ? dotR : 1.5, 0, Math.PI * 2);
+      ctx.fillStyle = matched
+        ? row.baixa_populacao
+          ? "#f59e0b"
+          : "#38bdf8"
+        : "rgba(100,116,139,0.28)";
       ctx.fill();
     }
 
@@ -320,6 +448,7 @@ export function mountExplorer(
 
   searchInput.addEventListener("input", () => {
     query = searchInput.value;
+    page = 0;
     renderAll();
   });
 

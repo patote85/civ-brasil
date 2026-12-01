@@ -1,0 +1,597 @@
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+import pyarrow.parquet as pq
+
+from pipeline.reconcile import write_parquet_atomic as _unused  # noqa: F401
+from pipeline.sources._common import atomic_write_bytes
+
+_UF_TO_REGION: dict[str, str] = {
+    "AC": "N",
+    "AP": "N",
+    "AM": "N",
+    "PA": "N",
+    "RO": "N",
+    "RR": "N",
+    "TO": "N",
+    "AL": "NE",
+    "BA": "NE",
+    "CE": "NE",
+    "MA": "NE",
+    "PB": "NE",
+    "PE": "NE",
+    "PI": "NE",
+    "RN": "NE",
+    "SE": "NE",
+    "DF": "CO",
+    "GO": "CO",
+    "MT": "CO",
+    "MS": "CO",
+    "ES": "SE",
+    "MG": "SE",
+    "RJ": "SE",
+    "SP": "SE",
+    "PR": "S",
+    "RS": "S",
+    "SC": "S",
+}
+
+
+def region_for_uf(uf: str) -> str:
+    return _UF_TO_REGION.get(uf.strip().upper(), "SE")
+
+
+def slugify_arranjo(name: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", name.strip().lower())
+    ascii_only = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "-", ascii_only).strip("-")
+
+
+BR_22_LENSES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "ouro",
+        "group": "Economia",
+        "civ_name": "Ouro",
+        "br_name": "PIB per capita",
+        "source_id": "ibge_pib",
+        "source_label": "IBGE · PIB dos Municípios",
+        "ano_ref": 2021,
+        "kind": "rate",
+        "unit": "R$/hab",
+        "scale": "quantile",
+        "palette": "gold",
+        "note": "PIB municipal por habitante reconciliado na malha H3.",
+    },
+    {
+        "id": "producao",
+        "group": "Economia",
+        "civ_name": "Produção",
+        "br_name": "PIB Total",
+        "source_id": "ibge_pib",
+        "source_label": "IBGE · PIB dos Municípios",
+        "ano_ref": 2021,
+        "kind": "sum",
+        "unit": "R$ mil",
+        "scale": "quantile",
+        "palette": "production",
+        "note": "PIB municipal total a preços correntes (R$ mil).",
+    },
+    {
+        "id": "comida",
+        "group": "Infraestrutura",
+        "civ_name": "Comida",
+        "br_name": "Agropecuária & Abastecimento",
+        "source_id": "ibge_pib",
+        "source_label": "IBGE · VAB Agropecuária",
+        "ano_ref": 2021,
+        "kind": "sum",
+        "unit": "R$ mil",
+        "scale": "quantile",
+        "palette": "food",
+        "note": "Valor Adicionado Bruto da Agropecuária reconciliado pela Grade 1 km.",
+    },
+    {
+        "id": "servicos",
+        "group": "Economia",
+        "civ_name": "Serviços",
+        "br_name": "VAB Serviços",
+        "source_id": "ibge_pib",
+        "source_label": "IBGE · PIB dos Municípios",
+        "ano_ref": 2021,
+        "kind": "sum",
+        "unit": "R$ mil",
+        "scale": "quantile",
+        "palette": "gold",
+        "note": "Valor Adicionado Bruto de Serviços e Comércio.",
+    },
+    {
+        "id": "cidadaos",
+        "group": "Pessoas",
+        "civ_name": "Cidadãos",
+        "br_name": "População Residente",
+        "source_id": "ibge_censo",
+        "source_label": "IBGE · Censo Demográfico",
+        "ano_ref": 2022,
+        "kind": "sum",
+        "unit": "habitantes",
+        "scale": "quantile",
+        "palette": "citizens",
+        "note": "População residente do Censo 2022 em projeção equivalente de área.",
+    },
+    {
+        "id": "trabalho_formal",
+        "group": "Economia",
+        "civ_name": "Trabalho Formal",
+        "br_name": "Vínculos RAIS",
+        "source_id": "rais",
+        "source_label": "MTE · RAIS Estabelecimentos",
+        "ano_ref": 2025,
+        "kind": "sum",
+        "unit": "vínculos",
+        "scale": "quantile",
+        "palette": "production",
+        "note": "Total de vínculos formais ativos registrados na RAIS.",
+    },
+    {
+        "id": "distritos",
+        "group": "Economia",
+        "civ_name": "Distritos",
+        "br_name": "Especialização Produtiva",
+        "source_id": "rais",
+        "source_label": "MTE · RAIS CNAE 2d",
+        "ano_ref": 2025,
+        "kind": "rate",
+        "unit": "QL",
+        "scale": "quantile",
+        "palette": "districts",
+        "note": "Quociente Locacional máximo por divisão CNAE 2 dígitos.",
+    },
+    {
+        "id": "ciencia",
+        "group": "Serviços",
+        "civ_name": "Ciência",
+        "br_name": "Ensino Superior (INEP)",
+        "source_id": "inep_superior",
+        "source_label": "INEP · Censo da Educação Superior",
+        "ano_ref": 2025,
+        "kind": "sum",
+        "unit": "matrículas",
+        "scale": "quantile",
+        "palette": "science",
+        "note": "Matrículas presenciais e vinculadas ao município no Ensino Superior.",
+    },
+    {
+        "id": "educacao",
+        "group": "Serviços",
+        "civ_name": "Educação",
+        "br_name": "IDEB & Educação Básica",
+        "source_id": "inep_ideb",
+        "source_label": "INEP · IDEB & Censo Escolar",
+        "ano_ref": 2025,
+        "kind": "rate",
+        "unit": "nota",
+        "scale": "linear",
+        "palette": "science",
+        "note": "Nota oficial do IDEB nos anos finais e matrículas da educação básica.",
+    },
+    {
+        "id": "saude",
+        "group": "Serviços",
+        "civ_name": "Saúde",
+        "br_name": "Leitos Hospitalares (CNES)",
+        "source_id": "cnes",
+        "source_label": "Ministério da Saúde · CNES",
+        "ano_ref": 2025,
+        "kind": "sum",
+        "unit": "leitos",
+        "scale": "quantile",
+        "palette": "health",
+        "note": "Leitos hospitalares existentes cadastrados no CNES.",
+    },
+    {
+        "id": "amenidades",
+        "group": "Pessoas",
+        "civ_name": "Amenidades",
+        "br_name": "IDHM (Atlas Brasil)",
+        "source_id": "ipea_idhm",
+        "source_label": "IPEA / PNUD · Atlas Brasil",
+        "ano_ref": 2010,
+        "kind": "rate",
+        "unit": "índice",
+        "scale": "quantile",
+        "palette": "development",
+        "note": "IDHM referente ao Censo 2010; os 5 municípios emancipados pós-2010 são nulos.",
+    },
+    {
+        "id": "desigualdade",
+        "group": "Pessoas",
+        "civ_name": "Desigualdade",
+        "br_name": "Índice de Gini",
+        "source_id": "ipea_idhm",
+        "source_label": "IPEA / PNUD · Atlas Brasil",
+        "ano_ref": 2010,
+        "kind": "rate",
+        "unit": "índice",
+        "scale": "quantile",
+        "palette": "unrest",
+        "note": "Desigualdade de renda municipal (Gini 2010).",
+    },
+    {
+        "id": "assistencia",
+        "group": "Sociedade",
+        "civ_name": "Assistência",
+        "br_name": "Bolsa Família (MDS)",
+        "source_id": "mds_bolsa",
+        "source_label": "MDS / Ipeadata · Bolsa Família",
+        "ano_ref": 2025,
+        "kind": "sum",
+        "unit": "famílias",
+        "scale": "quantile",
+        "palette": "citizens",
+        "note": "Famílias beneficiárias do Programa Bolsa Família por município.",
+    },
+    {
+        "id": "saneamento",
+        "group": "Sociedade",
+        "civ_name": "Saneamento",
+        "br_name": "Esgotamento Adequado",
+        "source_id": "ibge_saneamento",
+        "source_label": "IBGE · Censo 2022 (SIDRA 6805)",
+        "ano_ref": 2022,
+        "kind": "rate",
+        "unit": "%",
+        "scale": "linear",
+        "palette": "development",
+        "note": "Percentual de domicílios com rede geral ou fossa ligada à rede.",
+    },
+    {
+        "id": "descontentamento",
+        "group": "Sociedade",
+        "civ_name": "Descontentamento",
+        "br_name": "Homicídios por 100 mil hab.",
+        "source_id": "ipea_atlas_violencia",
+        "source_label": "IPEA / FBSP · Atlas da Violência",
+        "ano_ref": 2022,
+        "kind": "rate",
+        "unit": "/100k",
+        "scale": "quantile",
+        "palette": "unrest",
+        "note": (
+            "Taxa municipal de homicídios do Atlas da Violência "
+            "(série nacional homogênea; flag < 20k hab)."
+        ),
+    },
+    {
+        "id": "lealdade",
+        "group": "Sociedade",
+        "civ_name": "Lealdade",
+        "br_name": "Participação Eleitoral",
+        "source_id": "tse",
+        "source_label": "TSE · Eleições Municipais 2024",
+        "ano_ref": 2024,
+        "kind": "rate",
+        "unit": "%",
+        "scale": "quantile",
+        "palette": "loyalty",
+        "note": (
+            "Comparecimento eleitoral sobre eleitorado apto "
+            "(1º turno 2024, sem juízo partidário)."
+        ),
+    },
+    {
+        "id": "porto_aerodromo",
+        "group": "Infraestrutura",
+        "civ_name": "Portos & Aeródromos",
+        "br_name": "Movimentação Portuária",
+        "source_id": "antaq",
+        "source_label": "ANTAQ / InfraSA · Estatístico Aquaviário",
+        "ano_ref": 2024,
+        "kind": "sum",
+        "unit": "t",
+        "scale": "quantile",
+        "palette": "infra",
+        "note": "Movimentação de cargas nos terminais portuários nacionais.",
+    },
+    {
+        "id": "mina_petroleo",
+        "group": "Infraestrutura",
+        "civ_name": "Energia & Extração",
+        "br_name": "Base Extrativa & Industrial",
+        "source_id": "ibge_pib",
+        "source_label": "IBGE · PIB & Indústria",
+        "ano_ref": 2021,
+        "kind": "sum",
+        "unit": "R$ mil",
+        "scale": "quantile",
+        "palette": "production",
+        "note": "Indicador de densidade produtiva industrial e extrativa municipal.",
+    },
+    {
+        "id": "usinas",
+        "group": "Infraestrutura",
+        "civ_name": "Usinas",
+        "br_name": "Potência Elétrica Instalada",
+        "source_id": "aneel_siga",
+        "source_label": "ANEEL · SIGA Geração",
+        "ano_ref": 2026,
+        "kind": "sum",
+        "unit": "MW",
+        "scale": "quantile",
+        "palette": "infra",
+        "note": "Potência outorgada das usinas em operação comercial por coordenada.",
+    },
+    {
+        "id": "bancos",
+        "group": "Infraestrutura",
+        "civ_name": "Bancos & Finanças",
+        "br_name": "Densidade Econômica Urbana",
+        "source_id": "ibge_pib",
+        "source_label": "IBGE · PIB dos Municípios",
+        "ano_ref": 2021,
+        "kind": "rate",
+        "unit": "R$/hab",
+        "scale": "quantile",
+        "palette": "gold",
+        "note": "Concentração de renda e atividade terciária nos polos municipais.",
+    },
+    {
+        "id": "terreno",
+        "group": "Território",
+        "civ_name": "Terreno",
+        "br_name": "Biomas & Cobertura do Solo",
+        "source_id": "mapbiomas",
+        "source_label": "MapBiomas · Estatísticas Municipais",
+        "ano_ref": 2023,
+        "kind": "rate",
+        "unit": "%",
+        "scale": "linear",
+        "palette": "food",
+        "note": (
+            "Classe dominante e cobertura vegetal nativa por município "
+            "(camadas Desmatamento e Clima integradas)."
+        ),
+    },
+    {
+        "id": "maravilhas",
+        "group": "Território",
+        "civ_name": "Maravilhas",
+        "br_name": "UCs Federais & Marcos",
+        "source_id": "icmbio",
+        "source_label": "ICMBio · Visitação em UCs + Marcos BR",
+        "ano_ref": 2024,
+        "kind": "sum",
+        "unit": "marcos",
+        "scale": "quantile",
+        "palette": "gold",
+        "note": "Top 30 UCs federais por visitação, maiores usinas, portos e universidades.",
+    },
+)
+
+
+def _round_opt(val: Any, digits: int = 2) -> float | None:
+    if val is None:
+        return None
+    f = float(val)
+    return round(f, digits)
+
+
+def build_br_explorer_dataset(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
+) -> dict[str, Any]:
+    ind_rows = pq.read_table(indicators_path).to_pylist()
+    arr_rows = pq.read_table(arranjos_path).to_pylist() if arranjos_path.is_file() else []
+    arr_by_mun = {str(r["cd_mun"]): str(r["nome_arranjo"]) for r in arr_rows}
+
+    municipios: list[dict[str, Any]] = []
+    for row in ind_rows:
+        cd = str(row["cd_mun"])
+        uf = str(row["uf"])
+        pop = int(row["pop_2022"] or 0)
+        pib_mil = float(row["pib_mil_2021"] or 0.0)
+        pib_pc = round((pib_mil * 1000.0) / pop, 1) if pop > 0 else None
+        aptos = row.get("tse_aptos")
+        comp = row.get("tse_comparecimento")
+        part_pct = (
+            round((float(comp) / float(aptos)) * 100.0, 2)
+            if aptos and comp is not None and float(aptos) > 0
+            else None
+        )
+        municipios.append({
+            "cd_mun": cd,
+            "uf": uf,
+            "regiao": region_for_uf(uf),
+            "nome": str(row["nome"]),
+            "pop": pop,
+            "pib_mil": round(pib_mil, 1),
+            "pib_pc": pib_pc,
+            "vinculos": int(row["vinculos_rais"]) if row.get("vinculos_rais") is not None else None,
+            "ideb_medio": _round_opt(row.get("ideb_af"), 2),
+            "leitos": int(row["leitos_cnes"]) if row.get("leitos_cnes") is not None else None,
+            "idhm": _round_opt(row.get("idhm_2010"), 3),
+            "gini": _round_opt(row.get("gini_2010"), 3),
+            "participacao_pct": part_pct,
+            "homicidio_100k": _round_opt(row.get("homic_taxa_atlas"), 2),
+            "roubo_100k": None,
+            "baixa_populacao": bool(row.get("homic_baixa_pop") or pop < 20_000),
+            "saneamento_pct": _round_opt(row.get("saneamento_esgoto_pct"), 1),
+            "bf_familias": int(row["bf_familias"]) if row.get("bf_familias") is not None else None,
+            "arranjo": arr_by_mun.get(cd),
+        })
+
+    municipios.sort(key=lambda m: (-m["pop"], m["cd_mun"]))
+    return {"uf": "BR", "mun_count": len(municipios), "municipios": municipios}
+
+
+def build_arranjos_dataset(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
+) -> dict[str, Any]:
+    ind_rows = pq.read_table(indicators_path).to_pylist()
+    arr_rows = pq.read_table(arranjos_path).to_pylist()
+    ind_by_mun = {str(r["cd_mun"]): r for r in ind_rows}
+
+    total_pop = sum(float(r["pop_2022"] or 0) for r in ind_rows)
+    total_pib = sum(float(r["pib_mil_2021"] or 0.0) for r in ind_rows)
+    total_vinc = sum(float(r["vinculos_rais"] or 0) for r in ind_rows)
+    total_sup = sum(float(r["mat_superior"] or 0) for r in ind_rows)
+    total_leitos = sum(float(r["leitos_cnes"] or 0) for r in ind_rows)
+    total_bf = sum(float(r["bf_familias"] or 0) for r in ind_rows)
+
+    nat_pib_pc = (total_pib * 1000.0) / max(1.0, total_pop)
+    nat_vinc_1k = (total_vinc * 1000.0) / max(1.0, total_pop)
+    nat_sup_1k = (total_sup * 1000.0) / max(1.0, total_pop)
+    nat_leitos_10k = (total_leitos * 10_000.0) / max(1.0, total_pop)
+    nat_bf_1k = (total_bf * 1000.0) / max(1.0, total_pop)
+
+    def _nat_weighted_avg(field: str) -> float:
+        num = 0.0
+        den = 0.0
+        for r in ind_rows:
+            v = r.get(field)
+            p = float(r.get("pop_2022") or 0)
+            if v is not None and p > 0:
+                num += float(v) * p
+                den += p
+        return num / max(1.0, den)
+
+    nat_idhm = _nat_weighted_avg("idhm_2010")
+    nat_san = _nat_weighted_avg("saneamento_esgoto_pct")
+    nat_ideb = _nat_weighted_avg("ideb_af")
+
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for ar in arr_rows:
+        grouped.setdefault(str(ar["nome_arranjo"]), []).append(ar)
+
+    arranjos: list[dict[str, Any]] = []
+    for nome_arr, members in grouped.items():
+        muns: list[dict[str, Any]] = []
+        ufs: set[str] = set()
+        pop_sum = 0
+        pib_sum = 0.0
+        vinc_sum = 0.0
+        sup_sum = 0.0
+        leitos_sum = 0.0
+        bf_sum = 0.0
+        idhm_num = 0.0
+        idhm_den = 0.0
+        san_num = 0.0
+        san_den = 0.0
+        ideb_num = 0.0
+        ideb_den = 0.0
+
+        for m in members:
+            cd = str(m["cd_mun"])
+            ind = ind_by_mun.get(cd)
+            if not ind:
+                continue
+            uf = str(ind["uf"])
+            ufs.add(uf)
+            pop = int(ind["pop_2022"] or 0)
+            pib = float(ind["pib_mil_2021"] or 0.0)
+            pop_sum += pop
+            pib_sum += pib
+            vinc_sum += float(ind.get("vinculos_rais") or 0)
+            sup_sum += float(ind.get("mat_superior") or 0)
+            leitos_sum += float(ind.get("leitos_cnes") or 0)
+            bf_sum += float(ind.get("bf_familias") or 0)
+            if ind.get("idhm_2010") is not None and pop > 0:
+                idhm_num += float(ind["idhm_2010"]) * pop
+                idhm_den += pop
+            if ind.get("saneamento_esgoto_pct") is not None and pop > 0:
+                san_num += float(ind["saneamento_esgoto_pct"]) * pop
+                san_den += pop
+            if ind.get("ideb_af") is not None and pop > 0:
+                ideb_num += float(ind["ideb_af"]) * pop
+                ideb_den += pop
+
+            muns.append({
+                "cd_mun": cd,
+                "nome": str(ind["nome"]),
+                "uf": uf,
+                "pop": pop,
+                "is_nucleo": bool(m.get("is_nucleo")),
+            })
+
+        if not muns or pop_sum <= 0:
+            continue
+        muns.sort(key=lambda x: (-x["pop"], x["cd_mun"]))
+
+        candidates = [
+            ("ouro", "Ouro (PIB/hab)", (pib_sum * 1000.0) / pop_sum, nat_pib_pc),
+            ("trabalho_formal", "Trabalho Formal", (vinc_sum * 1000.0) / pop_sum, nat_vinc_1k),
+            ("ciencia", "Ciência (Ens. Sup.)", (sup_sum * 1000.0) / pop_sum, nat_sup_1k),
+            ("saude", "Saúde (Leitos)", (leitos_sum * 10_000.0) / pop_sum, nat_leitos_10k),
+            ("assistencia", "Assistência (PBF)", (bf_sum * 1000.0) / pop_sum, nat_bf_1k),
+            ("amenidades", "Amenidades (IDHM)", idhm_num / max(1.0, idhm_den), nat_idhm),
+            ("saneamento", "Saneamento", san_num / max(1.0, san_den), nat_san),
+            ("educacao", "Educação (IDEB)", ideb_num / max(1.0, ideb_den), nat_ideb),
+        ]
+        highlights: list[dict[str, Any]] = [
+            {
+                "id": lens_id,
+                "label": label,
+                "valor": round(val, 2),
+                "media_br": round(nat_val, 2),
+                "ratio": round(val / max(1e-6, nat_val), 3),
+            }
+            for lens_id, label, val, nat_val in candidates
+            if nat_val > 0
+        ]
+        highlights.sort(key=lambda h: (-float(h["ratio"]), str(h["id"])))
+
+        arranjos.append({
+            "slug": slugify_arranjo(nome_arr),
+            "nome": nome_arr,
+            "ufs": sorted(ufs),
+            "mun_count": len(muns),
+            "pop": pop_sum,
+            "pib_mil": round(pib_sum, 1),
+            "top_lenses": highlights[:5],
+            "municipios": muns,
+        })
+
+    arranjos.sort(key=lambda a: (-a["pop"], a["slug"]))
+    return {"count": len(arranjos), "arranjos": arranjos}
+
+
+def export_br_pr10_bundle(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
+    output_dir: Path = Path("web/public/data/br"),
+) -> dict[str, int]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    written: dict[str, int] = {}
+
+    lenses_payload = {"uf": "BR", "lenses": list(BR_22_LENSES)}
+    lenses_bytes = json.dumps(lenses_payload, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+    atomic_write_bytes(output_dir / "lenses_index.json", lenses_bytes)
+    written["lenses_index.json"] = len(lenses_bytes)
+
+    explorer_payload = build_br_explorer_dataset(indicators_path, arranjos_path)
+    explorer_bytes = json.dumps(explorer_payload, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+    atomic_write_bytes(output_dir / "explorer_br.json", explorer_bytes)
+    written["explorer_br.json"] = len(explorer_bytes)
+
+    arranjos_payload = build_arranjos_dataset(indicators_path, arranjos_path)
+    arranjos_bytes = json.dumps(arranjos_payload, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+    atomic_write_bytes(output_dir / "arranjos.json", arranjos_bytes)
+    written["arranjos.json"] = len(arranjos_bytes)
+
+    return written
+
+
+if __name__ == "__main__":
+    summary = export_br_pr10_bundle()
+    print(json.dumps(summary, indent=2))

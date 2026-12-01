@@ -841,5 +841,33 @@ body[data-mode="civ"] .legend-title {
   color: #f8d86c;
 }
 
+.explorer-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 2px;
+}
+
+.explorer-pager.hidden {
+  display: none;
+}
+
+.arranjo-pill {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  border-radius: 4px;
+  border: 1px solid rgba(212, 162, 38, 0.55);
+  background: rgba(212, 162, 38, 0.16);
+  color: #fde047;
+  cursor: pointer;
+}
+
+.arranjo-pill:hover {
+  background: rgba(212, 162, 38, 0.3);
+}
+
+
 
 
