@@ -526,7 +526,7 @@ test("PR 17: defaults to Brazil, supports global search, clamps popovers, collap
 
   await page.goto("/");
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
-  await expect(page.locator("#btn-points")).toBeHidden();
+  await expect(page.locator("#btn-points")).toBeVisible();
 
   const viewport = page.viewportSize();
   expect(viewport).not.toBeNull();
@@ -705,6 +705,32 @@ test("PR 21: navigates Guided Tours (Histórias do Brasil) switching lens and UF
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 22: toggles BR wonders layer via #btn-points and hides #btn-points on non-SP UF", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/");
+  const btnPoints = page.locator("#btn-points");
+  await expect(btnPoints).toBeVisible();
+  await expect(btnPoints).toHaveText("Pontos: AUTO");
+  await btnPoints.click();
+  await expect(btnPoints).toHaveText("Pontos: ON");
+  await btnPoints.click();
+  await expect(btnPoints).toHaveText("Pontos: OFF");
+
+  await page.goto("/?uf=PE");
+  await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
+  await expect(btnPoints).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
