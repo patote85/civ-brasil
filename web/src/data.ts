@@ -485,6 +485,7 @@ export interface PointsDataset {
   readonly usinas: readonly PointFeature[];
   readonly portos: readonly PointFeature[];
   readonly hospitais: readonly PointFeature[];
+  readonly maravilhas?: readonly PointFeature[];
 }
 
 function parsePointList(raw: unknown, label: string): PointFeature[] {
@@ -517,6 +518,9 @@ export function parsePointsDataset(raw: unknown): PointsDataset {
     usinas: parsePointList(raw.usinas, "usinas"),
     portos: parsePointList(raw.portos, "portos"),
     hospitais: parsePointList(raw.hospitais, "hospitais"),
+    maravilhas: Array.isArray(raw.maravilhas)
+      ? parsePointList(raw.maravilhas, "maravilhas")
+      : [],
   };
 }
 

@@ -142,4 +142,67 @@ lenses:
     palette: unrest
     note: Taxa de homicídios dolosos registrados por 100 mil habitantes (SSP-SP 2025). Sujeita a subnotificação de boletins e volatilidade em municípios com menos de 20 mil habitantes (flag baixa_populacao no Explorer).
 
+  - id: terreno
+    civ_name: Terreno
+    br_name: Cobertura e Uso do Solo
+    source_id: mapbiomas
+    source_label: MapBiomas · Estatísticas Municipais
+    ano_ref: 2023
+    column: vegetacao_nativa_pct
+    kind: rate
+    unit: "%"
+    scale: linear
+    palette: food
+    optional: true
+    note: Classe dominante e percentual de vegetação nativa reconciliados por fração de área municipal no hex (estatísticas municipais no lugar de rasters; ver ADR 0003).
+
+  - id: desmatamento
+    civ_name: Desmatamento
+    br_name: Incremento Anual PRODES
+    source_id: inpe_prodes
+    source_label: INPE · TerraBrasilis PRODES
+    ano_ref: 2024
+    column: prodes_incremento_km2
+    kind: sum
+    unit: km²
+    scale: quantile
+    palette: unrest
+    optional: true
+    note: Incremento anual de desmatamento nos biomas cobertos (Amazônia Legal e Cerrado). Municípios fora da cobertura permanecem nulos ('fora da cobertura'), nunca zero.
+
+  - id: clima
+    civ_name: Clima
+    br_name: Normais Climatológicas INMET
+    source_id: inmet
+    source_label: INMET · Estações e Normais 1991–2020
+    ano_ref: 2020
+    column: temp_media_c
+    kind: rate
+    unit: "°C"
+    scale: linear
+    palette: gold
+    optional: true
+    note: Temperatura média anual da estação ativa mais próxima ao centróide do hex, com distância em km registrada na saída.
+
+  - id: maravilhas
+    civ_name: Maravilhas
+    br_name: Marcos Naturais e de Infraestrutura
+    source_id: icmbio
+    source_label: ICMBio · Visitação em UCs + ANEEL + ANTAQ + INEP
+    ano_ref: 2024
+    column: maravilhas_score
+    kind: sum
+    unit: marcos
+    scale: quantile
+    palette: gold
+    optional: true
+    note: Top 30 unidades de conservação federais por visitação (ICMBio), além das maiores usinas (MW), portos (t) e universidades (matrículas). Visitações 'não monitorado' ficam nulas.
+
+maravilhas_rules:
+  top_ucs: 30
+  top_usinas: 15
+  top_portos: 10
+  top_universidades: 15
+
+
 

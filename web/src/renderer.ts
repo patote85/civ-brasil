@@ -460,6 +460,24 @@ export class HexMapRenderer {
         }
       }
     }
+    if (points.maravilhas && points.maravilhas.length > 0) {
+      for (const wPt of points.maravilhas) {
+        const [sx, sy] = this.worldToScreen(wPt.x, wPt.y, camera);
+        if (sx < -16 || sx > w + 16 || sy < -16 || sy > h + 16) continue;
+        if (mode === "civ") {
+          drawResourceSprite(ctx, sx, sy, "maravilha", 1.25);
+        } else {
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#0a1019";
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 5.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
     ctx.restore();
   }
 

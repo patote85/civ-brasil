@@ -135,6 +135,17 @@ export function zoomToLod(zoom: number): LodTier {
   return 3;
 }
 
+export function mapBiomasClassToBiome(rawClass: string): BiomeType | null {
+  const key = rawClass.trim().toLowerCase();
+  if (key === "floresta" || key === "silvicultura") return "floresta";
+  if (key === "savana") return "cerrado";
+  if (key === "campo") return "pampa";
+  if (key === "pantanal") return "pantanal";
+  if (key === "pastagem" || key === "lavoura" || key === "mosaico_agro") return "agro";
+  if (key === "urbano") return "urbano";
+  return null;
+}
+
 export function classifyHexBiome(
   grid: UfGridDataset,
   hexIndex: number,
