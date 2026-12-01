@@ -170,6 +170,15 @@ export function formatPtBrCompact(value: number, unit: string): string {
     }
     return `R$ ${Math.round(reais).toLocaleString("pt-BR")}`;
   }
+  if (unit === "R$/hab") {
+    if (value >= 1e6) {
+      return `R$ ${(value / 1e6).toFixed(2).replace(".", ",")}M`;
+    }
+    if (value >= 1e3) {
+      return `R$ ${(value / 1e3).toFixed(1).replace(".", ",")}k`;
+    }
+    return `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
+  }
   if (unit === "QL") {
     return `${value.toFixed(1).replace(".", ",")}x QL`;
   }

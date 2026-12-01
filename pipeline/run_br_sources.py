@@ -42,10 +42,6 @@ def run_br_sources_pipeline(
 ) -> dict[str, Any]:
     downloads_count = 0
 
-    atlas_sync, atlas_records = ensure_atlas_violencia_raw_file(
-        raw_root=raw_root,
-        manifest_path=manifest_path,
-    )
     bf_fam_sync, bf_val_sync, bf_records = ensure_bolsa_familia_raw_files(
         raw_root=raw_root,
         manifest_path=manifest_path,
@@ -75,7 +71,6 @@ def run_br_sources_pipeline(
     downloads_count += sum(
         1
         for flag in (
-            atlas_sync.downloaded,
             bf_fam_sync.downloaded,
             bf_val_sync.downloaded,
             san_sync.downloaded,
@@ -119,6 +114,14 @@ def run_br_sources_pipeline(
             pop_by_mun[cd] = censo[cd].pop
             pib_by_mun[cd] = pib[cd].pib
         muns_by_uf[uf] = uf_map
+
+    atlas_sync, atlas_records = ensure_atlas_violencia_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+        pop_by_mun=pop_by_mun,
+    )
+    if atlas_sync.downloaded:
+        downloads_count += 1
 
     all_cds = set(all_muns.keys())
     idhm_all = load_ipea_idhm_from_files(idhm_sync.path, gini_sync.path, all_cds)

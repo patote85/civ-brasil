@@ -804,15 +804,15 @@
       "sha256": "c362533104a56eb80a1e2843207d774d39feb07a0c27c5f3e6d8c265bac5191c",
       "url": "https://download.inep.gov.br/microdados/microdados_censo_educacao_superior_2025.zip"
     },
-    "ipea_atlas_violencia/aviol12_thomic.json": {
+    "ipea_atlas_violencia/aviol12_homic.json": {
       "ano_ref": 2022,
       "cobertura": "BR",
       "feature_count": 5570,
-      "fetched_at": "2026-11-28T10:34:52.020647Z",
+      "fetched_at": "2026-12-01T18:32:30.829524Z",
       "licenca": "Dados Abertos IPEA / FBSP",
       "orgao": "IPEA / FBSP (Atlas da Violência)",
-      "sha256": "8d075da0f54fee7c5ecae9b27bbf9989c3fa6bac8731198d4cc90e3821073e01",
-      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='AVIOL12_THOMIC')"
+      "sha256": "2bfd619500a3d3fbe11f61e00fb1d36b359ce527ad51ef126d5e7a41cb812eae",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='AVIOL12_HOMIC')"
     },
     "ipea_idhm/adh_gini.json": {
       "ano_ref": 2010,

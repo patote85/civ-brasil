@@ -199,6 +199,7 @@ async function bootstrap(): Promise<void> {
   let hoverIndex: number | null = null;
   let selectedIndex: number | null = null;
   let filterBucket: number | null = null;
+  let lockedBucket: number | null = null;
   let dragging = false;
   let downX = 0;
   let downY = 0;
@@ -461,7 +462,7 @@ async function bootstrap(): Promise<void> {
       mode,
       filterBucket,
       (bucketIdx) => {
-        filterBucket = bucketIdx;
+        filterBucket = bucketIdx ?? lockedBucket;
         redraw();
       },
       () => {
@@ -472,6 +473,13 @@ async function bootstrap(): Promise<void> {
         onToggleCollapse: () => {
           legendCollapsed = !legendCollapsed;
           syncLegend();
+        },
+        lockedBucket,
+        onSelectBucket: (bucketIdx) => {
+          lockedBucket = bucketIdx;
+          filterBucket = bucketIdx;
+          syncLegend();
+          redraw();
         },
       },
     );
@@ -508,6 +516,7 @@ async function bootstrap(): Promise<void> {
     activeLensMeta = meta;
     activeLensData = data;
     filterBucket = null;
+    lockedBucket = null;
     lastTooltipKey = "";
     syncUrl();
     renderLensButtons(lensButtons, lensIndex.lenses, lensId, (nextId) => {
@@ -606,6 +615,7 @@ async function bootstrap(): Promise<void> {
       selectedIndex = null;
       hoverIndex = null;
       filterBucket = null;
+      lockedBucket = null;
       lastTooltipKey = "";
       activeBrMunCd = null;
       if (normalized !== "SP") {
@@ -1572,6 +1582,13 @@ async function bootstrap(): Promise<void> {
         searchModal.classList.add("hidden");
       } else if (!tourCard.classList.contains("hidden")) {
         closeTour();
+      } else if (!cityDrawer.classList.contains("hidden")) {
+        closeCityView();
+      } else if (lockedBucket !== null) {
+        lockedBucket = null;
+        filterBucket = null;
+        syncLegend();
+        redraw();
       } else {
         closeCityView();
       }
