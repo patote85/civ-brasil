@@ -969,9 +969,70 @@ def export_br_pr10_bundle(
     return written
 
 
+def sync_sp_explorer_from_br(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
+    sp_explorer_path: Path = Path("web/public/data/sp/explorer.json"),
+) -> int:
+    if not sp_explorer_path.is_file():
+        return 0
+    sp_payload = json.loads(sp_explorer_path.read_text(encoding="utf-8"))
+    if not isinstance(sp_payload, dict) or not isinstance(sp_payload.get("municipios"), list):
+        return 0
+
+    br_ds = build_br_explorer_dataset(indicators_path, arranjos_path)
+    br_by_cd = {str(r["cd_mun"]): r for r in br_ds["municipios"]}
+
+    sync_fields = (
+        "uf",
+        "regiao",
+        "pop",
+        "pib_mil",
+        "pib_pc",
+        "vinculos",
+        "ideb_medio",
+        "leitos",
+        "idhm",
+        "gini",
+        "participacao_pct",
+        "homicidio_100k",
+        "baixa_populacao",
+        "saneamento_pct",
+        "bf_familias",
+        "receita_pc",
+        "autonomia_fiscal_pct",
+        "banda_larga_dens",
+        "banda_larga_acessos",
+        "focos_calor",
+        "mortalidade_infantil",
+        "agua_rede_pct",
+        "aerodromos_publicos",
+        "caged_admissoes_12m",
+        "caged_saldo_12m",
+        "ciencia_tec_pc",
+        "arranjo",
+    )
+    updated = 0
+    for row in sp_payload["municipios"]:
+        if not isinstance(row, dict):
+            continue
+        cd = str(row.get("cd_mun") or "")
+        br_row = br_by_cd.get(cd)
+        if not br_row:
+            continue
+        for key in sync_fields:
+            row[key] = br_row.get(key)
+        updated += 1
+
+    out_bytes = json.dumps(sp_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    atomic_write_bytes(sp_explorer_path, out_bytes)
+    return updated
+
+
 if __name__ == "__main__":
     summary = export_br_pr10_bundle()
     lenses_summary = export_br_national_lenses()
+    sp_synced = sync_sp_explorer_from_br()
     manifest_p = Path("data/manifest.json")
     rules_p = Path("pipeline/civ/civ_rules.yaml")
     src_br = write_sources_catalog(
@@ -991,6 +1052,7 @@ if __name__ == "__main__":
             {
                 "bundle": summary,
                 "national_lenses": lenses_summary,
+                "sp_explorer_synced": sp_synced,
                 "sources_json_bytes": {"br": src_br, "sp": src_sp},
             },
             indent=2,

@@ -809,6 +809,44 @@ test("PR 24: isolates SP points from BR map and opens UF when clicking a BR wond
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 29: Mongaguá and Peruíbe in SP show complete national indicators in City View", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=SP");
+  await expect(page.locator("#status")).toContainText("1091 hexes");
+
+  for (const cityName of ["Mongaguá", "Peruíbe"]) {
+    await page.locator("#btn-search").click();
+    const searchInput = page.locator("#search-input");
+    await searchInput.fill(cityName);
+    await page.locator("#search-results .search-result-item", { hasText: cityName }).first().click();
+
+    const drawer = page.locator("#city-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toContainText(cityName);
+    for (const label of [
+      "Receita/hab (SICONFI)",
+      "Banda Larga (ANATEL)",
+      "Água (Rede 2022)",
+      "Saldo CAGED (12m)",
+    ]) {
+      const kpiText = await drawer
+        .locator(`.city-kpi:has-text("${label}"), .city-stat-card:has-text("${label}")`)
+        .first()
+        .innerText();
+      expect(kpiText).not.toContain("—");
+    }
+  }
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
