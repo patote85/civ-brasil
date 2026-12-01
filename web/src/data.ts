@@ -308,6 +308,30 @@ export function searchBrExplorer(
   return scored.slice(0, limit).map((s) => s.row);
 }
 
+export function rankHexMunicipalities(
+  hexX: number,
+  hexY: number,
+  munNames: readonly string[],
+  rows: readonly ExplorerRow[],
+  ufFilter?: string,
+): ExplorerRow[] {
+  if (munNames.length === 0) return [];
+  const targetNames = new Set(munNames.map(normalizeSearchText).filter(Boolean));
+  if (targetNames.size === 0) return [];
+  const matches: { row: ExplorerRow; dist: number }[] = [];
+  for (const row of rows) {
+    if (ufFilter && row.uf && row.uf !== ufFilter) continue;
+    if (!targetNames.has(normalizeSearchText(row.nome))) continue;
+    const dist = Math.hypot(row.x - hexX, row.y - hexY);
+    matches.push({ row, dist });
+  }
+  matches.sort((a, b) => {
+    if (Math.abs(a.dist - b.dist) > 0.5) return a.dist - b.dist;
+    return b.row.pop - a.row.pop;
+  });
+  return matches.map((m) => m.row);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
