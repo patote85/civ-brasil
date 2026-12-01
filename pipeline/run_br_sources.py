@@ -13,6 +13,7 @@ from pipeline.reconcile import write_parquet_atomic
 from pipeline.sources.anatel import ensure_anatel_raw_file
 from pipeline.sources.aneel_siga import ensure_aneel_siga_raw_file, load_aneel_siga_from_file
 from pipeline.sources.cnes import ensure_cnes_raw_files, load_cnes_from_files
+from pipeline.sources.datasus_mortalidade import ensure_mortalidade_raw_file
 from pipeline.sources.ibge_censo import ensure_censo_raw_file
 from pipeline.sources.ibge_malhas import ensure_uf_raw_files, load_municipios_from_files
 from pipeline.sources.ibge_pib import ensure_pib_raw_file
@@ -25,6 +26,10 @@ from pipeline.sources.inep_ideb import ensure_inep_ideb_raw_files, load_inep_ide
 from pipeline.sources.inep_superior import (
     ensure_inep_superior_raw_file,
     load_inep_superior_from_file,
+)
+from pipeline.sources.inpe_queimadas import (
+    build_mun_name_lookup,
+    ensure_queimadas_raw_file,
 )
 from pipeline.sources.ipea_atlas_violencia import ensure_atlas_violencia_raw_file
 from pipeline.sources.ipea_idhm import ensure_ipea_idhm_raw_files, load_ipea_idhm_from_files
@@ -135,8 +140,25 @@ def run_br_sources_pipeline(
         raw_root=raw_root,
         manifest_path=manifest_path,
     )
+    mun_lookup = build_mun_name_lookup(all_muns)
+    queimadas_sync, queimadas_records = ensure_queimadas_raw_file(
+        mun_lookup=mun_lookup,
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    mortalidade_sync, mortalidade_records = ensure_mortalidade_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
     downloads_count += sum(
-        1 for f in (finbra_rec_sync.downloaded, finbra_trib_sync.downloaded, anatel_sync.downloaded)
+        1
+        for f in (
+            finbra_rec_sync.downloaded,
+            finbra_trib_sync.downloaded,
+            anatel_sync.downloaded,
+            queimadas_sync.downloaded,
+            mortalidade_sync.downloaded,
+        )
         if f
     )
 
@@ -227,6 +249,8 @@ def run_br_sources_pipeline(
     rows_autonomia: list[float | None] = []
     rows_bl_dens: list[float | None] = []
     rows_bl_acessos: list[int | None] = []
+    rows_focos: list[int] = []
+    rows_mort: list[float | None] = []
 
     post_2010_missing_idhm: list[str] = []
     for cd in sorted_cds:
@@ -273,6 +297,12 @@ def run_br_sources_pipeline(
         rows_bl_dens.append(ana_rec.banda_larga_densidade if ana_rec is not None else None)
         rows_bl_acessos.append(ana_rec.banda_larga_acessos if ana_rec is not None else None)
 
+        queim_rec = queimadas_records.get(cd)
+        rows_focos.append(queim_rec.focos_calor if queim_rec is not None else 0)
+
+        mort_rec = mortalidade_records.get(cd)
+        rows_mort.append(mort_rec.mortalidade_infantil if mort_rec is not None else None)
+
     table = pa.table(
         {
             "cd_mun": rows_cd,
@@ -298,6 +328,8 @@ def run_br_sources_pipeline(
             "autonomia_fiscal_pct": rows_autonomia,
             "banda_larga_densidade": rows_bl_dens,
             "banda_larga_acessos": rows_bl_acessos,
+            "focos_calor": rows_focos,
+            "mortalidade_infantil": rows_mort,
         },
         schema=pa.schema(
             [
@@ -324,6 +356,8 @@ def run_br_sources_pipeline(
                 ("autonomia_fiscal_pct", pa.float64()),
                 ("banda_larga_densidade", pa.float64()),
                 ("banda_larga_acessos", pa.int64()),
+                ("focos_calor", pa.int64()),
+                ("mortalidade_infantil", pa.float64()),
             ]
         ),
     )
@@ -348,6 +382,8 @@ def run_br_sources_pipeline(
             "ibge_saneamento_2022": sum(1 for v in rows_san if v is not None),
             "stn_finbra": sum(1 for v in rows_rec_pc if v is not None),
             "anatel_banda_larga": sum(1 for v in rows_bl_dens if v is not None),
+            "inpe_queimadas_2025": sum(1 for v in rows_focos if v > 0),
+            "datasus_mortalidade": sum(1 for v in rows_mort if v is not None),
         },
         "post_2010_missing_idhm": post_2010_missing_idhm,
         "totals": {
@@ -360,6 +396,7 @@ def run_br_sources_pipeline(
             "tse_comparecimento": sum(v for v in rows_tse_comp if v is not None),
             "bf_familias": sum(v for v in rows_bf_fam if v is not None),
             "banda_larga_acessos": sum(v for v in rows_bl_acessos if v is not None),
+            "focos_calor": sum(rows_focos),
             "usinas_count": sum(c for c, _ in usinas_by_uf.values()),
             "usinas_mw": round(sum(mw for _, mw in usinas_by_uf.values()), 1),
         },
@@ -381,6 +418,10 @@ def enrich_br_indicators_with_extra_sources(
     pop_by_mun: dict[CdMun, int] = {
         CdMun(str(r["cd_mun"])): int(r["pop_2022"] or 0) for r in rows
     }
+    muns_map: dict[CdMun, tuple[UfCode, str]] = {
+        CdMun(str(r["cd_mun"])): (str(r["uf"]), str(r["nome"])) for r in rows  # type: ignore[misc]
+    }
+    mun_lookup = build_mun_name_lookup(muns_map)
 
     _, _, finbra_records = ensure_finbra_raw_files(
         raw_root=raw_root,
@@ -391,17 +432,30 @@ def enrich_br_indicators_with_extra_sources(
         raw_root=raw_root,
         manifest_path=manifest_path,
     )
+    _, queimadas_records = ensure_queimadas_raw_file(
+        mun_lookup=mun_lookup,
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    _, mortalidade_records = ensure_mortalidade_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
 
     extra_fields: dict[str, tuple[pa.DataType, list[Any]]] = {
         "receita_corrente_pc": (pa.float64(), []),
         "autonomia_fiscal_pct": (pa.float64(), []),
         "banda_larga_densidade": (pa.float64(), []),
         "banda_larga_acessos": (pa.int64(), []),
+        "focos_calor": (pa.int64(), []),
+        "mortalidade_infantil": (pa.float64(), []),
     }
     for r in rows:
         cd = CdMun(str(r["cd_mun"]))
         fin_rec = finbra_records.get(cd)
         ana_rec = anatel_records.get(cd)
+        queim_rec = queimadas_records.get(cd)
+        mort_rec = mortalidade_records.get(cd)
         extra_fields["receita_corrente_pc"][1].append(
             fin_rec.receita_corrente_pc if fin_rec is not None else None
         )
@@ -413,6 +467,12 @@ def enrich_br_indicators_with_extra_sources(
         )
         extra_fields["banda_larga_acessos"][1].append(
             ana_rec.banda_larga_acessos if ana_rec is not None else None
+        )
+        extra_fields["focos_calor"][1].append(
+            queim_rec.focos_calor if queim_rec is not None else 0
+        )
+        extra_fields["mortalidade_infantil"][1].append(
+            mort_rec.mortalidade_infantil if mort_rec is not None else None
         )
 
     out_table = existing
@@ -430,6 +490,11 @@ def enrich_br_indicators_with_extra_sources(
         "stn_finbra": sum(1 for v in extra_fields["receita_corrente_pc"][1] if v is not None),
         "anatel_banda_larga": sum(
             1 for v in extra_fields["banda_larga_densidade"][1] if v is not None
+        ),
+        "inpe_queimadas_muns_com_foco": sum(1 for v in extra_fields["focos_calor"][1] if v > 0),
+        "inpe_queimadas_total_focos": sum(extra_fields["focos_calor"][1]),
+        "datasus_mortalidade": sum(
+            1 for v in extra_fields["mortalidade_infantil"][1] if v is not None
         ),
     }
 

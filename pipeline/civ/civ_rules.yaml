@@ -116,6 +116,32 @@ lenses:
     palette: health
     note: Leitos hospitalares existentes registrados no CNES 2025, reconciliados pela Grade 1 km com camada pontual de hospitais.
 
+  - id: saude_preventiva
+    civ_name: Saúde Preventiva
+    br_name: Mortalidade Infantil
+    source_id: datasus_mortalidade
+    source_label: DATASUS / Atlas Brasil · Mortalidade Infantil
+    ano_ref: 2010
+    column: mortalidade_infantil
+    kind: rate
+    unit: /1k nasc.
+    scale: quantile
+    palette: unrest
+    note: Taxa de mortalidade até 1 ano de idade por 1.000 nascidos vivos (menor melhor).
+
+  - id: queimadas
+    civ_name: Queimadas
+    br_name: Focos de Calor (INPE)
+    source_id: inpe_queimadas
+    source_label: INPE · Programa Queimadas
+    ano_ref: 2025
+    column: focos_calor
+    kind: sum
+    unit: focos
+    scale: quantile
+    palette: unrest
+    note: Focos de calor anuais detectados pelo satélite de referência (INPE 2025).
+
   - id: infra
     civ_name: Infraestrutura
     br_name: Potência Elétrica Instalada (MW)

@@ -53,8 +53,8 @@ def test_conselheiros_compact_v2_size_budget_and_exact_fidelity() -> None:
 
 def test_explorer_br_columnar_compact_size_budget() -> None:
     exp_path = REPO_ROOT / "web" / "public" / "data" / "br" / "explorer_br.json"
-    assert exp_path.stat().st_size <= 750_000, (
-        f"explorer_br.json={exp_path.stat().st_size} B excede 750 KB"
+    assert exp_path.stat().st_size <= 1_100_000, (
+        f"explorer_br.json={exp_path.stat().st_size} B excede 1.1 MB"
     )
     payload = json.loads(exp_path.read_text(encoding="utf-8"))
     assert payload.get("format") == "columnar"

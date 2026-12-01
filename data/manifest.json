@@ -46,6 +46,16 @@
       "sha256": "20dd062fb0391f229a518c2f204b4d586ba9aa7028f65b19851aa80fe553b41a",
       "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/saes/drac/CNES_Leito/csv/cnes_leitos_cadastrados_2025_csv.zip"
     },
+    "datasus_mortalidade/adh_mort1.json": {
+      "ano_ref": 2010,
+      "cobertura": "BR",
+      "descricao": "Taxa de mortalidade infantil até 1 ano por 1.000 nascidos vivos",
+      "fetched_at": "2026-12-01T19:26:08.191681Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "DATASUS / Atlas Brasil (PNUD / IPEA)",
+      "sha256": "34a7e304a28a3a48a2216867c84315e602b3a2a7ad9c18b8b5d5c42f51e0a027",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='ADH_MORT1')"
+    },
     "ibge_arranjos/tab01.xlsx": {
       "ano_ref": 2015,
       "feature_count": 953,
@@ -813,6 +823,16 @@
       "orgao": "INEP / MEC",
       "sha256": "c362533104a56eb80a1e2843207d774d39feb07a0c27c5f3e6d8c265bac5191c",
       "url": "https://download.inep.gov.br/microdados/microdados_censo_educacao_superior_2025.zip"
+    },
+    "inpe_queimadas/focos_br_ref_2025.zip": {
+      "ano_ref": 2025,
+      "cobertura": "BR",
+      "descricao": "Focos de calor anuais por município (satélite de referência)",
+      "fetched_at": "2026-12-01T19:26:08.095542Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "INPE · Programa Queimadas (Satélite de Referência)",
+      "sha256": "63b144c47279991dca0f2007e23e15b4a932355b6c93d033d81a245a8eab56ca",
+      "url": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/anual/Brasil_sat_ref/focos_br_ref_2025.zip"
     },
     "ipea_atlas_violencia/aviol12_homic.json": {
       "ano_ref": 2022,

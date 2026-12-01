@@ -224,6 +224,20 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "note": "Leitos hospitalares existentes cadastrados no CNES.",
     },
     {
+        "id": "saude_preventiva",
+        "group": "Serviços",
+        "civ_name": "Saúde Preventiva",
+        "br_name": "Mortalidade Infantil",
+        "source_id": "datasus_mortalidade",
+        "source_label": "DATASUS / Atlas Brasil · Mortalidade Infantil",
+        "ano_ref": 2010,
+        "kind": "rate",
+        "unit": "/1k nasc.",
+        "scale": "quantile",
+        "palette": "unrest",
+        "note": "Taxa de mortalidade até 1 ano por 1.000 nascidos vivos (menor melhor).",
+    },
+    {
         "id": "amenidades",
         "group": "Pessoas",
         "civ_name": "Amenidades",
@@ -387,6 +401,20 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         ),
     },
     {
+        "id": "queimadas",
+        "group": "Território",
+        "civ_name": "Queimadas",
+        "br_name": "Focos de Calor (INPE)",
+        "source_id": "inpe_queimadas",
+        "source_label": "INPE · Programa Queimadas",
+        "ano_ref": 2025,
+        "kind": "sum",
+        "unit": "focos",
+        "scale": "quantile",
+        "palette": "unrest",
+        "note": "Focos de calor anuais detectados pelo satélite de referência (INPE 2025).",
+    },
+    {
         "id": "maravilhas",
         "group": "Território",
         "civ_name": "Maravilhas",
@@ -404,6 +432,7 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
 
 BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
     "terreno",
+    "queimadas",
     "ouro",
     "tesouro",
     "producao",
@@ -416,6 +445,7 @@ BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
     "conectividade",
     "educacao",
     "saude",
+    "saude_preventiva",
     "assistencia",
     "saneamento",
     "descontentamento",
@@ -479,6 +509,8 @@ def build_br_explorer_dataset(
                 if row.get("banda_larga_acessos") is not None
                 else None
             ),
+            "focos_calor": int(row["focos_calor"]) if row.get("focos_calor") is not None else None,
+            "mortalidade_infantil": _round_opt(row.get("mortalidade_infantil"), 2),
             "arranjo": arr_by_mun.get(cd),
         })
 
@@ -668,6 +700,8 @@ def build_br_explorer_columnar(
             "autonomia_fiscal_pct": [r["autonomia_fiscal_pct"] for r in rows],
             "banda_larga_dens": [r["banda_larga_dens"] for r in rows],
             "banda_larga_acessos": [r["banda_larga_acessos"] for r in rows],
+            "focos_calor": [r["focos_calor"] for r in rows],
+            "mortalidade_infantil": [r["mortalidade_infantil"] for r in rows],
             "arranjo_idx": arr_idx_col,
         },
     }
@@ -698,10 +732,12 @@ def export_br_national_lenses(
         ("ciencia", "mat_superior", 0),
         ("saude", "leitos_cnes", 0),
         ("assistencia", "bf_familias", 0),
+        ("queimadas", "focos_calor", 0),
     )
     rate_specs: tuple[tuple[str, str, int], ...] = (
         ("tesouro", "receita_corrente_pc", 2),
         ("conectividade", "banda_larga_densidade", 2),
+        ("saude_preventiva", "mortalidade_infantil", 2),
         ("educacao", "ideb_af", 2),
         ("amenidades", "idhm_2010", 3),
         ("desigualdade", "gini_2010", 3),
