@@ -126,6 +126,26 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
   { key: "pop", label: "Cidadãos (População)", unit: "habitantes", get: (r) => r.pop },
   { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", get: (r) => r.pib_mil },
   { key: "pib_pc", label: "Ouro/hab (PIB per capita)", unit: "R$/hab", get: (r) => r.pib_pc },
+  {
+    key: "receita_pc",
+    label: "Tesouro (Receita/hab SICONFI)",
+    unit: "R$/hab",
+    get: (r) => r.receita_pc ?? null,
+  },
+  {
+    key: "autonomia_fiscal_pct",
+    label: "Autonomia Fiscal (% tributos próprios)",
+    unit: "%",
+    get: (r) => r.autonomia_fiscal_pct ?? null,
+    format: (v) => `${v.toFixed(1).replace(".", ",")}%`,
+  },
+  {
+    key: "banda_larga_dens",
+    label: "Conectividade (Banda Larga /100 hab)",
+    unit: "/100 hab",
+    get: (r) => r.banda_larga_dens ?? null,
+    format: (v) => `${v.toFixed(1).replace(".", ",")} /100`,
+  },
   { key: "vinculos", label: "Vínculos Formais (RAIS)", unit: "vínculos", get: (r) => r.vinculos },
   {
     key: "ideb_medio",

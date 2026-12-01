@@ -1,5 +1,15 @@
 {
   "sources": {
+    "anatel/meu_municipio.zip": {
+      "ano_ref": 2025,
+      "cobertura": "BR",
+      "descricao": "Acessos e densidade de Banda Larga Fixa por município",
+      "fetched_at": "2026-12-01T19:19:21.964945Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "ANATEL · Dados Abertos (Meu Município)",
+      "sha256": "21188c1aae5d7d4167c6c7e83bf37250a33d1027ae1ae20fff9c07902e293b57",
+      "url": "https://www.anatel.gov.br/dadosabertos/paineis_de_dados/meu_municipio/meu_municipio.zip"
+    },
     "aneel_siga/epe_aneel_usinas_operacao.json": {
       "ano_ref": 2026,
       "cobertura": "BR",
@@ -869,6 +879,26 @@
       "orgao": "SSP-SP",
       "sha256": "18449ba942a8f06735b06a5e470e6793c9f441535899ab7379979a7533cec19a",
       "url": "https://www.ssp.sp.gov.br/v1/Municipios/RecuperaMunicipios"
+    },
+    "stn_finbra/recorrm.json": {
+      "ano_ref": 2025,
+      "cobertura": "BR",
+      "descricao": "Receita Corrente Bruta Municipal (SICONFI/FINBRA)",
+      "fetched_at": "2026-12-01T19:19:20.727884Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "Secretaria do Tesouro Nacional · SICONFI / FINBRA (via Ipeadata)",
+      "sha256": "54181da71d6a81485b5f226f5ca61d85caaf54e686e531c1d9e6498c86796b29",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='RECORRM')"
+    },
+    "stn_finbra/rectribm.json": {
+      "ano_ref": 2025,
+      "cobertura": "BR",
+      "descricao": "Receita Tributária Própria Municipal (SICONFI/FINBRA)",
+      "fetched_at": "2026-12-01T19:19:20.945736Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "Secretaria do Tesouro Nacional · SICONFI / FINBRA (via Ipeadata)",
+      "sha256": "d53a61c1b958677d9db367737af4953923496190e6b1e2e2fba934625716c345",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='RECTRIBM')"
     },
     "tse/detalhe_votacao_munzona_2024.zip": {
       "ano_ref": 2024,

@@ -70,6 +70,20 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "note": "PIB municipal por habitante reconciliado na malha H3.",
     },
     {
+        "id": "tesouro",
+        "group": "Economia",
+        "civ_name": "Tesouro",
+        "br_name": "Receita Corrente per capita",
+        "source_id": "stn_finbra",
+        "source_label": "Tesouro Nacional · SICONFI / FINBRA",
+        "ano_ref": 2025,
+        "kind": "rate",
+        "unit": "R$/hab",
+        "scale": "quantile",
+        "palette": "gold",
+        "note": "Receita corrente bruta municipal por habitante (SICONFI/FINBRA).",
+    },
+    {
         "id": "producao",
         "group": "Economia",
         "civ_name": "Produção",
@@ -166,6 +180,20 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "scale": "quantile",
         "palette": "science",
         "note": "Matrículas presenciais e vinculadas ao município no Ensino Superior.",
+    },
+    {
+        "id": "conectividade",
+        "group": "Serviços",
+        "civ_name": "Conectividade",
+        "br_name": "Banda Larga Fixa (ANATEL)",
+        "source_id": "anatel",
+        "source_label": "ANATEL · Dados Abertos",
+        "ano_ref": 2025,
+        "kind": "rate",
+        "unit": "/100 hab",
+        "scale": "quantile",
+        "palette": "science",
+        "note": "Densidade de acessos de banda larga fixa por 100 habitantes (ANATEL).",
     },
     {
         "id": "educacao",
@@ -377,6 +405,7 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
 BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
     "terreno",
     "ouro",
+    "tesouro",
     "producao",
     "trabalho_formal",
     "cidadaos",
@@ -384,6 +413,7 @@ BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
     "amenidades",
     "desigualdade",
     "ciencia",
+    "conectividade",
     "educacao",
     "saude",
     "assistencia",
@@ -441,6 +471,14 @@ def build_br_explorer_dataset(
             "baixa_populacao": bool(row.get("homic_baixa_pop") or pop < 20_000),
             "saneamento_pct": _round_opt(row.get("saneamento_esgoto_pct"), 1),
             "bf_familias": int(row["bf_familias"]) if row.get("bf_familias") is not None else None,
+            "receita_pc": _round_opt(row.get("receita_corrente_pc"), 2),
+            "autonomia_fiscal_pct": _round_opt(row.get("autonomia_fiscal_pct"), 1),
+            "banda_larga_dens": _round_opt(row.get("banda_larga_densidade"), 2),
+            "banda_larga_acessos": (
+                int(row["banda_larga_acessos"])
+                if row.get("banda_larga_acessos") is not None
+                else None
+            ),
             "arranjo": arr_by_mun.get(cd),
         })
 
@@ -626,6 +664,10 @@ def build_br_explorer_columnar(
             "baixa_populacao": [1 if r["baixa_populacao"] else 0 for r in rows],
             "saneamento_pct": [r["saneamento_pct"] for r in rows],
             "bf_familias": [r["bf_familias"] for r in rows],
+            "receita_pc": [r["receita_pc"] for r in rows],
+            "autonomia_fiscal_pct": [r["autonomia_fiscal_pct"] for r in rows],
+            "banda_larga_dens": [r["banda_larga_dens"] for r in rows],
+            "banda_larga_acessos": [r["banda_larga_acessos"] for r in rows],
             "arranjo_idx": arr_idx_col,
         },
     }
@@ -658,6 +700,8 @@ def export_br_national_lenses(
         ("assistencia", "bf_familias", 0),
     )
     rate_specs: tuple[tuple[str, str, int], ...] = (
+        ("tesouro", "receita_corrente_pc", 2),
+        ("conectividade", "banda_larga_densidade", 2),
         ("educacao", "ideb_af", 2),
         ("amenidades", "idhm_2010", 3),
         ("desigualdade", "gini_2010", 3),

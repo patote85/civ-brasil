@@ -12,6 +12,32 @@ lenses:
     palette: gold
     note: Valores a preços correntes (R$ mil), distribuídos por peso dasimétrico da Grade Estatística 2022 (1 km).
 
+  - id: tesouro
+    civ_name: Tesouro
+    br_name: Receita Corrente per capita
+    source_id: stn_finbra
+    source_label: Tesouro Nacional · SICONFI / FINBRA
+    ano_ref: 2025
+    column: receita_corrente_pc
+    kind: rate
+    unit: R$/hab
+    scale: quantile
+    palette: gold
+    note: Receita corrente bruta municipal por habitante (SICONFI/FINBRA) e autonomia fiscal (receita tributária própria / receita corrente).
+
+  - id: conectividade
+    civ_name: Conectividade
+    br_name: Banda Larga Fixa (ANATEL)
+    source_id: anatel
+    source_label: ANATEL · Dados Abertos (Meu Município)
+    ano_ref: 2025
+    column: banda_larga_densidade
+    kind: rate
+    unit: /100 hab
+    scale: quantile
+    palette: science
+    note: Densidade de acessos de banda larga fixa por 100 habitantes em cada município (nov/2025).
+
   - id: producao
     civ_name: Produção
     br_name: VAB Indústria
