@@ -61,9 +61,10 @@ import {
   renderStatus,
   renderYieldsBar,
 } from "./ui";
+import { buildCartogramLens } from "./cartogram/cartogramLens";
 import { parseUrlState, serializeUrlState, type PointsMode } from "./url-state/urlState";
 
-const GRID_URL = "/data/sp/grid.json";
+const GRID_URL = "/data/br/cartogram/sp.json";
 const LENS_INDEX_URL = "/data/sp/lentes/index.json";
 const POINTS_URL = "/data/sp/pontos.json";
 const CITIES_URL = "/data/sp/cities.json";
@@ -523,6 +524,14 @@ async function bootstrap(): Promise<void> {
         data = buildTerrainLens(grid, targetScope === "BR" ? brOverview?.ufDom : undefined);
       } else if (targetScope === "BR" && brOverview) {
         data = brOverview.lenses[lensId];
+      } else if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
+        await ensureBrExplorerLoaded();
+        if (mySeq !== loadSeq) return;
+        const rowsByCd = new Map<string, ExplorerRow>();
+        for (const r of brExplorerData?.municipios ?? explorerData?.municipios ?? []) {
+          rowsByCd.set(r.cd_mun, r);
+        }
+        data = buildCartogramLens(lensId, meta, grid, rowsByCd);
       } else if (targetScope === "SP") {
         const raw = await fetchJson(`/data/sp/lentes/${lensId}.json`);
         if (mySeq !== loadSeq) return;
@@ -558,6 +567,7 @@ async function bootstrap(): Promise<void> {
       fetchJson(CITIES_URL).catch(() => null),
       fetchJson(EXPLORER_URL).catch(() => null),
       fetchJson(SOURCES_URL).catch(() => null),
+      ensureBrExplorerLoaded().catch(() => null),
     ]);
     spGrid = parseUfGridDataset(rawGrid);
     spLensIndex = parseLensIndex(rawIndex);
@@ -608,21 +618,21 @@ async function bootstrap(): Promise<void> {
         if (mySeq !== loadSeq || !spGrid || !spLensIndex) return;
         nextGrid = spGrid;
         nextLensIndex = spLensIndex;
-        nextSubtitle = "São Paulo · H3 res 5";
+        nextSubtitle = "São Paulo · 1 Hex = 1 Município";
         nextScopeBtnLabel = "Brasil (27 UFs)";
       } else if (normalized in BR_UF_NAMES) {
         const idx = await ensureBrLensIndexLoaded();
         if (mySeq !== loadSeq) return;
         let ufGrid = ufGridCache.get(normalized);
         if (!ufGrid) {
-          const rawUf = await fetchJson(`/data/br/${normalized.toLowerCase()}_grid.json`);
+          const rawUf = await fetchJson(`/data/br/cartogram/${normalized.toLowerCase()}.json`);
           if (mySeq !== loadSeq) return;
           ufGrid = parseUfGridDataset(rawUf);
           ufGridCache.set(normalized, ufGrid);
         }
         nextGrid = ufGrid;
         nextLensIndex = { uf: normalized, lenses: idx.lenses };
-        nextSubtitle = `${BR_UF_NAMES[normalized] ?? normalized} · H3 res 5`;
+        nextSubtitle = `${BR_UF_NAMES[normalized] ?? normalized} · 1 Hex = 1 Município`;
         nextScopeBtnLabel = "← Brasil (Res 3)";
       } else {
         return;
@@ -942,6 +952,28 @@ async function bootstrap(): Promise<void> {
         x: grid.cx[pickedHex] ?? 500,
         y: grid.cy[pickedHex] ?? 350,
       };
+      const directCd = grid.mode === "cartogram-1to1" ? grid.cd_muns?.[pickedHex] : undefined;
+      if (directCd) {
+        if (activeScope === "SP") {
+          const profile = cityByCd.get(directCd);
+          if (profile) {
+            openCityView(profile);
+          } else {
+            const directRow =
+              brExplorerData?.municipios.find((r) => r.cd_mun === directCd) ??
+              explorerData?.municipios.find((r) => r.cd_mun === directCd);
+            if (directRow) {
+              openBrMunView(directRow);
+            } else {
+              void inspectBrMun("SP", munNames, directCd, hexCoord);
+            }
+          }
+        } else {
+          void inspectBrMun(activeScope, munNames, directCd, hexCoord);
+        }
+        redraw();
+        return;
+      }
       if (activeScope === "SP") {
         const ranked = explorerData
           ? rankHexMunicipalities(hexCoord.x, hexCoord.y, munNames, explorerData.municipios, "SP")

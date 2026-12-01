@@ -33,6 +33,8 @@ export interface UfGridDataset {
   readonly cy: readonly number[];
   readonly area_km2: readonly number[];
   readonly mun_idx: readonly (readonly number[])[];
+  readonly mode?: string;
+  readonly cd_muns?: readonly string[];
 }
 
 export interface LensMetadata {
@@ -444,6 +446,10 @@ export function parseUfGridDataset(raw: unknown): UfGridDataset {
     throw new Error("Vetores do grid com tamanhos divergentes de hex_count");
   }
 
+  const mode = typeof raw.mode === "string" ? raw.mode : undefined;
+  const cd_muns =
+    isStringArray(raw.cd_muns) && raw.cd_muns.length === hex_count ? raw.cd_muns : undefined;
+
   return {
     uf,
     resolution,
@@ -459,6 +465,8 @@ export function parseUfGridDataset(raw: unknown): UfGridDataset {
     cy,
     area_km2,
     mun_idx: parsedMunIdx,
+    ...(mode ? { mode } : {}),
+    ...(cd_muns ? { cd_muns } : {}),
   };
 }
 

@@ -24,7 +24,7 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
   await page.goto("/?uf=SP");
   const canvas = page.locator("#map-canvas");
   await expect(canvas).toBeVisible();
-  await expect(page.locator("#status")).toContainText("1091 hexes");
+  await expect(page.locator("#status")).toContainText("645 hexes");
 
   // Switch across all lenses via usaciv-style 'Mais lentes ▾' popover and verify legend source/year/notes
   expect(await page.locator(".lens-btn").count()).toBe(5);
@@ -153,19 +153,19 @@ test("loads Brazil H3 res 3 overview and drills down on-demand into AM, PE, and 
   // Load Amazonas (largest UF) on demand
   await page.goto("/?uf=AM");
   await expect(page.locator("#brand-subtitle")).toContainText("Amazonas");
-  await expect(page.locator("#status")).toContainText("6256 hexes");
+  await expect(page.locator("#status")).toContainText("62 hexes");
 
   // Load Pernambuco (includes Fernando de Noronha) on demand
   await page.goto("/?uf=PE");
   await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
-  await expect(page.locator("#status")).toContainText("415 hexes");
+  await expect(page.locator("#status")).toContainText("185 hexes");
 
   // Return to Brasil via topbar button and then back to SP pilot
   await page.locator("#btn-scope-br").click();
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
   await page.locator("#btn-scope-br").click();
   await expect(page.locator("#brand-subtitle")).toContainText("São Paulo");
-  await expect(page.locator("#status")).toContainText("1091 hexes");
+  await expect(page.locator("#status")).toContainText("645 hexes");
 
   expect(consoleErrors).toEqual([]);
 });
@@ -270,7 +270,7 @@ test("displays deterministic Conselheiros and meets performance budget (5-run me
   for (let i = 0; i < 5; i++) {
     const t0 = Date.now();
     await page.goto("/?uf=SP");
-    await expect(page.locator("#status")).toContainText("1091 hexes");
+    await expect(page.locator("#status")).toContainText("645 hexes");
     firstDrawSamples.push(Date.now() - t0);
 
     const t1 = Date.now();
@@ -368,11 +368,11 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
       if (visible) dfHits++;
     }
   }
-  expect(dfHits).toBeGreaterThanOrEqual(12);
+  expect(dfHits).toBeGreaterThanOrEqual(1);
 
-  // 3. AM (6256 hexes): world-space cache makes pan frames fast (< 25ms) & clicking hex opens Conselheiros
+  // 3. AM (62 hexes): world-space cache makes pan frames fast (< 25ms) & clicking hex opens Conselheiros
   await page.goto("/?uf=AM");
-  await expect(page.locator("#status")).toContainText("6256 hexes");
+  await expect(page.locator("#status")).toContainText("62 hexes");
   const amBox = await page.locator("#map-canvas").boundingBox();
   if (!amBox) throw new Error("AM canvas boundingBox ausente");
 
@@ -414,7 +414,7 @@ test("PR 14: Help modal (?), WASD/arrow pan, +/- zoom, and Share popover", async
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
   await page.goto("/?uf=SP");
-  await expect(page.locator("#status")).toContainText("1091 hexes");
+  await expect(page.locator("#status")).toContainText("645 hexes");
 
   // Open Help via ? button and close with Escape
   await page.locator("#btn-help").click();
@@ -593,10 +593,8 @@ test("PR 18: auto-frames ES continental cluster ignoring Trindade outlier and do
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
   await page.goto("/?uf=ES");
-  await expect(page.locator("#brand-subtitle")).toContainText("Espírito Santo");
-  await expect.poll(() => new URL(page.url()).searchParams.get("z")).not.toBeNull();
-  const zVal = Number(new URL(page.url()).searchParams.get("z") ?? "1");
-  expect(zVal).toBeGreaterThan(1.2);
+  await expect(page.locator("#brand-subtitle")).toContainText("Espírito Santo · 1 Hex = 1 Município");
+  await expect(page.locator("#status")).toContainText("78 hexes");
 
   await page.locator("#btn-help").click();
   await expect(page.locator("#help-modal")).toContainText("Conselheiros");
@@ -605,7 +603,7 @@ test("PR 18: auto-frames ES continental cluster ignoring Trindade outlier and do
   expect(consoleErrors).toEqual([]);
 });
 
-test("PR 19: opens nearest SP city on Baixada Santista hexes (Mongaguá, Peruíbe) and switches via hex-mun-switcher", async ({
+test("PR 19/33: 1 Hex = 1 Município opens Mongaguá, Itanhaém, and Peruíbe directly on exclusive hexes", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -614,30 +612,24 @@ test("PR 19: opens nearest SP city on Baixada Santista hexes (Mongaguá, Peruíb
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-  // Center on hex 380 (703, 527): ['Itanhaém', 'Mongaguá', 'Praia Grande'] -> nearest is Mongaguá
-  await page.goto("/?uf=SP&x=703&y=527&z=3.0");
-  await expect(page.locator("#status")).toContainText("1091 hexes");
-  const canvasBox = await page.locator("#map-canvas").boundingBox();
-  if (!canvasBox) throw new Error("Canvas boundingBox ausente");
-  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  const targets: readonly [string, number, number][] = [
+    ["Mongaguá", 665.7, 646.8],
+    ["Itanhaém", 654.2, 627.0],
+    ["Peruíbe", 620.0, 646.8],
+  ];
 
   const drawer = page.locator("#city-drawer");
-  await expect(drawer).toBeVisible();
-  await expect(drawer).toContainText("Mongaguá");
-
-  const switcher = drawer.locator('[data-testid="hex-mun-switcher"]');
-  await expect(switcher).toBeVisible();
-  await switcher.locator(".hex-mun-chip", { hasText: "Itanhaém" }).click();
-  await expect(drawer).toContainText("Itanhaém");
-
-  // Center on hex 529 (672, 558): ['Peruíbe'] -> previously dead hex, now opens Peruíbe
-  await page.goto("/?uf=SP&x=672&y=558&z=3.0");
-  await expect(page.locator("#status")).toContainText("1091 hexes");
-  const box2 = await page.locator("#map-canvas").boundingBox();
-  if (!box2) throw new Error("Canvas boundingBox ausente");
-  await page.mouse.click(box2.x + box2.width / 2, box2.y + box2.height / 2);
-  await expect(drawer).toBeVisible();
-  await expect(drawer).toContainText("Peruíbe");
+  for (const [name, x, y] of targets) {
+    await page.goto(`/?uf=SP&x=${x}&y=${y}&z=3.0`);
+    await expect(page.locator("#brand-subtitle")).toContainText("1 Hex = 1 Município");
+    await expect(page.locator("#status")).toContainText("645 hexes");
+    const box = await page.locator("#map-canvas").boundingBox();
+    if (!box) throw new Error("Canvas boundingBox ausente");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toContainText(name);
+    await expect(drawer.locator('[data-testid="hex-mun-switcher"]')).toHaveCount(0);
+  }
 
   expect(consoleErrors).toEqual([]);
 });
@@ -795,7 +787,7 @@ test("PR 24: isolates SP points from BR map and opens UF when clicking a BR wond
 
   // Visit SP first so SP pointsData is loaded, then return to BR centered on Fernando de Noronha
   await page.goto("/?uf=SP");
-  await expect(page.locator("#status")).toContainText("1091 hexes");
+  await expect(page.locator("#status")).toContainText("645 hexes");
   await page.locator("#btn-scope-br").click();
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
 
@@ -819,7 +811,7 @@ test("PR 29: Mongaguá and Peruíbe in SP show complete national indicators in C
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
   await page.goto("/?uf=SP");
-  await expect(page.locator("#status")).toContainText("1091 hexes");
+  await expect(page.locator("#status")).toContainText("645 hexes");
 
   for (const cityName of ["Mongaguá", "Peruíbe"]) {
     await page.locator("#btn-search").click();
