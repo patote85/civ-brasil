@@ -396,7 +396,7 @@ describe("PR 5 URL state and Almanac", () => {
 });
 
 describe("PR 6 Brazil res 3 overview and UF scope URL state", () => {
-  it("roundtrips ?uf=BR and ?uf=AM while omitting default SP", () => {
+  it("roundtrips ?uf=SP and ?uf=AM while omitting default BR", () => {
     const brUrl = serializeUrlState("https://civ-brasil.vercel.app/", {
       uf: "BR",
       lensId: "ouro",
@@ -407,8 +407,8 @@ describe("PR 6 Brazil res 3 overview and UF scope URL state", () => {
       camY: 350,
       camZ: 1,
     });
-    expect(brUrl).toContain("uf=BR");
-    expect(parseUrlState(new URL(brUrl).search).uf).toBe("BR");
+    expect(brUrl).not.toContain("uf=");
+    expect(parseUrlState(new URL(brUrl).search).uf).toBeNull();
 
     const spUrl = serializeUrlState(brUrl, {
       uf: "SP",
@@ -420,7 +420,8 @@ describe("PR 6 Brazil res 3 overview and UF scope URL state", () => {
       camY: 350,
       camZ: 1,
     });
-    expect(spUrl).not.toContain("uf=");
+    expect(spUrl).toContain("uf=SP");
+    expect(parseUrlState(new URL(spUrl).search).uf).toBe("SP");
   });
 
   it("parses br_res3.json overview and compact UF lenses", () => {
