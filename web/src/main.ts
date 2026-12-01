@@ -20,6 +20,7 @@ import { renderCityView } from "./city-view/cityView";
 import { computeCityRanks } from "./compare/compare";
 import { renderCompareModal } from "./compare/compareModal";
 import { composeSocialPng } from "./export/socialPng";
+import { renderFeedbackModal } from "./feedback/feedbackModal";
 import { computePinchZoom, renderHelpModal, zoomAtPoint } from "./help/helpModal";
 import { renderTourCard } from "./tours/tourCard";
 import { BRASIL_TOURS } from "./tours/tours";
@@ -105,6 +106,7 @@ async function bootstrap(): Promise<void> {
   const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
   const btnPng = document.getElementById("btn-png");
+  const btnFeedback = document.getElementById("btn-feedback");
   const btnHelp = document.getElementById("btn-help");
   const btnReset = document.getElementById("btn-reset");
   const btnSearch = document.getElementById("btn-search");
@@ -115,6 +117,7 @@ async function bootstrap(): Promise<void> {
   const advisorsModal = document.getElementById("advisors-modal");
   const helpModal = document.getElementById("help-modal");
   const compareModal = document.getElementById("compare-modal");
+  const feedbackModal = document.getElementById("feedback-modal");
   const tourCard = document.getElementById("tour-card");
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
@@ -142,6 +145,7 @@ async function bootstrap(): Promise<void> {
     !sharePopover ||
     !btnShare ||
     !btnPng ||
+    !btnFeedback ||
     !btnHelp ||
     !btnReset ||
     !btnSearch ||
@@ -152,6 +156,7 @@ async function bootstrap(): Promise<void> {
     !advisorsModal ||
     !helpModal ||
     !compareModal ||
+    !feedbackModal ||
     !tourCard ||
     !(searchInput instanceof HTMLInputElement) ||
     !searchResults
@@ -1499,6 +1504,22 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  const closeFeedback = (): void => {
+    feedbackModal.classList.add("hidden");
+  };
+  const openFeedback = (): void => {
+    const scopeText =
+      activeScope === "BR" ? "Brasil (27 UFs)" : `${activeScope} (${BR_UF_NAMES[activeScope] ?? activeScope})`;
+    const lensText = activeLensMeta ? `${activeLensMeta.civ_name} (${activeLensMeta.id})` : "nenhuma";
+    const ctx = `Escopo: ${scopeText} · Lente: ${lensText} · URL: ${window.location.href}`;
+    renderFeedbackModal(feedbackModal, ctx, closeFeedback);
+    feedbackModal.classList.remove("hidden");
+  };
+  btnFeedback.addEventListener("click", openFeedback);
+  feedbackModal.addEventListener("click", (e) => {
+    if (e.target === feedbackModal) closeFeedback();
+  });
+
   const closeHelp = (): void => {
     helpModal.classList.add("hidden");
   };
@@ -1531,6 +1552,7 @@ async function bootstrap(): Promise<void> {
         closeAlmanac();
         closeAdvisors();
         closeCompare();
+        closeFeedback();
         closeHelp();
       }
       return;
@@ -1593,6 +1615,8 @@ async function bootstrap(): Promise<void> {
         closeLensPopover();
       } else if (!sharePopover.classList.contains("hidden")) {
         closeSharePopover();
+      } else if (!feedbackModal.classList.contains("hidden")) {
+        closeFeedback();
       } else if (!helpModal.classList.contains("hidden")) {
         closeHelp();
       } else if (!compareModal.classList.contains("hidden")) {

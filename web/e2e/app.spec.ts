@@ -847,6 +847,53 @@ test("PR 29: Mongaguá and Peruíbe in SP show complete national indicators in C
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 30: opens Feedback modal, validates identification, and submits to patote+civBrasil@mail.grok.com", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  let capturedBody: Record<string, unknown> | null = null;
+  await page.route("**/api/feedback", async (route) => {
+    capturedBody = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        delivered: true,
+        target: "patote+civBrasil@mail.grok.com",
+      }),
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
+
+  await page.locator("#btn-feedback").click();
+  const modal = page.locator("#feedback-modal");
+  await expect(modal).toBeVisible();
+  await expect(modal).toContainText("patote+civBrasil@mail.grok.com");
+
+  await modal.locator("#feedback-name").fill("Visitante QA");
+  await modal.locator("#feedback-email").fill("qa@exemplo.com");
+  await modal.locator('[data-rating="5"]').click();
+  await modal.locator("#feedback-message").fill("Ótima evolução das fontes oficiais!");
+  await modal.locator("#feedback-submit").click();
+
+  await expect(modal.locator("#feedback-status")).toContainText("patote+civBrasil@mail.grok.com");
+  expect(capturedBody).toMatchObject({
+    name: "Visitante QA",
+    email: "qa@exemplo.com",
+    rating: 5,
+  });
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
