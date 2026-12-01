@@ -583,6 +583,29 @@ test("PR 17: defaults to Brazil, supports global search, clamps popovers, collap
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 18: auto-frames ES continental cluster ignoring Trindade outlier and documents Conselheiros in Help", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=ES");
+  await expect(page.locator("#brand-subtitle")).toContainText("Espírito Santo");
+  await expect.poll(() => new URL(page.url()).searchParams.get("z")).not.toBeNull();
+  const zVal = Number(new URL(page.url()).searchParams.get("z") ?? "1");
+  expect(zVal).toBeGreaterThan(1.2);
+
+  await page.locator("#btn-help").click();
+  await expect(page.locator("#help-modal")).toContainText("Conselheiros");
+  await page.keyboard.press("Escape");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 
