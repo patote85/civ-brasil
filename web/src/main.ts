@@ -28,6 +28,7 @@ import {
   parsePointsDataset,
   parsePositionalLens,
   parseUfGridDataset,
+  rankHexMunicipalities,
   searchBrExplorer,
   searchMunicipalities,
   tryParseOptional,
@@ -207,7 +208,7 @@ async function bootstrap(): Promise<void> {
       lensId: activeLensMeta?.id ?? null,
       mode,
       pointsMode,
-      cityCd: activeScope === "SP" ? activeCityCd : activeBrMunCd,
+      cityCd: activeScope === "SP" ? (activeCityCd ?? activeBrMunCd) : activeBrMunCd,
       arranjoSlug: activeArranjoSlug,
       camX: camera.x,
       camY: camera.y,
@@ -223,10 +224,51 @@ async function bootstrap(): Promise<void> {
     return activeLensMeta.id === "infra" || activeLensMeta.id === "saude";
   };
 
+  let activeHexRows: ExplorerRow[] = [];
+
+  const attachHexMunSwitcher = (activeCd: string): void => {
+    if (activeHexRows.length <= 1) return;
+    const header = cityDrawer.querySelector(".city-header, .city-drawer-header");
+    if (!header) return;
+    const bar = document.createElement("div");
+    bar.className = "hex-mun-switcher";
+    bar.dataset.testid = "hex-mun-switcher";
+
+    const label = document.createElement("span");
+    label.className = "hex-mun-switcher-label";
+    label.textContent = `Municípios neste hexágono (${activeHexRows.length}):`;
+    bar.appendChild(label);
+
+    const chips = document.createElement("div");
+    chips.className = "hex-mun-chips";
+    for (const row of activeHexRows) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = row.cd_mun === activeCd ? "hex-mun-chip active" : "hex-mun-chip";
+      btn.textContent = row.nome;
+      btn.dataset.cdMun = row.cd_mun;
+      btn.addEventListener("click", () => {
+        if (activeScope === "SP") {
+          const profile =
+            cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
+          if (profile) {
+            openCityView(profile, activeHexRows);
+            return;
+          }
+        }
+        openBrMunView(row, activeHexRows);
+      });
+      chips.appendChild(btn);
+    }
+    bar.appendChild(chips);
+    header.insertAdjacentElement("afterend", bar);
+  };
+
   const closeCityView = (): void => {
     activeCityCd = null;
     activeBrMunCd = null;
     activeArranjoSlug = null;
+    activeHexRows = [];
     cityDrawer.classList.add("hidden");
     syncUrl();
   };
@@ -246,18 +288,21 @@ async function bootstrap(): Promise<void> {
     return ds.by_mun[cdMun];
   };
 
-  const openCityView = (city: CityProfile): void => {
+  const openCityView = (city: CityProfile, hexRows: ExplorerRow[] = []): void => {
     activeArranjoSlug = null;
     activeBrMunCd = null;
     activeCityCd = city.cd_mun;
+    activeHexRows = hexRows;
     const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
     renderCityView(cityDrawer, city, closeCityView, cached);
+    attachHexMunSwitcher(city.cd_mun);
     cityDrawer.classList.remove("hidden");
     syncUrl();
     if (!cached) {
       void loadConselheirosForMun("sp", city.cd_mun).then((msgs) => {
         if (activeCityCd === city.cd_mun && msgs && msgs.length > 0) {
           renderCityView(cityDrawer, city, closeCityView, msgs);
+          attachHexMunSwitcher(city.cd_mun);
         }
       });
     }
@@ -322,10 +367,11 @@ async function bootstrap(): Promise<void> {
     }
   };
 
-  const openBrMunView = (row: ExplorerRow): void => {
+  const openBrMunView = (row: ExplorerRow, hexRows: ExplorerRow[] = []): void => {
     activeCityCd = null;
     activeArranjoSlug = null;
     activeBrMunCd = row.cd_mun;
+    activeHexRows = hexRows;
     const ufCode = (row.uf ?? activeScope).toLowerCase();
     const arranjo =
       row.arranjo && arranjosData
@@ -344,6 +390,7 @@ async function bootstrap(): Promise<void> {
         closeCityView,
         msgs,
       );
+      attachHexMunSwitcher(row.cd_mun);
     };
     renderCurrent(cached);
     cityDrawer.classList.remove("hidden");
@@ -586,6 +633,16 @@ async function bootstrap(): Promise<void> {
         if (restoredCity.hex_idx >= 0) selectedIndex = restoredCity.hex_idx;
         openCityView(restoredCity);
         redraw();
+      } else {
+        const spExp = explorerData as ExplorerDataset | null;
+        const restoredRow = spExp?.municipios.find(
+          (m) => m.cd_mun === initialUrlState.cityCd,
+        );
+        if (restoredRow) {
+          if (restoredRow.hex_idx >= 0) selectedIndex = restoredRow.hex_idx;
+          openBrMunView(restoredRow);
+          redraw();
+        }
       }
     } else if (activeScope !== "BR" && initialUrlState.cityCd) {
       const loaded = await ensureBrExplorerLoaded();
@@ -641,25 +698,38 @@ async function bootstrap(): Promise<void> {
     ufCode: string,
     names: readonly string[],
     preferredCd?: string,
+    hexCoord?: { x: number; y: number },
   ): Promise<void> => {
     const loaded = await ensureBrExplorerLoaded();
     if (activeScope !== ufCode || !loaded.explorer) return;
     let bestRow: ExplorerRow | null = null;
+    let hexRows: ExplorerRow[] = [];
     if (preferredCd) {
       bestRow = loaded.explorer.municipios.find((r) => r.cd_mun === preferredCd) ?? null;
     }
     if (!bestRow && names.length > 0) {
-      const targetNames = new Set(names.map(normalizeSearchText));
-      for (const r of loaded.explorer.municipios) {
-        if (r.uf !== ufCode) continue;
-        if (!targetNames.has(normalizeSearchText(r.nome))) continue;
-        if (!bestRow || r.pop > bestRow.pop) {
-          bestRow = r;
+      if (hexCoord) {
+        hexRows = rankHexMunicipalities(
+          hexCoord.x,
+          hexCoord.y,
+          names,
+          loaded.explorer.municipios,
+          ufCode,
+        );
+        bestRow = hexRows[0] ?? null;
+      } else {
+        const targetNames = new Set(names.map(normalizeSearchText));
+        for (const r of loaded.explorer.municipios) {
+          if (r.uf !== ufCode) continue;
+          if (!targetNames.has(normalizeSearchText(r.nome))) continue;
+          if (!bestRow || r.pop > bestRow.pop) {
+            bestRow = r;
+          }
         }
       }
     }
     if (bestRow) {
-      openBrMunView(bestRow);
+      openBrMunView(bestRow, hexRows);
     }
   };
 
@@ -777,26 +847,40 @@ async function bootstrap(): Promise<void> {
     const pickedHex = renderer.pickHex(sx, sy, grid, camera);
     if (pickedHex !== null) {
       selectedIndex = pickedHex;
+      const munIds = grid.mun_idx[pickedHex] ?? [];
+      const munNames = munIds
+        .map((mIdx) => grid.municipios[mIdx] ?? "")
+        .filter((name) => name.length > 0);
+      const hexCoord = {
+        x: grid.cx[pickedHex] ?? 500,
+        y: grid.cy[pickedHex] ?? 350,
+      };
       if (activeScope === "SP") {
-        const munIds = grid.mun_idx[pickedHex] ?? [];
-        let bestCity: CityProfile | null = null;
-        for (const mIdx of munIds) {
-          const mName = grid.municipios[mIdx];
-          if (!mName) continue;
-          const candidate = cityByNormName.get(normalizeSearchText(mName));
-          if (candidate && (!bestCity || candidate.pop > bestCity.pop)) {
-            bestCity = candidate;
+        const ranked = explorerData
+          ? rankHexMunicipalities(hexCoord.x, hexCoord.y, munNames, explorerData.municipios, "SP")
+          : [];
+        const primaryRow = ranked[0];
+        if (primaryRow) {
+          const profile =
+            cityByCd.get(primaryRow.cd_mun) ??
+            cityByNormName.get(normalizeSearchText(primaryRow.nome));
+          if (profile) {
+            openCityView(profile, ranked);
+          } else {
+            openBrMunView(primaryRow, ranked);
           }
-        }
-        if (bestCity) {
-          openCityView(bestCity);
+        } else {
+          let bestCity: CityProfile | null = null;
+          for (const mName of munNames) {
+            const candidate = cityByNormName.get(normalizeSearchText(mName));
+            if (candidate && (!bestCity || candidate.pop > bestCity.pop)) {
+              bestCity = candidate;
+            }
+          }
+          if (bestCity) openCityView(bestCity);
         }
       } else {
-        const munIds = grid.mun_idx[pickedHex] ?? [];
-        const munNames = munIds
-          .map((mIdx) => grid.municipios[mIdx] ?? "")
-          .filter((name) => name.length > 0);
-        void inspectBrMun(activeScope, munNames);
+        void inspectBrMun(activeScope, munNames, undefined, hexCoord);
       }
       redraw();
     }
@@ -1000,7 +1084,7 @@ async function bootstrap(): Promise<void> {
                 const profile =
                   cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
                 if (profile) openCityView(profile);
-                else syncUrl();
+                else openBrMunView(row);
               } else {
                 openBrMunView(row);
               }
@@ -1052,6 +1136,11 @@ async function bootstrap(): Promise<void> {
           activeScope === "SP" ? cityByNormName.get(normalizeSearchText(match.nome)) : undefined;
         if (profile) {
           openCityView(profile);
+        } else if (activeScope === "SP" && explorerData) {
+          const norm = normalizeSearchText(match.nome);
+          const spRow = explorerData.municipios.find((r) => normalizeSearchText(r.nome) === norm);
+          if (spRow) openBrMunView(spRow);
+          else syncUrl();
         } else if (activeScope !== "BR") {
           void inspectBrMun(activeScope, [match.nome]);
         } else {
