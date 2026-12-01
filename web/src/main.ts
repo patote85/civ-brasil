@@ -19,6 +19,7 @@ import {
   normalizeSearchText,
   parseArranjosDataset,
   parseCitiesDataset,
+  parseConselheirosUfDataset,
   parseExplorerDataset,
   parseLensIndex,
   parsePointsDataset,
@@ -29,6 +30,7 @@ import {
   type ArranjoProfile,
   type ArranjosDataset,
   type CityProfile,
+  type ConselheirosUfDataset,
   type ExplorerDataset,
   type LensIndex,
   type LensMetadata,
@@ -202,12 +204,35 @@ async function bootstrap(): Promise<void> {
     syncUrl();
   };
 
+  const conselheirosCache = new Map<string, ConselheirosUfDataset>();
+
+  const loadConselheirosForMun = async (ufCode: string, cdMun: string) => {
+    const key = ufCode.toLowerCase();
+    let ds = conselheirosCache.get(key);
+    if (!ds) {
+      const raw = await fetchJson(`/data/br/conselheiros/${key}.json`).catch(() => null);
+      const parsed = tryParseOptional(raw, parseConselheirosUfDataset);
+      if (!parsed) return undefined;
+      conselheirosCache.set(key, parsed);
+      ds = parsed;
+    }
+    return ds.by_mun[cdMun];
+  };
+
   const openCityView = (city: CityProfile): void => {
     activeArranjoSlug = null;
     activeCityCd = city.cd_mun;
-    renderCityView(cityDrawer, city, closeCityView);
+    const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
+    renderCityView(cityDrawer, city, closeCityView, cached);
     cityDrawer.classList.remove("hidden");
     syncUrl();
+    if (!cached) {
+      void loadConselheirosForMun("sp", city.cd_mun).then((msgs) => {
+        if (activeCityCd === city.cd_mun && msgs && msgs.length > 0) {
+          renderCityView(cityDrawer, city, closeCityView, msgs);
+        }
+      });
+    }
   };
 
   const ensureBrExplorerLoaded = async (): Promise<{
@@ -228,16 +253,31 @@ async function bootstrap(): Promise<void> {
   const openArranjoView = (arranjo: ArranjoProfile): void => {
     activeCityCd = null;
     activeArranjoSlug = arranjo.slug;
-    renderArranjoView(
-      cityDrawer,
-      arranjo,
-      (ufTarget) => {
-        void loadScope(ufTarget, activeLensMeta?.id ?? null);
-      },
-      closeCityView,
-    );
+    const nucleo = arranjo.municipios.find((m) => m.is_nucleo) ?? arranjo.municipios[0];
+    const cached = nucleo
+      ? conselheirosCache.get(nucleo.uf.toLowerCase())?.by_mun[nucleo.cd_mun]
+      : undefined;
+    const renderCurrent = (msgs = cached) => {
+      renderArranjoView(
+        cityDrawer,
+        arranjo,
+        (ufTarget) => {
+          void loadScope(ufTarget, activeLensMeta?.id ?? null);
+        },
+        closeCityView,
+        msgs,
+      );
+    };
+    renderCurrent(cached);
     cityDrawer.classList.remove("hidden");
     syncUrl();
+    if (nucleo && !cached) {
+      void loadConselheirosForMun(nucleo.uf, nucleo.cd_mun).then((msgs) => {
+        if (activeArranjoSlug === arranjo.slug && msgs && msgs.length > 0) {
+          renderCurrent(msgs);
+        }
+      });
+    }
   };
 
   const redraw = (): void => {

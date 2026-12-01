@@ -1,4 +1,4 @@
-import { formatPtBrCompact, type ArranjoProfile } from "../data";
+import { formatPtBrCompact, type ArranjoProfile, type ConselheiroMessage } from "../data";
 import { escapeHtml } from "../ui";
 
 export function renderArranjoView(
@@ -6,6 +6,7 @@ export function renderArranjoView(
   arranjo: ArranjoProfile,
   onSelectUf: (uf: string) => void,
   onClose: () => void,
+  conselheiros?: readonly ConselheiroMessage[],
 ): void {
   const highlightsHtml = arranjo.top_lenses
     .map(
@@ -27,6 +28,25 @@ export function renderArranjoView(
     )
     .join("");
 
+  const conselheirosHtml =
+    conselheiros && conselheiros.length > 0
+      ? `
+    <section class="city-section">
+      <h3>Conselheiros do Civ (Núcleo)</h3>
+      <ul class="city-list" data-testid="conselheiros-list">
+        ${conselheiros
+          .map(
+            (msg) => `
+          <li class="city-list-item">
+            <strong>${escapeHtml(msg.titulo)}:</strong>
+            <span>${escapeHtml(msg.texto)}</span>
+          </li>`,
+          )
+          .join("")}
+      </ul>
+    </section>`
+      : "";
+
   const primaryUf = arranjo.ufs[0] ?? "SP";
 
   container.innerHTML = `
@@ -47,6 +67,8 @@ export function renderArranjoView(
       <h3>Top 5 destaques vs média nacional</h3>
       <div class="city-grid">${highlightsHtml}</div>
     </section>
+
+    ${conselheirosHtml}
 
     <section class="city-section">
       <h3>Municípios do Arranjo (${arranjo.mun_count})</h3>

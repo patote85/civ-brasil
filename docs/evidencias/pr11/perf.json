@@ -1,0 +1,64 @@
+{
+  "desktop-1280x800": {
+    "first_draw_ms": 255,
+    "lens_switch_ms": 145,
+    "explorer_open_ms": 212,
+    "samples": {
+      "first_draw_ms": [
+        259,
+        255,
+        239,
+        243,
+        291
+      ],
+      "lens_switch_ms": [
+        145,
+        137,
+        158,
+        219,
+        131
+      ],
+      "explorer_open_ms": [
+        212,
+        216,
+        180,
+        237,
+        164
+      ]
+    }
+  },
+  "budgets_ms": {
+    "first_draw_ms": 2500,
+    "lens_switch_ms": 800,
+    "explorer_open_ms": 1000
+  },
+  "note": "Mediana de 5 execuções locais no Vite preview; orçamento fixado com folga >=30% para variância de CI.",
+  "mobile-375x812": {
+    "first_draw_ms": 182,
+    "lens_switch_ms": 96,
+    "explorer_open_ms": 168,
+    "samples": {
+      "first_draw_ms": [
+        176,
+        264,
+        176,
+        297,
+        182
+      ],
+      "lens_switch_ms": [
+        104,
+        104,
+        87,
+        96,
+        89
+      ],
+      "explorer_open_ms": [
+        219,
+        179,
+        160,
+        168,
+        168
+      ]
+    }
+  }
+}

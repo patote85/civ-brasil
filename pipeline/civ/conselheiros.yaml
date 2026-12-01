@@ -1,0 +1,97 @@
+conselheiros:
+  economia:
+    title: Conselheiro de Economia
+    rules:
+      - id: pib_pc_acima_uf
+        metric: pib_pc
+        op: gte_uf_avg
+        fonte: IBGE · PIB dos Municípios
+        ano: 2021
+        unit: R$/hab
+        template: "{municipio} registra PIB per capita de {valor} (média estadual de {media_uf}), segundo {fonte} ({ano})."
+      - id: pib_pc_abaixo_uf
+        metric: pib_pc
+        op: lt_uf_avg
+        fonte: IBGE · PIB dos Municípios
+        ano: 2021
+        unit: R$/hab
+        template: "{municipio} apresenta PIB per capita de {valor}, frente à média estadual de {media_uf} ({fonte}, {ano})."
+
+  ciencia:
+    title: Conselheiro de Ciência
+    rules:
+      - id: ens_superior_presente
+        metric: mat_superior
+        op: gt_zero
+        fonte: INEP · Censo da Educação Superior
+        ano: 2025
+        unit: matrículas
+        template: "{municipio} contabiliza {valor} no ensino superior (média estadual de {media_uf} por município), conforme {fonte} ({ano})."
+      - id: ideb_af_presente
+        metric: ideb_af
+        op: gte_zero
+        fonte: INEP · IDEB
+        ano: 2025
+        unit: nota
+        template: "{municipio} obteve nota {valor} no IDEB dos anos finais (média estadual de {media_uf}), segundo {fonte} ({ano})."
+
+  cultura:
+    title: Conselheiro de Cultura & Desenvolvimento
+    rules:
+      - id: idhm_acima_uf
+        metric: idhm_2010
+        op: gte_uf_avg
+        fonte: IPEA / PNUD · Atlas Brasil
+        ano: 2010
+        unit: índice
+        template: "{municipio} alcança IDHM de {valor}, igual ou superior à média estadual de {media_uf} ({fonte}, {ano})."
+      - id: idhm_abaixo_uf
+        metric: idhm_2010
+        op: lt_uf_avg
+        fonte: IPEA / PNUD · Atlas Brasil
+        ano: 2010
+        unit: índice
+        template: "{municipio} registra IDHM de {valor} diante da média estadual de {media_uf} ({fonte}, {ano})."
+
+  seguranca:
+    title: Conselheiro de Segurança
+    rules:
+      - id: homic_zero
+        metric: homic_taxa_atlas
+        op: eq_zero
+        fonte: IPEA / FBSP · Atlas da Violência
+        ano: 2022
+        unit: /100k
+        template: "{municipio} registrou taxa de {valor} homicídios por 100 mil habitantes (média estadual de {media_uf}), segundo {fonte} ({ano})."
+      - id: homic_abaixo_uf
+        metric: homic_taxa_atlas
+        op: lt_uf_avg
+        fonte: IPEA / FBSP · Atlas da Violência
+        ano: 2022
+        unit: /100k
+        template: "{municipio} apresenta taxa de {valor} por 100 mil habitantes, abaixo da média estadual de {media_uf} ({fonte}, {ano})."
+      - id: homic_acima_uf
+        metric: homic_taxa_atlas
+        op: gte_uf_avg
+        fonte: IPEA / FBSP · Atlas da Violência
+        ano: 2022
+        unit: /100k
+        template: "{municipio} registra taxa de {valor} por 100 mil habitantes frente à média estadual de {media_uf} ({fonte}, {ano})."
+
+  territorio:
+    title: Conselheiro de Território
+    rules:
+      - id: saneamento_acima_uf
+        metric: saneamento_esgoto_pct
+        op: gte_uf_avg
+        fonte: IBGE · Censo 2022 (SIDRA 6805)
+        ano: 2022
+        unit: "%"
+        template: "{municipio} possui {valor} de esgotamento sanitário adequado (média estadual de {media_uf}), segundo {fonte} ({ano})."
+      - id: saneamento_abaixo_uf
+        metric: saneamento_esgoto_pct
+        op: lt_uf_avg
+        fonte: IBGE · Censo 2022 (SIDRA 6805)
+        ano: 2022
+        unit: "%"
+        template: "{municipio} conta com {valor} de esgotamento adequado frente à média estadual de {media_uf} ({fonte}, {ano})."

@@ -122,6 +122,9 @@ export class HexMapRenderer {
   private readonly minimap: HTMLCanvasElement;
   private readonly mctx: CanvasRenderingContext2D;
   private readonly artCache = new WeakMap<UfGridDataset, GridArtCache>();
+  private staticCanvas: HTMLCanvasElement | null = null;
+  private staticCtx: CanvasRenderingContext2D | null = null;
+  private staticKey = "";
 
   constructor(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -250,82 +253,118 @@ export class HexMapRenderer {
     const project = (wx: number, wy: number): [number, number, number] =>
       this.worldToScreen(wx, wy, camera);
 
-    drawOceanBackground(ctx, w, h, project, mode);
-
     const art = this.getArtCache(grid, ufDom);
     const [, , scale] = project(0, 0);
     const offsets = grid.hex_offsets;
     const lod = zoomToLod(camera.zoom);
     const isTerrainLens = lensMeta.id === "terreno";
+    const dpr = window.devicePixelRatio || 1;
+    const nextKey = [
+      grid.uf,
+      grid.hex_count,
+      lensMeta.id,
+      mode,
+      filterBucket ?? "all",
+      camera.x.toFixed(2),
+      camera.y.toFixed(2),
+      camera.zoom.toFixed(3),
+      w,
+      h,
+      dpr.toFixed(2),
+    ].join("|");
 
-    if (mode === "civ") {
-      drawCoastHalo(ctx, art.topology.coastEdges, project);
+    if (!this.staticCanvas) {
+      this.staticCanvas = document.createElement("canvas");
+      this.staticCtx = this.staticCanvas.getContext("2d");
     }
 
-    for (let i = 0; i < grid.hex_count; i++) {
-      const cx = grid.cx[i];
-      const cy = grid.cy[i];
+    const sctx = this.staticCtx;
+    if (this.staticCanvas && sctx) {
+      if (this.staticKey !== nextKey) {
+        this.staticCanvas.width = Math.max(1, Math.floor(w * dpr));
+        this.staticCanvas.height = Math.max(1, Math.floor(h * dpr));
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        drawOceanBackground(sctx, w, h, project, mode);
+        if (mode === "civ") {
+          drawCoastHalo(sctx, art.topology.coastEdges, project);
+        }
+
+        for (let i = 0; i < grid.hex_count; i++) {
+          const cx = grid.cx[i];
+          const cy = grid.cy[i];
+          if (cx === undefined || cy === undefined) continue;
+          const [sx, sy] = project(cx, cy);
+          if (sx < -36 || sx > w + 36 || sy < -36 || sy > h + 36) continue;
+
+          const value = lensData.values[i] ?? null;
+          const biome = art.biomes[i] ?? "cerrado";
+          const bucket = isTerrainLens
+            ? BIOME_ORDER.indexOf(biome)
+            : bucketIndexForValue(value, lensData.breaks);
+          const dimmed = filterBucket !== null && bucket !== filterBucket;
+
+          if (mode === "civ") {
+            const seed = art.seeds[i] ?? i;
+            drawHexTerrain(sctx, sx, sy, scale, offsets, biome, seed, lod);
+
+            if (!isTerrainLens) {
+              this.traceHex(sctx, sx, sy, scale * 1.015, offsets);
+              sctx.fillStyle = colorForValue(value, lensData.breaks, lensMeta.palette, mode);
+              sctx.globalAlpha = dimmed ? 0.14 : 0.56;
+              sctx.fill();
+            }
+
+            if (dimmed) {
+              this.traceHex(sctx, sx, sy, scale * 1.015, offsets);
+              sctx.fillStyle = "rgba(7, 19, 32, 0.72)";
+              sctx.globalAlpha = 1;
+              sctx.fill();
+            }
+
+            sctx.globalAlpha = dimmed ? 0.18 : 0.9;
+            this.traceHex(sctx, sx, sy, scale * 1.015, offsets);
+            sctx.lineWidth = Math.max(0.55, 0.7 * Math.min(scale, 1.8));
+            sctx.strokeStyle = "rgba(22, 18, 12, 0.42)";
+            sctx.stroke();
+          } else {
+            this.traceHex(sctx, sx, sy, scale * 1.015, offsets);
+            sctx.fillStyle = isTerrainLens
+              ? BIOME_STYLES[biome].base
+              : colorForValue(value, lensData.breaks, lensMeta.palette, mode);
+            sctx.globalAlpha = dimmed ? 0.16 : 0.94;
+            sctx.fill();
+
+            sctx.globalAlpha = dimmed ? 0.12 : 1;
+            sctx.lineWidth = Math.max(0.6, 0.75 * Math.min(scale, 1.8));
+            sctx.strokeStyle = "rgba(16, 26, 38, 0.8)";
+            sctx.stroke();
+          }
+        }
+        sctx.globalAlpha = 1;
+
+        if (mode === "civ" && art.topology.stateBorderEdges.length > 0) {
+          drawStateBorders(sctx, art.topology.stateBorderEdges, project);
+        }
+        this.staticKey = nextKey;
+      }
+
+      ctx.drawImage(this.staticCanvas, 0, 0, w, h);
+    }
+
+    for (const idx of [hoverIndex, selectedIndex]) {
+      if (idx === null || idx < 0 || idx >= grid.hex_count) continue;
+      const cx = grid.cx[idx];
+      const cy = grid.cy[idx];
       if (cx === undefined || cy === undefined) continue;
       const [sx, sy] = project(cx, cy);
-      if (sx < -36 || sx > w + 36 || sy < -36 || sy > h + 36) continue;
-
-      const value = lensData.values[i] ?? null;
-      const biome = art.biomes[i] ?? "cerrado";
-      const bucket = isTerrainLens
-        ? BIOME_ORDER.indexOf(biome)
-        : bucketIndexForValue(value, lensData.breaks);
-      const dimmed = filterBucket !== null && bucket !== filterBucket;
-
-      if (mode === "civ") {
-        const seed = art.seeds[i] ?? i;
-        drawHexTerrain(ctx, sx, sy, scale, offsets, biome, seed, lod);
-
-        if (!isTerrainLens) {
-          this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
-          ctx.fillStyle = colorForValue(value, lensData.breaks, lensMeta.palette, mode);
-          ctx.globalAlpha = dimmed ? 0.14 : 0.56;
-          ctx.fill();
-        }
-
-        if (dimmed) {
-          this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
-          ctx.fillStyle = "rgba(7, 19, 32, 0.72)";
-          ctx.globalAlpha = 1;
-          ctx.fill();
-        }
-
-        ctx.globalAlpha = dimmed ? 0.18 : 0.9;
-        this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
-        ctx.lineWidth = Math.max(0.55, 0.7 * Math.min(scale, 1.8));
-        ctx.strokeStyle = "rgba(22, 18, 12, 0.42)";
-        ctx.stroke();
-      } else {
-        this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
-        ctx.fillStyle = isTerrainLens
-          ? BIOME_STYLES[biome].base
-          : colorForValue(value, lensData.breaks, lensMeta.palette, mode);
-        ctx.globalAlpha = dimmed ? 0.16 : 0.94;
-        ctx.fill();
-
-        ctx.globalAlpha = dimmed ? 0.12 : 1;
-        ctx.lineWidth = Math.max(0.6, 0.75 * Math.min(scale, 1.8));
-        ctx.strokeStyle = "rgba(16, 26, 38, 0.8)";
-        ctx.stroke();
-      }
-
-      if (hoverIndex === i || selectedIndex === i) {
-        ctx.globalAlpha = 1;
-        this.traceHex(ctx, sx, sy, scale * 1.03, offsets);
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = selectedIndex === i ? "#facc15" : "#ffffff";
-        ctx.stroke();
-      }
+      ctx.globalAlpha = 1;
+      this.traceHex(ctx, sx, sy, scale * 1.03, offsets);
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = selectedIndex === idx ? "#facc15" : "#ffffff";
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
-
-    if (mode === "civ" && art.topology.stateBorderEdges.length > 0) {
-      drawStateBorders(ctx, art.topology.stateBorderEdges, project);
-    }
 
     if (showPoints && points) {
       this.drawPoints(ctx, points, lensMeta.id, camera, mode, w, h);
