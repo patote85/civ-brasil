@@ -765,6 +765,8 @@ export interface ExplorerRow {
   readonly banda_larga_acessos?: number | null;
   readonly focos_calor?: number | null;
   readonly mortalidade_infantil?: number | null;
+  readonly agua_rede_pct?: number | null;
+  readonly aerodromos_publicos?: number | null;
   readonly arranjo?: string | null;
 }
 
@@ -813,6 +815,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const blAcCol = colArr("banda_larga_acessos");
     const focosCol = colArr("focos_calor");
     const mortCol = colArr("mortalidade_infantil");
+    const aguaCol = colArr("agua_rede_pct");
+    const aeroCol = colArr("aerodromos_publicos");
     const arrIdxCol = colArr("arranjo_idx");
 
     const municipios: ExplorerRow[] = new Array(cdCol.length);
@@ -849,6 +853,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         banda_larga_acessos: nullableNumber(blAcCol[i]),
         focos_calor: nullableNumber(focosCol[i]),
         mortalidade_infantil: nullableNumber(mortCol[i]),
+        agua_rede_pct: nullableNumber(aguaCol[i]),
+        aerodromos_publicos: nullableNumber(aeroCol[i]),
         arranjo: aIdx >= 0 && aIdx < arranjosDict.length ? (arranjosDict[aIdx] ?? null) : null,
       };
     }
@@ -889,6 +895,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       banda_larga_acessos: nullableNumber(entry.banda_larga_acessos),
       focos_calor: nullableNumber(entry.focos_calor),
       mortalidade_infantil: nullableNumber(entry.mortalidade_infantil),
+      agua_rede_pct: nullableNumber(entry.agua_rede_pct),
+      aerodromos_publicos: nullableNumber(entry.aerodromos_publicos),
       arranjo: typeof entry.arranjo === "string" ? entry.arranjo : null,
     };
   });

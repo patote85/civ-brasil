@@ -193,6 +193,19 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     lowerIsBetter: true,
     get: (r) => r.focos_calor ?? null,
   },
+  {
+    key: "agua_rede_pct",
+    label: "Água Tratada (Rede Geral %)",
+    unit: "%",
+    get: (r) => r.agua_rede_pct ?? null,
+    format: (v) => `${v.toFixed(1).replace(".", ",")}%`,
+  },
+  {
+    key: "aerodromos_publicos",
+    label: "Aeródromos Públicos (ANAC)",
+    unit: "aeródromos",
+    get: (r) => r.aerodromos_publicos ?? null,
+  },
 ];
 
 const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [
