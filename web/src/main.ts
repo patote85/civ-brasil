@@ -17,6 +17,8 @@ import {
 } from "./br/brData";
 import { renderArranjoView, renderBrMunView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
+import { computeCityRanks } from "./compare/compare";
+import { renderCompareModal } from "./compare/compareModal";
 import { computePinchZoom, renderHelpModal, zoomAtPoint } from "./help/helpModal";
 import {
   normalizeSearchText,
@@ -94,6 +96,7 @@ async function bootstrap(): Promise<void> {
   const btnExplorer = document.getElementById("btn-explorer");
   const btnAlmanac = document.getElementById("btn-almanac");
   const btnAdvisors = document.getElementById("btn-advisors");
+  const btnCompare = document.getElementById("btn-compare");
   const btnShareMenu = document.getElementById("btn-share-menu");
   const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
@@ -107,6 +110,7 @@ async function bootstrap(): Promise<void> {
   const almanacModal = document.getElementById("almanac-modal");
   const advisorsModal = document.getElementById("advisors-modal");
   const helpModal = document.getElementById("help-modal");
+  const compareModal = document.getElementById("compare-modal");
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
 
@@ -127,6 +131,7 @@ async function bootstrap(): Promise<void> {
     !btnExplorer ||
     !btnAlmanac ||
     !btnAdvisors ||
+    !btnCompare ||
     !btnShareMenu ||
     !sharePopover ||
     !btnShare ||
@@ -140,6 +145,7 @@ async function bootstrap(): Promise<void> {
     !almanacModal ||
     !advisorsModal ||
     !helpModal ||
+    !compareModal ||
     !(searchInput instanceof HTMLInputElement) ||
     !searchResults
   ) {
@@ -175,6 +181,7 @@ async function bootstrap(): Promise<void> {
   let activeCityCd: string | null = null;
   let activeBrMunCd: string | null = null;
   let activeArranjoSlug: string | null = null;
+  let activeCompareIds: readonly [string, string] | null = initialUrlState.compareIds ?? null;
   let lastTooltipKey = "";
   const cityByCd = new Map<string, CityProfile>();
   const cityByNormName = new Map<string, CityProfile>();
@@ -210,6 +217,7 @@ async function bootstrap(): Promise<void> {
       pointsMode,
       cityCd: activeScope === "SP" ? (activeCityCd ?? activeBrMunCd) : activeBrMunCd,
       arranjoSlug: activeArranjoSlug,
+      compareIds: activeCompareIds,
       camX: camera.x,
       camY: camera.y,
       camZ: camera.zoom,
@@ -293,15 +301,20 @@ async function bootstrap(): Promise<void> {
     activeBrMunCd = null;
     activeCityCd = city.cd_mun;
     activeHexRows = hexRows;
+    const rankRows = brExplorerData?.municipios ?? explorerData?.municipios ?? [];
+    const ranks = computeCityRanks(city.cd_mun, rankRows);
+    const onCompare = (): void => {
+      void openCompare("mun", city.cd_mun);
+    };
     const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
-    renderCityView(cityDrawer, city, closeCityView, cached);
+    renderCityView(cityDrawer, city, closeCityView, cached, ranks, onCompare);
     attachHexMunSwitcher(city.cd_mun);
     cityDrawer.classList.remove("hidden");
     syncUrl();
     if (!cached) {
       void loadConselheirosForMun("sp", city.cd_mun).then((msgs) => {
         if (activeCityCd === city.cd_mun && msgs && msgs.length > 0) {
-          renderCityView(cityDrawer, city, closeCityView, msgs);
+          renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare);
           attachHexMunSwitcher(city.cd_mun);
         }
       });
@@ -377,6 +390,11 @@ async function bootstrap(): Promise<void> {
       row.arranjo && arranjosData
         ? (arranjosData.arranjos.find((a) => a.nome === row.arranjo) ?? null)
         : null;
+    const rankRows = brExplorerData?.municipios ?? explorerData?.municipios ?? [];
+    const ranks = computeCityRanks(row.cd_mun, rankRows);
+    const onCompare = (): void => {
+      void openCompare("mun", row.cd_mun);
+    };
     const cached = conselheirosCache.get(ufCode)?.by_mun[row.cd_mun];
     const renderCurrent = (msgs = cached) => {
       renderBrMunView(
@@ -389,6 +407,8 @@ async function bootstrap(): Promise<void> {
         },
         closeCityView,
         msgs,
+        ranks,
+        onCompare,
       );
       attachHexMunSwitcher(row.cd_mun);
     };
@@ -1329,6 +1349,51 @@ async function bootstrap(): Promise<void> {
     if (e.target === advisorsModal) closeAdvisors();
   });
 
+  function closeCompare(): void {
+    if (!compareModal) return;
+    compareModal.classList.add("hidden");
+    activeCompareIds = null;
+    syncUrl();
+  }
+  async function openCompare(
+    initialMode: "mun" | "uf" = "mun",
+    initialA?: string,
+    initialB?: string,
+  ): Promise<void> {
+    if (!compareModal) return;
+    const [loaded] = await Promise.all([
+      ensureBrExplorerLoaded(),
+      ensureBrOverviewForAlmanac(),
+    ]);
+    const municipios = loaded.explorer?.municipios ?? explorerData?.municipios ?? [];
+    const ufs = brOverview?.ufs ?? [];
+    renderCompareModal(compareModal, {
+      mode: initialMode,
+      municipios,
+      ufs,
+      initialA,
+      initialB,
+      onStateChange: (pair) => {
+        activeCompareIds = pair;
+        syncUrl();
+      },
+      onClose: closeCompare,
+    });
+    compareModal.classList.remove("hidden");
+  }
+  btnCompare.addEventListener("click", () => {
+    const prefill = activeCityCd ?? activeBrMunCd ?? undefined;
+    void openCompare(activeScope === "BR" && !prefill ? "uf" : "mun", prefill);
+  });
+  compareModal.addEventListener("click", (e) => {
+    if (e.target === compareModal) closeCompare();
+  });
+  if (initialUrlState.compareIds) {
+    const [idA, idB] = initialUrlState.compareIds;
+    const cmpMode = /^\d{7}$/.test(idA) ? "mun" : "uf";
+    void openCompare(cmpMode, idA, idB);
+  }
+
   const closeHelp = (): void => {
     helpModal.classList.add("hidden");
   };
@@ -1360,6 +1425,7 @@ async function bootstrap(): Promise<void> {
         closeExplorer();
         closeAlmanac();
         closeAdvisors();
+        closeCompare();
         closeHelp();
       }
       return;
@@ -1424,6 +1490,8 @@ async function bootstrap(): Promise<void> {
         closeSharePopover();
       } else if (!helpModal.classList.contains("hidden")) {
         closeHelp();
+      } else if (!compareModal.classList.contains("hidden")) {
+        closeCompare();
       } else if (!advisorsModal.classList.contains("hidden")) {
         closeAdvisors();
       } else if (!almanacModal.classList.contains("hidden")) {

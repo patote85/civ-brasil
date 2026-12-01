@@ -1,0 +1,244 @@
+import type { BrUfSummary } from "../br/brData";
+import { normalizeSearchText, type ExplorerRow } from "../data";
+import { compareMunicipalities, compareUfs, type CompareResult } from "./compare";
+
+export interface CompareModalOptions {
+  readonly mode: "mun" | "uf";
+  readonly municipios: readonly ExplorerRow[];
+  readonly ufs: readonly BrUfSummary[];
+  readonly initialA?: string;
+  readonly initialB?: string;
+  readonly onStateChange?: (pair: [string, string] | null) => void;
+  readonly onClose: () => void;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function renderResultHtml(res: CompareResult): string {
+  const rowsHtml = res.metrics
+    .map(
+      (m) => `
+      <div class="compare-metric-row" data-testid="compare-metric-row">
+        <div class="compare-side-a ${m.winner === "A" ? "winner" : ""}">
+          <span class="compare-val">${escapeHtml(m.formattedA)}</span>
+          <div class="compare-bar-track left"><div class="compare-bar-fill a" style="width:${m.pctA}%"></div></div>
+        </div>
+        <div class="compare-metric-label">${escapeHtml(m.label)}</div>
+        <div class="compare-side-b ${m.winner === "B" ? "winner" : ""}">
+          <div class="compare-bar-track right"><div class="compare-bar-fill b" style="width:${m.pctB}%"></div></div>
+          <span class="compare-val">${escapeHtml(m.formattedB)}</span>
+        </div>
+      </div>`,
+    )
+    .join("");
+
+  return `
+    <div class="compare-scoreboard">
+      <div class="compare-team a">
+        <strong>${escapeHtml(res.labelA)}</strong>
+        <span class="compare-score">${res.winsA} vitórias</span>
+      </div>
+      <div class="compare-vs">VS</div>
+      <div class="compare-team b">
+        <strong>${escapeHtml(res.labelB)}</strong>
+        <span class="compare-score">${res.winsB} vitórias</span>
+      </div>
+    </div>
+    <div class="compare-metrics-list">${rowsHtml}</div>
+  `;
+}
+
+export function renderCompareModal(container: HTMLElement, options: CompareModalOptions): void {
+  let activeMode: "mun" | "uf" = options.mode;
+  const sortedMuns = [...options.municipios].sort((a, b) => b.pop - a.pop);
+  const sortedUfs = [...options.ufs].sort((a, b) => b.pop - a.pop);
+
+  let selMunA = options.initialA && sortedMuns.some((m) => m.cd_mun === options.initialA)
+    ? options.initialA
+    : (sortedMuns[0]?.cd_mun ?? "");
+  let selMunB = options.initialB && sortedMuns.some((m) => m.cd_mun === options.initialB)
+    ? options.initialB
+    : (sortedMuns[1]?.cd_mun ?? sortedMuns[0]?.cd_mun ?? "");
+
+  const initUfA = options.initialA?.toUpperCase();
+  const initUfB = options.initialB?.toUpperCase();
+  let selUfA = initUfA && sortedUfs.some((u) => u.uf === initUfA)
+    ? initUfA
+    : (sortedUfs[0]?.uf ?? "SP");
+  let selUfB = initUfB && sortedUfs.some((u) => u.uf === initUfB)
+    ? initUfB
+    : (sortedUfs[1]?.uf ?? sortedUfs[0]?.uf ?? "RJ");
+
+  let filterA = "";
+  let filterB = "";
+
+  const emitChange = (): void => {
+    if (!options.onStateChange) return;
+    if (activeMode === "mun" && selMunA && selMunB) {
+      options.onStateChange([selMunA, selMunB]);
+    } else if (activeMode === "uf" && selUfA && selUfB) {
+      options.onStateChange([selUfA, selUfB]);
+    }
+  };
+
+  const render = (): void => {
+    const isMun = activeMode === "mun";
+    const normA = normalizeSearchText(filterA);
+    const normB = normalizeSearchText(filterB);
+
+    const listA = isMun
+      ? sortedMuns
+          .filter((m) => m.cd_mun === selMunA || !normA || normalizeSearchText(m.nome).includes(normA))
+          .slice(0, 80)
+      : sortedUfs.filter(
+          (u) => u.uf === selUfA || !normA || normalizeSearchText(`${u.nome} ${u.uf}`).includes(normA),
+        );
+
+    const listB = isMun
+      ? sortedMuns
+          .filter((m) => m.cd_mun === selMunB || !normB || normalizeSearchText(m.nome).includes(normB))
+          .slice(0, 80)
+      : sortedUfs.filter(
+          (u) => u.uf === selUfB || !normB || normalizeSearchText(`${u.nome} ${u.uf}`).includes(normB),
+        );
+
+    const optionsHtmlA = isMun
+      ? (listA as ExplorerRow[])
+          .map(
+            (m) =>
+              `<option value="${m.cd_mun}" ${m.cd_mun === selMunA ? "selected" : ""}>${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</option>`,
+          )
+          .join("")
+      : (listA as BrUfSummary[])
+          .map(
+            (u) =>
+              `<option value="${u.uf}" ${u.uf === selUfA ? "selected" : ""}>${escapeHtml(u.nome)} (${u.uf})</option>`,
+          )
+          .join("");
+
+    const optionsHtmlB = isMun
+      ? (listB as ExplorerRow[])
+          .map(
+            (m) =>
+              `<option value="${m.cd_mun}" ${m.cd_mun === selMunB ? "selected" : ""}>${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</option>`,
+          )
+          .join("")
+      : (listB as BrUfSummary[])
+          .map(
+            (u) =>
+              `<option value="${u.uf}" ${u.uf === selUfB ? "selected" : ""}>${escapeHtml(u.nome)} (${u.uf})</option>`,
+          )
+          .join("");
+
+    let bodyHtml = `<p class="city-empty">Dados insuficientes para comparação.</p>`;
+    if (isMun) {
+      const a = sortedMuns.find((m) => m.cd_mun === selMunA);
+      const b = sortedMuns.find((m) => m.cd_mun === selMunB);
+      if (a && b) bodyHtml = renderResultHtml(compareMunicipalities(a, b));
+    } else {
+      const a = sortedUfs.find((u) => u.uf === selUfA);
+      const b = sortedUfs.find((u) => u.uf === selUfB);
+      if (a && b) bodyHtml = renderResultHtml(compareUfs(a, b));
+    }
+
+    container.innerHTML = `
+      <div class="modal-card modal-card-wide">
+        <div class="modal-header">
+          <div>
+            <h2>Comparador Versus · civ-brasil</h2>
+            <p class="almanac-sub">Compare municípios ou estados lado a lado nos indicadores oficiais</p>
+          </div>
+          <button type="button" class="action-btn" data-testid="compare-close-btn">Fechar (Esc)</button>
+        </div>
+        <div class="compare-toolbar">
+          <div class="compare-mode-tabs">
+            <button type="button" class="action-btn ${isMun ? "active" : ""}" data-testid="compare-mode-mun">Municípios (${sortedMuns.length})</button>
+            <button type="button" class="action-btn ${!isMun ? "active" : ""}" data-testid="compare-mode-uf" ${sortedUfs.length < 2 ? "disabled" : ""}>Estados (${sortedUfs.length})</button>
+          </div>
+          <button type="button" class="action-btn" data-testid="compare-swap-btn" title="Inverter lados">⇄ Inverter</button>
+        </div>
+        <div class="compare-pickers">
+          <div class="compare-picker">
+            <input type="search" class="compare-filter" data-testid="compare-filter-a" placeholder="Filtrar Lado A…" value="${escapeHtml(filterA)}" />
+            <select class="compare-select" data-testid="compare-select-a">${optionsHtmlA}</select>
+          </div>
+          <div class="compare-picker">
+            <input type="search" class="compare-filter" data-testid="compare-filter-b" placeholder="Filtrar Lado B…" value="${escapeHtml(filterB)}" />
+            <select class="compare-select" data-testid="compare-select-b">${optionsHtmlB}</select>
+          </div>
+        </div>
+        <div class="compare-body">${bodyHtml}</div>
+      </div>
+    `;
+
+    container.querySelector('[data-testid="compare-close-btn"]')?.addEventListener("click", options.onClose);
+    container.querySelector('[data-testid="compare-mode-mun"]')?.addEventListener("click", () => {
+      activeMode = "mun";
+      filterA = "";
+      filterB = "";
+      emitChange();
+      render();
+    });
+    container.querySelector('[data-testid="compare-mode-uf"]')?.addEventListener("click", () => {
+      if (sortedUfs.length < 2) return;
+      activeMode = "uf";
+      filterA = "";
+      filterB = "";
+      emitChange();
+      render();
+    });
+    container.querySelector('[data-testid="compare-swap-btn"]')?.addEventListener("click", () => {
+      if (activeMode === "mun") {
+        [selMunA, selMunB] = [selMunB, selMunA];
+      } else {
+        [selUfA, selUfB] = [selUfB, selUfA];
+      }
+      emitChange();
+      render();
+    });
+
+    const inputA = container.querySelector<HTMLInputElement>('[data-testid="compare-filter-a"]');
+    const inputB = container.querySelector<HTMLInputElement>('[data-testid="compare-filter-b"]');
+    const selectA = container.querySelector<HTMLSelectElement>('[data-testid="compare-select-a"]');
+    const selectB = container.querySelector<HTMLSelectElement>('[data-testid="compare-select-b"]');
+
+    inputA?.addEventListener("input", () => {
+      filterA = inputA.value;
+      render();
+      const restored = container.querySelector<HTMLInputElement>('[data-testid="compare-filter-a"]');
+      if (restored) {
+        restored.focus();
+        restored.setSelectionRange(restored.value.length, restored.value.length);
+      }
+    });
+    inputB?.addEventListener("input", () => {
+      filterB = inputB.value;
+      render();
+      const restored = container.querySelector<HTMLInputElement>('[data-testid="compare-filter-b"]');
+      if (restored) {
+        restored.focus();
+        restored.setSelectionRange(restored.value.length, restored.value.length);
+      }
+    });
+    selectA?.addEventListener("change", () => {
+      if (activeMode === "mun") selMunA = selectA.value;
+      else selUfA = selectA.value;
+      emitChange();
+      render();
+    });
+    selectB?.addEventListener("change", () => {
+      if (activeMode === "mun") selMunB = selectB.value;
+      else selUfB = selectB.value;
+      emitChange();
+      render();
+    });
+  };
+
+  render();
+}

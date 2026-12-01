@@ -9,6 +9,7 @@ export interface UrlAppState {
   readonly pointsMode: PointsMode | null;
   readonly cityCd: string | null;
   readonly arranjoSlug?: string | null;
+  readonly compareIds?: readonly [string, string] | null;
   readonly camX: number | null;
   readonly camY: number | null;
   readonly camZ: number | null;
@@ -19,6 +20,22 @@ function parseClampedFloat(raw: string | null, min: number, max: number): number
   const n = Number(raw);
   if (!Number.isFinite(n)) return null;
   return Math.max(min, Math.min(max, n));
+}
+
+function parseCompareIds(raw: string | null): readonly [string, string] | null {
+  if (!raw) return null;
+  const parts = raw
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length !== 2) return null;
+  const [a, b] = parts;
+  if (!a || !b) return null;
+  if (/^\d{7}$/.test(a) && /^\d{7}$/.test(b)) return [a, b];
+  const upA = a.toUpperCase();
+  const upB = b.toUpperCase();
+  if (/^[A-Z]{2}$/.test(upA) && /^[A-Z]{2}$/.test(upB)) return [upA, upB];
+  return null;
 }
 
 export function parseUrlState(search: string): UrlAppState {
@@ -35,6 +52,7 @@ export function parseUrlState(search: string): UrlAppState {
   const cityCd = rawCity && /^\d{7}$/.test(rawCity) ? rawCity : null;
   const rawArr = params.get("arranjo")?.trim().toLowerCase() || null;
   const arranjoSlug = rawArr && /^[a-z0-9-]+$/.test(rawArr) ? rawArr : null;
+  const compareIds = parseCompareIds(params.get("comparar"));
 
   return {
     uf,
@@ -43,6 +61,7 @@ export function parseUrlState(search: string): UrlAppState {
     pointsMode,
     cityCd,
     ...(arranjoSlug ? { arranjoSlug } : {}),
+    ...(compareIds ? { compareIds } : {}),
     camX: parseClampedFloat(params.get("x"), 0, 1000),
     camY: parseClampedFloat(params.get("y"), 0, 700),
     camZ: parseClampedFloat(params.get("z"), 0.75, 7.0),
@@ -71,6 +90,12 @@ export function serializeUrlState(baseHref: string, state: UrlAppState): string 
 
   if (state.arranjoSlug) url.searchParams.set("arranjo", state.arranjoSlug);
   else url.searchParams.delete("arranjo");
+
+  if (state.compareIds && state.compareIds.length === 2) {
+    url.searchParams.set("comparar", `${state.compareIds[0]},${state.compareIds[1]}`);
+  } else {
+    url.searchParams.delete("comparar");
+  }
 
   if (
     state.camX !== null &&

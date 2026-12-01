@@ -1,3 +1,4 @@
+import type { CityRankSummary } from "../compare/compare";
 import { formatPtBrCompact, type CityProfile, type ConselheiroMessage } from "../data";
 
 function makeStatCard(label: string, value: string): HTMLElement {
@@ -32,6 +33,8 @@ export function renderCityView(
   city: CityProfile,
   onClose: () => void,
   conselheiros?: readonly ConselheiroMessage[],
+  ranks?: CityRankSummary | null,
+  onCompare?: () => void,
 ): void {
   container.replaceChildren();
 
@@ -46,15 +49,34 @@ export function renderCityView(
   sub.className = "city-subtitle";
   sub.textContent = `IBGE ${city.cd_mun} · City View`;
   titleWrap.append(title, sub);
+  if (ranks) {
+    const rankBadge = document.createElement("div");
+    rankBadge.className = "city-rank-badge";
+    rankBadge.dataset.testid = "city-rank-badge";
+    rankBadge.textContent = `#${ranks.rankPopUf} de ${ranks.totalUf} em ${ranks.uf || "SP"} · #${ranks.rankPopBr} de ${ranks.totalBr.toLocaleString("pt-BR")} no BR (Pop.) · #${ranks.rankPibPcUf} PIB/hab`;
+    titleWrap.append(rankBadge);
+  }
 
+  const actionsWrap = document.createElement("div");
+  actionsWrap.className = "city-header-actions";
+  if (onCompare) {
+    const cmpBtn = document.createElement("button");
+    cmpBtn.type = "button";
+    cmpBtn.className = "action-btn";
+    cmpBtn.dataset.testid = "btn-city-compare";
+    cmpBtn.textContent = "Comparar…";
+    cmpBtn.addEventListener("click", onCompare);
+    actionsWrap.appendChild(cmpBtn);
+  }
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "action-btn";
   closeBtn.textContent = "Fechar";
   closeBtn.ariaLabel = "Fechar City View";
   closeBtn.addEventListener("click", onClose);
+  actionsWrap.appendChild(closeBtn);
 
-  header.append(titleWrap, closeBtn);
+  header.append(titleWrap, actionsWrap);
   container.appendChild(header);
 
   const yieldsGrid = document.createElement("div");

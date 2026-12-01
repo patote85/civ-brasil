@@ -1,3 +1,4 @@
+import type { CityRankSummary } from "../compare/compare";
 import {
   formatPtBrCompact,
   type ArranjoProfile,
@@ -98,6 +99,8 @@ export function renderBrMunView(
   onOpenArranjo: (slug: string) => void,
   onClose: () => void,
   conselheiros?: readonly ConselheiroMessage[],
+  ranks?: CityRankSummary | null,
+  onCompare?: () => void,
 ): void {
   const fmt = (val: number | null | undefined, unit: string): string => {
     if (val === null || val === undefined || !Number.isFinite(val)) return "—";
@@ -158,13 +161,24 @@ export function renderBrMunView(
       </div>`
     : "";
 
+  const rankHtml = ranks
+    ? `<div class="city-rank-badge" data-testid="city-rank-badge">#${ranks.rankPopUf} de ${ranks.totalUf} em ${escapeHtml(ranks.uf || row.uf || "")} · #${ranks.rankPopBr} de ${ranks.totalBr.toLocaleString("pt-BR")} no BR (Pop.) · #${ranks.rankPibPcUf} PIB/hab</div>`
+    : "";
+  const compareBtnHtml = onCompare
+    ? `<button type="button" class="action-btn" data-testid="btn-city-compare">Comparar…</button>`
+    : "";
+
   container.innerHTML = `
     <div class="city-drawer-header">
       <div>
         <h2>${escapeHtml(row.nome)} (${escapeHtml(row.uf ?? "")})</h2>
         <div class="city-subtitle">IBGE ${escapeHtml(row.cd_mun)}${row.regiao ? ` · Região ${escapeHtml(row.regiao)}` : ""}${row.baixa_populacao ? " · < 20k hab" : ""}</div>
+        ${rankHtml}
       </div>
-      <button type="button" class="action-btn" id="btn-close-br-mun">Voltar p/ mapa</button>
+      <div class="city-header-actions">
+        ${compareBtnHtml}
+        <button type="button" class="action-btn" id="btn-close-br-mun">Voltar p/ mapa</button>
+      </div>
     </div>
 
     <div class="city-kpis">${kpisHtml}</div>
@@ -174,6 +188,9 @@ export function renderBrMunView(
   `;
 
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
+  if (onCompare) {
+    container.querySelector('[data-testid="btn-city-compare"]')?.addEventListener("click", onCompare);
+  }
   if (arranjo) {
     container.querySelector("#btn-open-mun-arranjo")?.addEventListener("click", () => {
       onOpenArranjo(arranjo.slug);

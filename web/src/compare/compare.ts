@@ -1,0 +1,209 @@
+import type { BrUfSummary } from "../br/brData";
+import { formatPtBrCompact, type ExplorerRow } from "../data";
+
+export interface CityRankSummary {
+  readonly uf: string;
+  readonly rankPopUf: number;
+  readonly totalUf: number;
+  readonly rankPopBr: number;
+  readonly totalBr: number;
+  readonly rankPibPcUf: number;
+}
+
+export function computeCityRanks(
+  cdMun: string,
+  rows: readonly ExplorerRow[],
+): CityRankSummary | null {
+  const target = rows.find((r) => r.cd_mun === cdMun);
+  if (!target) return null;
+
+  const targetUf = target.uf ?? "";
+  const ufRows = targetUf ? rows.filter((r) => r.uf === targetUf) : [...rows];
+
+  const byPopBr = [...rows].sort((a, b) => b.pop - a.pop);
+  const rankPopBr = byPopBr.findIndex((r) => r.cd_mun === cdMun) + 1;
+
+  const byPopUf = [...ufRows].sort((a, b) => b.pop - a.pop);
+  const rankPopUf = byPopUf.findIndex((r) => r.cd_mun === cdMun) + 1;
+
+  const byPibPcUf = [...ufRows].sort((a, b) => (b.pib_pc ?? 0) - (a.pib_pc ?? 0));
+  const rankPibPcUf = byPibPcUf.findIndex((r) => r.cd_mun === cdMun) + 1;
+
+  return {
+    uf: targetUf,
+    rankPopUf,
+    totalUf: ufRows.length,
+    rankPopBr,
+    totalBr: rows.length,
+    rankPibPcUf,
+  };
+}
+
+export interface CompareMetricRow {
+  readonly key: string;
+  readonly label: string;
+  readonly valA: number | null;
+  readonly valB: number | null;
+  readonly formattedA: string;
+  readonly formattedB: string;
+  readonly pctA: number;
+  readonly pctB: number;
+  readonly winner: "A" | "B" | "tie" | null;
+  readonly lowerIsBetter: boolean;
+}
+
+export interface CompareResult {
+  readonly labelA: string;
+  readonly labelB: string;
+  readonly winsA: number;
+  readonly winsB: number;
+  readonly metrics: readonly CompareMetricRow[];
+}
+
+interface MetricSpec<T> {
+  key: string;
+  label: string;
+  unit: string;
+  lowerIsBetter?: boolean;
+  get: (item: T) => number | null;
+  format?: (val: number) => string;
+}
+
+function buildCompareResult<T>(
+  labelA: string,
+  labelB: string,
+  itemA: T,
+  itemB: T,
+  specs: readonly MetricSpec<T>[],
+): CompareResult {
+  let winsA = 0;
+  let winsB = 0;
+  const metrics: CompareMetricRow[] = specs.map((spec) => {
+    const valA = spec.get(itemA);
+    const valB = spec.get(itemB);
+    const lowerIsBetter = Boolean(spec.lowerIsBetter);
+    const fmt = (v: number | null): string => {
+      if (v === null || !Number.isFinite(v)) return "Sem dado";
+      return spec.format ? spec.format(v) : formatPtBrCompact(v, spec.unit);
+    };
+
+    let winner: "A" | "B" | "tie" | null = null;
+    let pctA = 0;
+    let pctB = 0;
+    if (valA !== null && valB !== null && Number.isFinite(valA) && Number.isFinite(valB)) {
+      const maxAbs = Math.max(Math.abs(valA), Math.abs(valB), 1e-9);
+      pctA = Math.round((Math.max(0, valA) / maxAbs) * 100);
+      pctB = Math.round((Math.max(0, valB) / maxAbs) * 100);
+      if (Math.abs(valA - valB) < 1e-6) {
+        winner = "tie";
+      } else if (lowerIsBetter ? valA < valB : valA > valB) {
+        winner = "A";
+        winsA++;
+      } else {
+        winner = "B";
+        winsB++;
+      }
+    }
+
+    return {
+      key: spec.key,
+      label: spec.label,
+      valA,
+      valB,
+      formattedA: fmt(valA),
+      formattedB: fmt(valB),
+      pctA,
+      pctB,
+      winner,
+      lowerIsBetter,
+    };
+  });
+
+  return { labelA, labelB, winsA, winsB, metrics };
+}
+
+const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
+  { key: "pop", label: "Cidadãos (População)", unit: "habitantes", get: (r) => r.pop },
+  { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", get: (r) => r.pib_mil },
+  { key: "pib_pc", label: "Ouro/hab (PIB per capita)", unit: "R$/hab", get: (r) => r.pib_pc },
+  { key: "vinculos", label: "Vínculos Formais (RAIS)", unit: "vínculos", get: (r) => r.vinculos },
+  {
+    key: "ideb_medio",
+    label: "Educação (IDEB)",
+    unit: "nota",
+    get: (r) => r.ideb_medio,
+    format: (v) => v.toFixed(1).replace(".", ","),
+  },
+  { key: "leitos", label: "Saúde (Leitos CNES)", unit: "leitos", get: (r) => r.leitos },
+  {
+    key: "idhm",
+    label: "Amenidades (IDHM 2010)",
+    unit: "índice",
+    get: (r) => r.idhm,
+    format: (v) => v.toFixed(3).replace(".", ","),
+  },
+  {
+    key: "gini",
+    label: "Desigualdade (Gini · menor melhor)",
+    unit: "índice",
+    lowerIsBetter: true,
+    get: (r) => r.gini,
+    format: (v) => v.toFixed(3).replace(".", ","),
+  },
+  {
+    key: "homicidio_100k",
+    label: "Segurança (Homic./100k · menor melhor)",
+    unit: "/100k",
+    lowerIsBetter: true,
+    get: (r) => r.homicidio_100k,
+    format: (v) => `${v.toFixed(1).replace(".", ",")} /100k`,
+  },
+];
+
+const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [
+  { key: "pop", label: "Cidadãos (População)", unit: "habitantes", get: (u) => u.pop },
+  { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", get: (u) => u.pib_mil },
+  {
+    key: "pib_pc",
+    label: "Ouro/hab (PIB per capita)",
+    unit: "R$/hab",
+    get: (u) => (u.pop > 0 ? (u.pib_mil * 1000) / u.pop : null),
+  },
+  {
+    key: "mun_count",
+    label: "Municípios",
+    unit: "mun.",
+    get: (u) => u.mun_count,
+    format: (v) => v.toLocaleString("pt-BR"),
+  },
+  {
+    key: "area_km2",
+    label: "Área Territorial",
+    unit: "km²",
+    get: (u) => u.area_km2,
+    format: (v) => `${Math.round(v).toLocaleString("pt-BR")} km²`,
+  },
+  {
+    key: "densidade",
+    label: "Densidade Demográfica",
+    unit: "hab/km²",
+    get: (u) => (u.area_km2 > 0 ? u.pop / u.area_km2 : null),
+    format: (v) => `${v.toFixed(1).replace(".", ",")} hab/km²`,
+  },
+];
+
+export function compareMunicipalities(rowA: ExplorerRow, rowB: ExplorerRow): CompareResult {
+  const labelA = rowA.uf ? `${rowA.nome} (${rowA.uf})` : rowA.nome;
+  const labelB = rowB.uf ? `${rowB.nome} (${rowB.uf})` : rowB.nome;
+  return buildCompareResult(labelA, labelB, rowA, rowB, MUN_SPECS);
+}
+
+export function compareUfs(ufA: BrUfSummary, ufB: BrUfSummary): CompareResult {
+  return buildCompareResult(
+    `${ufA.nome} (${ufA.uf})`,
+    `${ufB.nome} (${ufB.uf})`,
+    ufA,
+    ufB,
+    UF_SPECS,
+  );
+}
