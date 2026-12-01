@@ -642,6 +642,44 @@ test("PR 19: opens nearest SP city on Baixada Santista hexes (Mongaguá, Peruíb
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 20: displays City View ranking, compares Santos vs Praia Grande, and restores ?comparar=", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=SP&cidade=3548500");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Santos");
+  await expect(drawer.locator('[data-testid="city-rank-badge"]')).toContainText("de 645 em SP");
+
+  await drawer.locator('[data-testid="btn-city-compare"]').click();
+  const compareModal = page.locator("#compare-modal");
+  await expect(compareModal).toBeVisible();
+  await expect(compareModal).toContainText("Santos");
+
+  await compareModal.locator('[data-testid="compare-filter-b"]').fill("Praia Grande");
+  await compareModal.locator('[data-testid="compare-select-b"]').selectOption("3541000");
+  await expect(compareModal).toContainText("Praia Grande");
+  await expect(compareModal.locator('[data-testid="compare-metric-row"]').first()).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(compareModal).toBeHidden();
+
+  // Direct ?comparar=3548500,3541000 restores modal
+  await page.goto("/?comparar=3548500,3541000");
+  await expect(compareModal).toBeVisible();
+  await expect(compareModal).toContainText("Santos (SP)");
+  await expect(compareModal).toContainText("Praia Grande (SP)");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 
