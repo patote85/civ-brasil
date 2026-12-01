@@ -155,6 +155,32 @@ lenses:
     palette: infra
     note: Soma da potência instalada (MW) das usinas em operação alocadas diretamente ao hex H3 de sua coordenada; pontos inválidos registrados no relatório de rejeitados.
 
+  - id: agua
+    civ_name: Água Tratada
+    br_name: Abastecimento de Água (Rede)
+    source_id: ibge_agua
+    source_label: IBGE · Censo 2022 (SIDRA 6804)
+    ano_ref: 2022
+    column: agua_rede_pct
+    kind: rate
+    unit: "%"
+    scale: linear
+    palette: development
+    note: Percentual de domicílios abastecidos por rede geral de distribuição de água (Censo 2022).
+
+  - id: porto_aerodromo
+    civ_name: Aeródromos & Portos
+    br_name: Aeródromos Públicos (ANAC)
+    source_id: anac
+    source_label: ANAC · Aeródromos Públicos
+    ano_ref: 2026
+    column: aerodromos_publicos
+    kind: sum
+    unit: aeródromos
+    scale: quantile
+    palette: infra
+    note: Cadastro oficial de 496 aeródromos públicos da ANAC agregados por município.
+
   - id: lealdade
     civ_name: Lealdade
     br_name: Participação Eleitoral (%)

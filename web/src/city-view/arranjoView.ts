@@ -123,6 +123,8 @@ export function renderBrMunView(
     ["Leitos CNES", fmt(row.leitos, "leitos")],
     ["Mort. Infantil", fmt(row.mortalidade_infantil, "/1k")],
     ["Saneamento", fmt(row.saneamento_pct, "%")],
+    ["Água (Rede 2022)", fmt(row.agua_rede_pct, "%")],
+    ["Aeródromos (ANAC)", fmt(row.aerodromos_publicos, "aeródromos")],
     ["Focos Calor (2025)", fmt(row.focos_calor, "focos")],
     ["Bolsa Família", fmt(row.bf_familias, "famílias")],
     ["Part. TSE (2024)", fmt(row.participacao_pct, "%")],

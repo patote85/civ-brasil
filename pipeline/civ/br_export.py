@@ -330,16 +330,30 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
     {
         "id": "porto_aerodromo",
         "group": "Infraestrutura",
-        "civ_name": "Portos & Aeródromos",
-        "br_name": "Movimentação Portuária",
-        "source_id": "antaq",
-        "source_label": "ANTAQ / InfraSA · Estatístico Aquaviário",
-        "ano_ref": 2024,
+        "civ_name": "Aeródromos & Portos",
+        "br_name": "Aeródromos Públicos (ANAC)",
+        "source_id": "anac",
+        "source_label": "ANAC · Aeródromos Públicos",
+        "ano_ref": 2026,
         "kind": "sum",
-        "unit": "t",
+        "unit": "aeródromos",
         "scale": "quantile",
         "palette": "infra",
-        "note": "Movimentação de cargas nos terminais portuários nacionais.",
+        "note": "Aeródromos públicos cadastrados na ANAC por município.",
+    },
+    {
+        "id": "agua",
+        "group": "Infraestrutura",
+        "civ_name": "Água Tratada",
+        "br_name": "Abastecimento de Água (Rede)",
+        "source_id": "ibge_agua",
+        "source_label": "IBGE · Censo 2022 (SIDRA 6804)",
+        "ano_ref": 2022,
+        "kind": "rate",
+        "unit": "%",
+        "scale": "linear",
+        "palette": "development",
+        "note": "Percentual de domicílios abastecidos por rede geral de distribuição de água.",
     },
     {
         "id": "mina_petroleo",
@@ -448,6 +462,8 @@ BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
     "saude_preventiva",
     "assistencia",
     "saneamento",
+    "agua",
+    "porto_aerodromo",
     "descontentamento",
     "lealdade",
 )
@@ -511,6 +527,12 @@ def build_br_explorer_dataset(
             ),
             "focos_calor": int(row["focos_calor"]) if row.get("focos_calor") is not None else None,
             "mortalidade_infantil": _round_opt(row.get("mortalidade_infantil"), 2),
+            "agua_rede_pct": _round_opt(row.get("agua_rede_pct"), 1),
+            "aerodromos_publicos": (
+                int(row["aerodromos_publicos"])
+                if row.get("aerodromos_publicos") is not None
+                else None
+            ),
             "arranjo": arr_by_mun.get(cd),
         })
 
@@ -702,6 +724,8 @@ def build_br_explorer_columnar(
             "banda_larga_acessos": [r["banda_larga_acessos"] for r in rows],
             "focos_calor": [r["focos_calor"] for r in rows],
             "mortalidade_infantil": [r["mortalidade_infantil"] for r in rows],
+            "agua_rede_pct": [r["agua_rede_pct"] for r in rows],
+            "aerodromos_publicos": [r["aerodromos_publicos"] for r in rows],
             "arranjo_idx": arr_idx_col,
         },
     }
@@ -733,11 +757,13 @@ def export_br_national_lenses(
         ("saude", "leitos_cnes", 0),
         ("assistencia", "bf_familias", 0),
         ("queimadas", "focos_calor", 0),
+        ("porto_aerodromo", "aerodromos_publicos", 0),
     )
     rate_specs: tuple[tuple[str, str, int], ...] = (
         ("tesouro", "receita_corrente_pc", 2),
         ("conectividade", "banda_larga_densidade", 2),
         ("saude_preventiva", "mortalidade_infantil", 2),
+        ("agua", "agua_rede_pct", 1),
         ("educacao", "ideb_af", 2),
         ("amenidades", "idhm_2010", 3),
         ("desigualdade", "gini_2010", 3),

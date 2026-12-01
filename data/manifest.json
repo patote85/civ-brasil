@@ -1,5 +1,15 @@
 {
   "sources": {
+    "anac/AerodromosPublicos.json": {
+      "ano_ref": 2026,
+      "cobertura": "BR",
+      "descricao": "Cadastro oficial de aeródromos públicos por município",
+      "fetched_at": "2026-12-01T20:10:59.216026Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "ANAC · Dados Abertos (Aeródromos Públicos)",
+      "sha256": "727452fb248c69e003c455d6b664a2c4e3c2d1767dd4186e79b1551b39f25fe0",
+      "url": "https://sistemas.anac.gov.br/dadosabertos/Aerodromos/Aer%C3%B3dromos%20P%C3%BAblicos/Lista%20de%20aer%C3%B3dromos%20p%C3%BAblicos/AerodromosPublicos.json"
+    },
     "anatel/meu_municipio.zip": {
       "ano_ref": 2025,
       "cobertura": "BR",
@@ -55,6 +65,16 @@
       "orgao": "DATASUS / Atlas Brasil (PNUD / IPEA)",
       "sha256": "34a7e304a28a3a48a2216867c84315e602b3a2a7ad9c18b8b5d5c42f51e0a027",
       "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='ADH_MORT1')"
+    },
+    "ibge_agua/br_agua_rede_2022.json": {
+      "ano_ref": 2022,
+      "cobertura": "BR",
+      "descricao": "Percentual de domicílios com abastecimento por rede geral de água",
+      "fetched_at": "2026-12-01T20:10:59.185659Z",
+      "licenca": "Dados Abertos IBGE (CC BY 4.0)",
+      "orgao": "IBGE · Censo Demográfico 2022 (SIDRA 6804)",
+      "sha256": "1ce11584320579e1c7985185328b65596be4c3af96b1078816c9142feea879ed",
+      "url": "https://apisidra.ibge.gov.br/values/t/6804/n6/all/v/1000381/p/2022/c301/31471"
     },
     "ibge_arranjos/tab01.xlsx": {
       "ano_ref": 2015,

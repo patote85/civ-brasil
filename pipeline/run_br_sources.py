@@ -10,10 +10,12 @@ import pyarrow.parquet as pq
 
 from pipeline.checkpoints import write_stage_checkpoint
 from pipeline.reconcile import write_parquet_atomic
+from pipeline.sources.anac import ensure_anac_raw_file
 from pipeline.sources.anatel import ensure_anatel_raw_file
 from pipeline.sources.aneel_siga import ensure_aneel_siga_raw_file, load_aneel_siga_from_file
 from pipeline.sources.cnes import ensure_cnes_raw_files, load_cnes_from_files
 from pipeline.sources.datasus_mortalidade import ensure_mortalidade_raw_file
+from pipeline.sources.ibge_agua import ensure_agua_raw_file
 from pipeline.sources.ibge_censo import ensure_censo_raw_file
 from pipeline.sources.ibge_malhas import ensure_uf_raw_files, load_municipios_from_files
 from pipeline.sources.ibge_pib import ensure_pib_raw_file
@@ -150,6 +152,15 @@ def run_br_sources_pipeline(
         raw_root=raw_root,
         manifest_path=manifest_path,
     )
+    agua_sync, agua_records = ensure_agua_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    anac_sync, anac_records = ensure_anac_raw_file(
+        mun_lookup=mun_lookup,
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
     downloads_count += sum(
         1
         for f in (
@@ -158,6 +169,8 @@ def run_br_sources_pipeline(
             anatel_sync.downloaded,
             queimadas_sync.downloaded,
             mortalidade_sync.downloaded,
+            agua_sync.downloaded,
+            anac_sync.downloaded,
         )
         if f
     )
@@ -251,6 +264,8 @@ def run_br_sources_pipeline(
     rows_bl_acessos: list[int | None] = []
     rows_focos: list[int] = []
     rows_mort: list[float | None] = []
+    rows_agua: list[float | None] = []
+    rows_aerodromos: list[int] = []
 
     post_2010_missing_idhm: list[str] = []
     for cd in sorted_cds:
@@ -303,6 +318,12 @@ def run_br_sources_pipeline(
         mort_rec = mortalidade_records.get(cd)
         rows_mort.append(mort_rec.mortalidade_infantil if mort_rec is not None else None)
 
+        agua_rec = agua_records.get(cd)
+        rows_agua.append(agua_rec.agua_rede_pct if agua_rec is not None else None)
+
+        anac_rec = anac_records.get(cd)
+        rows_aerodromos.append(anac_rec.aerodromos_publicos if anac_rec is not None else 0)
+
     table = pa.table(
         {
             "cd_mun": rows_cd,
@@ -330,6 +351,8 @@ def run_br_sources_pipeline(
             "banda_larga_acessos": rows_bl_acessos,
             "focos_calor": rows_focos,
             "mortalidade_infantil": rows_mort,
+            "agua_rede_pct": rows_agua,
+            "aerodromos_publicos": rows_aerodromos,
         },
         schema=pa.schema(
             [
@@ -358,6 +381,8 @@ def run_br_sources_pipeline(
                 ("banda_larga_acessos", pa.int64()),
                 ("focos_calor", pa.int64()),
                 ("mortalidade_infantil", pa.float64()),
+                ("agua_rede_pct", pa.float64()),
+                ("aerodromos_publicos", pa.int64()),
             ]
         ),
     )
@@ -384,6 +409,8 @@ def run_br_sources_pipeline(
             "anatel_banda_larga": sum(1 for v in rows_bl_dens if v is not None),
             "inpe_queimadas_2025": sum(1 for v in rows_focos if v > 0),
             "datasus_mortalidade": sum(1 for v in rows_mort if v is not None),
+            "ibge_agua_2022": sum(1 for v in rows_agua if v is not None),
+            "anac_aerodromos": sum(1 for v in rows_aerodromos if v > 0),
         },
         "post_2010_missing_idhm": post_2010_missing_idhm,
         "totals": {
@@ -397,6 +424,7 @@ def run_br_sources_pipeline(
             "bf_familias": sum(v for v in rows_bf_fam if v is not None),
             "banda_larga_acessos": sum(v for v in rows_bl_acessos if v is not None),
             "focos_calor": sum(rows_focos),
+            "aerodromos_publicos": sum(rows_aerodromos),
             "usinas_count": sum(c for c, _ in usinas_by_uf.values()),
             "usinas_mw": round(sum(mw for _, mw in usinas_by_uf.values()), 1),
         },
@@ -441,6 +469,15 @@ def enrich_br_indicators_with_extra_sources(
         raw_root=raw_root,
         manifest_path=manifest_path,
     )
+    _, agua_records = ensure_agua_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    _, anac_records = ensure_anac_raw_file(
+        mun_lookup=mun_lookup,
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
 
     extra_fields: dict[str, tuple[pa.DataType, list[Any]]] = {
         "receita_corrente_pc": (pa.float64(), []),
@@ -449,6 +486,8 @@ def enrich_br_indicators_with_extra_sources(
         "banda_larga_acessos": (pa.int64(), []),
         "focos_calor": (pa.int64(), []),
         "mortalidade_infantil": (pa.float64(), []),
+        "agua_rede_pct": (pa.float64(), []),
+        "aerodromos_publicos": (pa.int64(), []),
     }
     for r in rows:
         cd = CdMun(str(r["cd_mun"]))
@@ -456,6 +495,8 @@ def enrich_br_indicators_with_extra_sources(
         ana_rec = anatel_records.get(cd)
         queim_rec = queimadas_records.get(cd)
         mort_rec = mortalidade_records.get(cd)
+        agua_rec = agua_records.get(cd)
+        anac_rec = anac_records.get(cd)
         extra_fields["receita_corrente_pc"][1].append(
             fin_rec.receita_corrente_pc if fin_rec is not None else None
         )
@@ -473,6 +514,12 @@ def enrich_br_indicators_with_extra_sources(
         )
         extra_fields["mortalidade_infantil"][1].append(
             mort_rec.mortalidade_infantil if mort_rec is not None else None
+        )
+        extra_fields["agua_rede_pct"][1].append(
+            agua_rec.agua_rede_pct if agua_rec is not None else None
+        )
+        extra_fields["aerodromos_publicos"][1].append(
+            anac_rec.aerodromos_publicos if anac_rec is not None else 0
         )
 
     out_table = existing
@@ -496,6 +543,11 @@ def enrich_br_indicators_with_extra_sources(
         "datasus_mortalidade": sum(
             1 for v in extra_fields["mortalidade_infantil"][1] if v is not None
         ),
+        "ibge_agua_2022": sum(1 for v in extra_fields["agua_rede_pct"][1] if v is not None),
+        "anac_muns_com_aerodromo": sum(
+            1 for v in extra_fields["aerodromos_publicos"][1] if v > 0
+        ),
+        "anac_total_aerodromos": sum(extra_fields["aerodromos_publicos"][1]),
     }
 
 
