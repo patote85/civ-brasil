@@ -784,6 +784,32 @@ test("PR 23: fixes Peruíbe vs Praia Grande compare select, full scroll, homicid
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 24: isolates SP points from BR map and opens UF when clicking a BR wonder", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  // Visit SP first so SP pointsData is loaded, then return to BR centered on Fernando de Noronha
+  await page.goto("/?uf=SP");
+  await expect(page.locator("#status")).toContainText("1091 hexes");
+  await page.locator("#btn-scope-br").click();
+  await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
+
+  await page.goto("/?uf=BR&x=793&y=190&z=2.5");
+  await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
+  const canvasBox = await page.locator("#map-canvas").boundingBox();
+  if (!canvasBox) throw new Error("Canvas boundingBox ausente");
+  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 

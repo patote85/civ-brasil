@@ -156,7 +156,7 @@ export const BR_WONDERS: readonly BrWonder[] = [
     name: "Fernando de Noronha",
     uf: "PE",
     kind: "natural",
-    x: 822,
+    x: 793,
     y: 190,
     summary: "Maravilha Natural · Arquipélago vulcânico e santuário marinho",
   },
