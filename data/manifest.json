@@ -902,6 +902,26 @@
       "sha256": "b56631f09d83faeb55fa3cdfdc2ba14f964a700d74fc2b7579adc86a544b45e0",
       "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='VAL_PBF')"
     },
+    "mte_caged/admisnc.json": {
+      "ano_ref": 2026,
+      "cobertura": "BR",
+      "descricao": "Admissões formais mensais por município (Novo CAGED)",
+      "fetched_at": "2026-12-01T20:20:34.075398Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "MTE · Novo CAGED (via Ipeadata)",
+      "sha256": "c5ff12c5337c6ae65790a15288c6b80aa34cca15fee4adf83c34a0fd36e1c69d",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='ADMISNC')"
+    },
+    "mte_caged/deslignc.json": {
+      "ano_ref": 2026,
+      "cobertura": "BR",
+      "descricao": "Desligamentos formais mensais por município (Novo CAGED)",
+      "fetched_at": "2026-12-01T20:20:34.335454Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "MTE · Novo CAGED (via Ipeadata)",
+      "sha256": "73efc972151f395b6286ff41be6974d674a75980a3f95f8c180cbc9002c541cb",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='DESLIGNC')"
+    },
     "rais/RAIS_ESTAB_PUB_2025.7z": {
       "ano_ref": 2025,
       "cobertura": "BR",
@@ -919,6 +939,16 @@
       "orgao": "SSP-SP",
       "sha256": "18449ba942a8f06735b06a5e470e6793c9f441535899ab7379979a7533cec19a",
       "url": "https://www.ssp.sp.gov.br/v1/Municipios/RecuperaMunicipios"
+    },
+    "stn_cet/dfcetm.json": {
+      "ano_ref": 2025,
+      "cobertura": "BR",
+      "descricao": "Despesa municipal em Ciência e Tecnologia per capita",
+      "fetched_at": "2026-12-01T20:20:34.828743Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "Secretaria do Tesouro Nacional · FINBRA C&T (via Ipeadata)",
+      "sha256": "c3687dd3cbcc22ea06b28042be91ebb95f026db730f11dc8ccd68b229016a855",
+      "url": "https://www.ipeadata.gov.br/api/odata4/ValoresSerie(SERCODIGO='DFCETM')"
     },
     "stn_finbra/recorrm.json": {
       "ano_ref": 2025,

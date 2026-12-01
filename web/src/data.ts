@@ -767,6 +767,9 @@ export interface ExplorerRow {
   readonly mortalidade_infantil?: number | null;
   readonly agua_rede_pct?: number | null;
   readonly aerodromos_publicos?: number | null;
+  readonly caged_admissoes_12m?: number | null;
+  readonly caged_saldo_12m?: number | null;
+  readonly ciencia_tec_pc?: number | null;
   readonly arranjo?: string | null;
 }
 
@@ -817,6 +820,9 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const mortCol = colArr("mortalidade_infantil");
     const aguaCol = colArr("agua_rede_pct");
     const aeroCol = colArr("aerodromos_publicos");
+    const cagedAdmCol = colArr("caged_admissoes_12m");
+    const cagedSaldoCol = colArr("caged_saldo_12m");
+    const cetPcCol = colArr("ciencia_tec_pc");
     const arrIdxCol = colArr("arranjo_idx");
 
     const municipios: ExplorerRow[] = new Array(cdCol.length);
@@ -855,6 +861,9 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         mortalidade_infantil: nullableNumber(mortCol[i]),
         agua_rede_pct: nullableNumber(aguaCol[i]),
         aerodromos_publicos: nullableNumber(aeroCol[i]),
+        caged_admissoes_12m: nullableNumber(cagedAdmCol[i]),
+        caged_saldo_12m: nullableNumber(cagedSaldoCol[i]),
+        ciencia_tec_pc: nullableNumber(cetPcCol[i]),
         arranjo: aIdx >= 0 && aIdx < arranjosDict.length ? (arranjosDict[aIdx] ?? null) : null,
       };
     }
@@ -897,6 +906,9 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       mortalidade_infantil: nullableNumber(entry.mortalidade_infantil),
       agua_rede_pct: nullableNumber(entry.agua_rede_pct),
       aerodromos_publicos: nullableNumber(entry.aerodromos_publicos),
+      caged_admissoes_12m: nullableNumber(entry.caged_admissoes_12m),
+      caged_saldo_12m: nullableNumber(entry.caged_saldo_12m),
+      ciencia_tec_pc: nullableNumber(entry.ciencia_tec_pc),
       arranjo: typeof entry.arranjo === "string" ? entry.arranjo : null,
     };
   });

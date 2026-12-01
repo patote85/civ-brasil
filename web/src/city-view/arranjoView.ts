@@ -116,6 +116,8 @@ export function renderBrMunView(
     ["Receita/hab (SICONFI)", fmt(row.receita_pc, "R$")],
     ["Autonomia Fiscal", fmt(row.autonomia_fiscal_pct, "%")],
     ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],
+    ["Saldo CAGED (12m)", fmt(row.caged_saldo_12m, "vagas")],
+    ["C&T / hab (STN)", fmt(row.ciencia_tec_pc, "R$")],
     ["Banda Larga (ANATEL)", fmt(row.banda_larga_dens, "/100 hab")],
     ["IDHM (2010)", fmt(row.idhm, "índice")],
     ["Gini (2010)", fmt(row.gini, "índice")],

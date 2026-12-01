@@ -36,7 +36,9 @@ from pipeline.sources.inpe_queimadas import (
 from pipeline.sources.ipea_atlas_violencia import ensure_atlas_violencia_raw_file
 from pipeline.sources.ipea_idhm import ensure_ipea_idhm_raw_files, load_ipea_idhm_from_files
 from pipeline.sources.mds_bolsa import ensure_bolsa_familia_raw_files
+from pipeline.sources.mte_caged import ensure_caged_raw_files
 from pipeline.sources.rais import ensure_rais_raw_file, load_rais_from_file
+from pipeline.sources.stn_cet import ensure_cet_raw_file
 from pipeline.sources.stn_finbra import ensure_finbra_raw_files
 from pipeline.sources.tse import ensure_tse_raw_file, load_tse_from_file
 from pipeline.types import UF_IBGE_CODES, CdMun, UfCode
@@ -161,6 +163,15 @@ def run_br_sources_pipeline(
         raw_root=raw_root,
         manifest_path=manifest_path,
     )
+    caged_adm_sync, caged_desl_sync, caged_records = ensure_caged_raw_files(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    cet_sync, cet_records = ensure_cet_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+        pop_by_mun=pop_by_mun,
+    )
     downloads_count += sum(
         1
         for f in (
@@ -171,6 +182,9 @@ def run_br_sources_pipeline(
             mortalidade_sync.downloaded,
             agua_sync.downloaded,
             anac_sync.downloaded,
+            caged_adm_sync.downloaded,
+            caged_desl_sync.downloaded,
+            cet_sync.downloaded,
         )
         if f
     )
@@ -266,6 +280,9 @@ def run_br_sources_pipeline(
     rows_mort: list[float | None] = []
     rows_agua: list[float | None] = []
     rows_aerodromos: list[int] = []
+    rows_caged_adm: list[int | None] = []
+    rows_caged_saldo: list[int | None] = []
+    rows_cet_pc: list[float | None] = []
 
     post_2010_missing_idhm: list[str] = []
     for cd in sorted_cds:
@@ -324,6 +341,13 @@ def run_br_sources_pipeline(
         anac_rec = anac_records.get(cd)
         rows_aerodromos.append(anac_rec.aerodromos_publicos if anac_rec is not None else 0)
 
+        caged_rec = caged_records.get(cd)
+        rows_caged_adm.append(caged_rec.admissoes_12m if caged_rec is not None else None)
+        rows_caged_saldo.append(caged_rec.saldo_12m if caged_rec is not None else None)
+
+        cet_rec = cet_records.get(cd)
+        rows_cet_pc.append(cet_rec.ciencia_tec_pc if cet_rec is not None else None)
+
     table = pa.table(
         {
             "cd_mun": rows_cd,
@@ -353,6 +377,9 @@ def run_br_sources_pipeline(
             "mortalidade_infantil": rows_mort,
             "agua_rede_pct": rows_agua,
             "aerodromos_publicos": rows_aerodromos,
+            "caged_admissoes_12m": rows_caged_adm,
+            "caged_saldo_12m": rows_caged_saldo,
+            "ciencia_tec_pc": rows_cet_pc,
         },
         schema=pa.schema(
             [
@@ -383,6 +410,9 @@ def run_br_sources_pipeline(
                 ("mortalidade_infantil", pa.float64()),
                 ("agua_rede_pct", pa.float64()),
                 ("aerodromos_publicos", pa.int64()),
+                ("caged_admissoes_12m", pa.int64()),
+                ("caged_saldo_12m", pa.int64()),
+                ("ciencia_tec_pc", pa.float64()),
             ]
         ),
     )
@@ -411,6 +441,8 @@ def run_br_sources_pipeline(
             "datasus_mortalidade": sum(1 for v in rows_mort if v is not None),
             "ibge_agua_2022": sum(1 for v in rows_agua if v is not None),
             "anac_aerodromos": sum(1 for v in rows_aerodromos if v > 0),
+            "mte_caged": sum(1 for v in rows_caged_adm if v is not None),
+            "stn_cet": sum(1 for v in rows_cet_pc if v is not None),
         },
         "post_2010_missing_idhm": post_2010_missing_idhm,
         "totals": {
@@ -425,6 +457,8 @@ def run_br_sources_pipeline(
             "banda_larga_acessos": sum(v for v in rows_bl_acessos if v is not None),
             "focos_calor": sum(rows_focos),
             "aerodromos_publicos": sum(rows_aerodromos),
+            "caged_admissoes_12m": sum(v for v in rows_caged_adm if v is not None),
+            "caged_saldo_12m": sum(v for v in rows_caged_saldo if v is not None),
             "usinas_count": sum(c for c, _ in usinas_by_uf.values()),
             "usinas_mw": round(sum(mw for _, mw in usinas_by_uf.values()), 1),
         },
@@ -478,6 +512,15 @@ def enrich_br_indicators_with_extra_sources(
         raw_root=raw_root,
         manifest_path=manifest_path,
     )
+    _, _, caged_records = ensure_caged_raw_files(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+    )
+    _, cet_records = ensure_cet_raw_file(
+        raw_root=raw_root,
+        manifest_path=manifest_path,
+        pop_by_mun=pop_by_mun,
+    )
 
     extra_fields: dict[str, tuple[pa.DataType, list[Any]]] = {
         "receita_corrente_pc": (pa.float64(), []),
@@ -488,6 +531,9 @@ def enrich_br_indicators_with_extra_sources(
         "mortalidade_infantil": (pa.float64(), []),
         "agua_rede_pct": (pa.float64(), []),
         "aerodromos_publicos": (pa.int64(), []),
+        "caged_admissoes_12m": (pa.int64(), []),
+        "caged_saldo_12m": (pa.int64(), []),
+        "ciencia_tec_pc": (pa.float64(), []),
     }
     for r in rows:
         cd = CdMun(str(r["cd_mun"]))
@@ -497,6 +543,8 @@ def enrich_br_indicators_with_extra_sources(
         mort_rec = mortalidade_records.get(cd)
         agua_rec = agua_records.get(cd)
         anac_rec = anac_records.get(cd)
+        caged_rec = caged_records.get(cd)
+        cet_rec = cet_records.get(cd)
         extra_fields["receita_corrente_pc"][1].append(
             fin_rec.receita_corrente_pc if fin_rec is not None else None
         )
@@ -521,6 +569,15 @@ def enrich_br_indicators_with_extra_sources(
         extra_fields["aerodromos_publicos"][1].append(
             anac_rec.aerodromos_publicos if anac_rec is not None else 0
         )
+        extra_fields["caged_admissoes_12m"][1].append(
+            caged_rec.admissoes_12m if caged_rec is not None else None
+        )
+        extra_fields["caged_saldo_12m"][1].append(
+            caged_rec.saldo_12m if caged_rec is not None else None
+        )
+        extra_fields["ciencia_tec_pc"][1].append(
+            cet_rec.ciencia_tec_pc if cet_rec is not None else None
+        )
 
     out_table = existing
     for col_name, (col_type, col_vals) in extra_fields.items():
@@ -534,20 +591,11 @@ def enrich_br_indicators_with_extra_sources(
     write_parquet_atomic(out_table, indicators_path)
     return {
         "mun_count": len(rows),
-        "stn_finbra": sum(1 for v in extra_fields["receita_corrente_pc"][1] if v is not None),
-        "anatel_banda_larga": sum(
-            1 for v in extra_fields["banda_larga_densidade"][1] if v is not None
+        "mte_caged": sum(1 for v in extra_fields["caged_admissoes_12m"][1] if v is not None),
+        "caged_saldo_12m_total": sum(
+            v for v in extra_fields["caged_saldo_12m"][1] if v is not None
         ),
-        "inpe_queimadas_muns_com_foco": sum(1 for v in extra_fields["focos_calor"][1] if v > 0),
-        "inpe_queimadas_total_focos": sum(extra_fields["focos_calor"][1]),
-        "datasus_mortalidade": sum(
-            1 for v in extra_fields["mortalidade_infantil"][1] if v is not None
-        ),
-        "ibge_agua_2022": sum(1 for v in extra_fields["agua_rede_pct"][1] if v is not None),
-        "anac_muns_com_aerodromo": sum(
-            1 for v in extra_fields["aerodromos_publicos"][1] if v > 0
-        ),
-        "anac_total_aerodromos": sum(extra_fields["aerodromos_publicos"][1]),
+        "stn_cet_muns": sum(1 for v in extra_fields["ciencia_tec_pc"][1] if v is not None),
     }
 
 

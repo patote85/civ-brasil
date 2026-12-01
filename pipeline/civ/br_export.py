@@ -154,6 +154,20 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "note": "Total de vínculos formais ativos registrados na RAIS.",
     },
     {
+        "id": "dinamismo",
+        "group": "Economia",
+        "civ_name": "Dinamismo",
+        "br_name": "Admissões Novo CAGED (12m)",
+        "source_id": "mte_caged",
+        "source_label": "MTE · Novo CAGED",
+        "ano_ref": 2026,
+        "kind": "sum",
+        "unit": "admissões",
+        "scale": "quantile",
+        "palette": "production",
+        "note": "Admissões formais nos últimos 12 meses (Novo CAGED até out/2026).",
+    },
+    {
         "id": "distritos",
         "group": "Economia",
         "civ_name": "Distritos",
@@ -451,6 +465,7 @@ BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
     "tesouro",
     "producao",
     "trabalho_formal",
+    "dinamismo",
     "cidadaos",
     "densidade",
     "amenidades",
@@ -533,6 +548,17 @@ def build_br_explorer_dataset(
                 if row.get("aerodromos_publicos") is not None
                 else None
             ),
+            "caged_admissoes_12m": (
+                int(row["caged_admissoes_12m"])
+                if row.get("caged_admissoes_12m") is not None
+                else None
+            ),
+            "caged_saldo_12m": (
+                int(row["caged_saldo_12m"])
+                if row.get("caged_saldo_12m") is not None
+                else None
+            ),
+            "ciencia_tec_pc": _round_opt(row.get("ciencia_tec_pc"), 2),
             "arranjo": arr_by_mun.get(cd),
         })
 
@@ -726,6 +752,9 @@ def build_br_explorer_columnar(
             "mortalidade_infantil": [r["mortalidade_infantil"] for r in rows],
             "agua_rede_pct": [r["agua_rede_pct"] for r in rows],
             "aerodromos_publicos": [r["aerodromos_publicos"] for r in rows],
+            "caged_admissoes_12m": [r["caged_admissoes_12m"] for r in rows],
+            "caged_saldo_12m": [r["caged_saldo_12m"] for r in rows],
+            "ciencia_tec_pc": [r["ciencia_tec_pc"] for r in rows],
             "arranjo_idx": arr_idx_col,
         },
     }
@@ -753,6 +782,7 @@ def export_br_national_lenses(
     sum_specs: tuple[tuple[str, str, int], ...] = (
         ("cidadaos", "pop_2022", 0),
         ("trabalho_formal", "vinculos_rais", 0),
+        ("dinamismo", "caged_admissoes_12m", 0),
         ("ciencia", "mat_superior", 0),
         ("saude", "leitos_cnes", 0),
         ("assistencia", "bf_familias", 0),
