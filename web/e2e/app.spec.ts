@@ -731,6 +731,60 @@ test("PR 22: toggles BR wonders layer via #btn-points and hides #btn-points on n
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 23: fixes Peruíbe vs Praia Grande compare select, full scroll, homicide data, and clickable legend filter", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?comparar=3537602,3541000");
+  const compareModal = page.locator("#compare-modal");
+  await expect(compareModal).toBeVisible();
+
+  // Dropdown A must stay on Peruíbe (3537602), not fall back to São Paulo
+  await expect(compareModal.locator('[data-testid="compare-select-a"]')).toHaveValue("3537602");
+  await expect(compareModal.locator('[data-testid="compare-select-b"]')).toHaveValue("3541000");
+
+  // Corrected Praia Grande homicide rate (~10,9 /100k, never 459,5) and R$ prefix on PIB per capita
+  await expect(compareModal).toContainText("10,9 /100k");
+  await expect(compareModal).not.toContainText("459,5");
+  await expect(compareModal).toContainText("R$ 24,9k");
+
+  // Scroll .compare-body to the bottom and verify last row (Segurança) is fully visible in viewport
+  const lastRow = compareModal.locator('[data-testid="compare-metric-row"]').last();
+  await lastRow.scrollIntoViewIfNeeded();
+  await expect(lastRow).toBeVisible();
+  const vp = page.viewportSize();
+  const lastBox = await lastRow.boundingBox();
+  if (vp && lastBox) {
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(vp.height + 2);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(compareModal).toBeHidden();
+
+  // Clickable legend range filter on Cidadãos (População)
+  await page.goto("/?uf=BR&lente=cidadaos");
+  const legend = page.locator("#legend");
+  await expect(legend).toContainText("Cidadãos");
+  if (await legend.evaluate((el) => el.classList.contains("collapsed"))) {
+    await legend.locator('[data-testid="legend-toggle"]').click();
+  }
+  const bucketItem = legend.locator(".legend-item[data-bucket-idx='2']");
+  await bucketItem.click();
+  await expect(bucketItem).toHaveClass(/locked/);
+  const clearBtn = legend.locator('[data-testid="legend-clear-filter"]');
+  await expect(clearBtn).toBeVisible();
+  await clearBtn.click();
+  await expect(clearBtn).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 
