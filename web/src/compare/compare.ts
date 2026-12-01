@@ -178,6 +178,21 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     get: (r) => r.homicidio_100k,
     format: (v) => `${v.toFixed(1).replace(".", ",")} /100k`,
   },
+  {
+    key: "mortalidade_infantil",
+    label: "Saúde Preventiva (Mort. Inf./1k · menor melhor)",
+    unit: "/1k",
+    lowerIsBetter: true,
+    get: (r) => r.mortalidade_infantil ?? null,
+    format: (v) => `${v.toFixed(1).replace(".", ",")} /1k`,
+  },
+  {
+    key: "focos_calor",
+    label: "Pressão Ambiental (Focos 2025 · menor melhor)",
+    unit: "focos",
+    lowerIsBetter: true,
+    get: (r) => r.focos_calor ?? null,
+  },
 ];
 
 const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [

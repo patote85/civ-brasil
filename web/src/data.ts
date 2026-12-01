@@ -763,6 +763,8 @@ export interface ExplorerRow {
   readonly autonomia_fiscal_pct?: number | null;
   readonly banda_larga_dens?: number | null;
   readonly banda_larga_acessos?: number | null;
+  readonly focos_calor?: number | null;
+  readonly mortalidade_infantil?: number | null;
   readonly arranjo?: string | null;
 }
 
@@ -809,6 +811,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const autCol = colArr("autonomia_fiscal_pct");
     const blDensCol = colArr("banda_larga_dens");
     const blAcCol = colArr("banda_larga_acessos");
+    const focosCol = colArr("focos_calor");
+    const mortCol = colArr("mortalidade_infantil");
     const arrIdxCol = colArr("arranjo_idx");
 
     const municipios: ExplorerRow[] = new Array(cdCol.length);
@@ -843,6 +847,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         autonomia_fiscal_pct: nullableNumber(autCol[i]),
         banda_larga_dens: nullableNumber(blDensCol[i]),
         banda_larga_acessos: nullableNumber(blAcCol[i]),
+        focos_calor: nullableNumber(focosCol[i]),
+        mortalidade_infantil: nullableNumber(mortCol[i]),
         arranjo: aIdx >= 0 && aIdx < arranjosDict.length ? (arranjosDict[aIdx] ?? null) : null,
       };
     }
@@ -881,6 +887,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       autonomia_fiscal_pct: nullableNumber(entry.autonomia_fiscal_pct),
       banda_larga_dens: nullableNumber(entry.banda_larga_dens),
       banda_larga_acessos: nullableNumber(entry.banda_larga_acessos),
+      focos_calor: nullableNumber(entry.focos_calor),
+      mortalidade_infantil: nullableNumber(entry.mortalidade_infantil),
       arranjo: typeof entry.arranjo === "string" ? entry.arranjo : null,
     };
   });
