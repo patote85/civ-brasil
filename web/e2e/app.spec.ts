@@ -894,6 +894,43 @@ test("PR 30: opens Feedback modal, validates identification, and submits to pato
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 31: displays TSE finalized executive election top 3 (Prefeito, Governador, Presidente) in City View", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  // São Paulo (top-80 City View): Prefeito 2024 2º turno, Governador 2026 1º turno (top 3), Presidente 2026 2º turno
+  await page.goto("/?uf=SP&cidade=3550308");
+  const tseSection = page.locator('[data-testid="tse-elections-section"]');
+  await expect(tseSection).toBeVisible();
+  await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("Prefeito (2024)");
+  await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("2º turno");
+  await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("Ricardo Nunes");
+  await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("MDB");
+  await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("59,35%");
+
+  await expect(tseSection.locator('[data-testid="tse-race-gv"]')).toContainText("Governador (2026)");
+  await expect(tseSection.locator('[data-testid="tse-race-gv"]')).toContainText("1º turno");
+  await expect(tseSection.locator('[data-testid="tse-race-gv"] .tse-cand-item')).toHaveCount(3);
+
+  await expect(tseSection.locator('[data-testid="tse-race-pr"]')).toContainText("Presidente (2026)");
+  await expect(tseSection.locator('[data-testid="tse-race-pr"]')).toContainText("2º turno");
+  await expect(tseSection.locator('[data-testid="tse-race-pr"]')).toContainText("Lula");
+  await expect(tseSection.locator('[data-testid="tse-race-pr"]')).toContainText("Flavio Bolsonaro");
+
+  // Mongaguá (BR/SP City View): Prefeito 2024 1º turno com 3 candidatos
+  await page.goto("/?uf=SP&cidade=3531100");
+  await expect(tseSection).toBeVisible();
+  await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("1º turno");
+  await expect(tseSection.locator('[data-testid="tse-race-pf"] .tse-cand-item')).toHaveCount(3);
+  await expect(tseSection.locator('[data-testid="tse-race-pr"]')).toContainText("2º turno");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
