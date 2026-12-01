@@ -45,7 +45,7 @@ import {
   type VisualMode,
 } from "./data";
 import { mountExplorer } from "./explorer/explorer";
-import { HexMapRenderer, type CameraState } from "./renderer";
+import { computeContinentalCamera, HexMapRenderer, type CameraState } from "./renderer";
 import {
   applyClampedPopoverPosition,
   buildTooltipHtml,
@@ -551,9 +551,10 @@ async function bootstrap(): Promise<void> {
             : `Buscar município em ${BR_UF_NAMES[normalized] ?? normalized}…`;
 
       if (resetCamera) {
-        camera.x = 500;
-        camera.y = 350;
-        camera.zoom = 1.0;
+        const cam = computeContinentalCamera(grid);
+        camera.x = cam.x;
+        camera.y = cam.y;
+        camera.zoom = cam.zoom;
       }
 
       renderYieldsBar(yieldsBar, grid);
@@ -574,7 +575,11 @@ async function bootstrap(): Promise<void> {
   };
 
   try {
-    await loadScope(activeScope, initialUrlState.lensId, false);
+    const hasExplicitCamera =
+      initialUrlState.camX !== null ||
+      initialUrlState.camY !== null ||
+      initialUrlState.camZ !== null;
+    await loadScope(activeScope, initialUrlState.lensId, !hasExplicitCamera);
     if (activeScope === "SP" && initialUrlState.cityCd) {
       const restoredCity = cityByCd.get(initialUrlState.cityCd);
       if (restoredCity) {
@@ -886,9 +891,10 @@ async function bootstrap(): Promise<void> {
   });
   btnPoints.addEventListener("click", cyclePoints);
   btnReset.addEventListener("click", () => {
-    camera.x = 500;
-    camera.y = 350;
-    camera.zoom = 1.0;
+    const cam = computeContinentalCamera(grid);
+    camera.x = cam.x;
+    camera.y = cam.y;
+    camera.zoom = cam.zoom;
     selectedIndex = null;
     closeCityView();
     redraw();

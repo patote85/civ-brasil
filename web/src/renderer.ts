@@ -39,6 +39,67 @@ export interface CameraState {
   zoom: number;
 }
 
+export function computeContinentalCamera(grid: UfGridDataset): CameraState {
+  if (grid.uf === "BR" || grid.cx.length < 3) {
+    return { x: 500, y: 350, zoom: 1.0 };
+  }
+  const sortedX = [...grid.cx].sort((a, b) => a - b);
+  const sortedY = [...grid.cy].sort((a, b) => a - b);
+  const medX = sortedX[Math.floor(sortedX.length / 2)] ?? 500;
+  const medY = sortedY[Math.floor(sortedY.length / 2)] ?? 350;
+
+  const dists = grid.cx.map((x, i) => Math.hypot(x - medX, (grid.cy[i] ?? medY) - medY));
+  const sortedDists = [...dists].sort((a, b) => a - b);
+  const p95 = sortedDists[Math.min(sortedDists.length - 1, Math.floor(sortedDists.length * 0.95))] ?? 0;
+  const maxDist = sortedDists[sortedDists.length - 1] ?? 0;
+
+  // No extreme oceanic island outliers
+  if (maxDist <= Math.max(p95 * 1.6, 480)) {
+    return { x: 500, y: 350, zoom: 1.0 };
+  }
+
+  const threshold = Math.max(p95 * 1.25, 180);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let count = 0;
+  for (let i = 0; i < grid.cx.length; i++) {
+    if ((dists[i] ?? Infinity) <= threshold) {
+      const x = grid.cx[i] ?? medX;
+      const y = grid.cy[i] ?? medY;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      count++;
+    }
+  }
+  if (count === 0) {
+    return { x: 500, y: 350, zoom: 1.0 };
+  }
+
+  const spanX = Math.max(120, maxX - minX);
+  const spanY = Math.max(120, maxY - minY);
+  const zoom = Math.min(3.5, Math.max(1.0, Math.min(900 / spanX, 620 / spanY)));
+  return {
+    x: Number(((minX + maxX) / 2).toFixed(2)),
+    y: Number(((minY + maxY) / 2).toFixed(2)),
+    zoom: Number(zoom.toFixed(2)),
+  };
+}
+
+export function sortHubsForRender(grid: UfGridDataset): UfGridDataset["hubs"][number][] {
+  return [...grid.hubs].sort((a, b) => {
+    if (grid.uf !== "BR") {
+      const capA = CAPITAL_CDS.has(a.cd_mun) ? 1 : 0;
+      const capB = CAPITAL_CDS.has(b.cd_mun) ? 1 : 0;
+      if (capA !== capB) return capB - capA;
+    }
+    return b.pop - a.pop;
+  });
+}
+
 export interface RenderOptions {
   readonly grid: UfGridDataset;
   readonly ufDom?: readonly string[];
@@ -547,12 +608,7 @@ export class HexMapRenderer {
     ctx.save();
     const showYieldBadge = camera.zoom >= 1.5;
 
-    const sortedHubs = [...grid.hubs].sort((a, b) => {
-      const capA = CAPITAL_CDS.has(a.cd_mun) ? 1 : 0;
-      const capB = CAPITAL_CDS.has(b.cd_mun) ? 1 : 0;
-      if (capA !== capB) return capB - capA;
-      return b.pop - a.pop;
-    });
+    const sortedHubs = sortHubsForRender(grid);
 
     for (let i = sortedHubs.length - 1; i >= 0; i--) {
       const hub = sortedHubs[i];
