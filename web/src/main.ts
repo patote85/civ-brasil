@@ -13,7 +13,7 @@ import {
   parseCompactBrLens,
   type BrOverviewDataset,
 } from "./br/brData";
-import { renderArranjoView } from "./city-view/arranjoView";
+import { renderArranjoView, renderBrMunView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
 import {
   normalizeSearchText,
@@ -32,6 +32,7 @@ import {
   type CityProfile,
   type ConselheirosUfDataset,
   type ExplorerDataset,
+  type ExplorerRow,
   type LensIndex,
   type LensMetadata,
   type PointsDataset,
@@ -56,7 +57,9 @@ const POINTS_URL = "/data/sp/pontos.json";
 const CITIES_URL = "/data/sp/cities.json";
 const EXPLORER_URL = "/data/sp/explorer.json";
 const SOURCES_URL = "/data/sp/sources.json";
+const SOURCES_BR_URL = "/data/sources.json";
 const BR_OVERVIEW_URL = "/data/br/br_res3.json";
+const BR_LENS_INDEX_URL = "/data/br/lenses_index.json";
 const BR_EXPLORER_URL = "/data/br/explorer_br.json";
 const BR_ARRANJOS_URL = "/data/br/arranjos.json";
 
@@ -138,6 +141,7 @@ async function bootstrap(): Promise<void> {
   let lensIndex: LensIndex;
   let spGrid: UfGridDataset | null = null;
   let spLensIndex: LensIndex | null = null;
+  let brLensIndex: LensIndex | null = null;
   let brOverview: BrOverviewDataset | null = null;
   let activeLensMeta: LensMetadata;
   let activeLensData: PositionalLensData;
@@ -148,7 +152,9 @@ async function bootstrap(): Promise<void> {
   let sourcesCatalog: SourcesCatalog | null = null;
   let mountedExplorerScope: string | null = null;
   let activeCityCd: string | null = null;
+  let activeBrMunCd: string | null = null;
   let activeArranjoSlug: string | null = null;
+  let lastTooltipKey = "";
   const cityByCd = new Map<string, CityProfile>();
   const cityByNormName = new Map<string, CityProfile>();
 
@@ -199,6 +205,7 @@ async function bootstrap(): Promise<void> {
 
   const closeCityView = (): void => {
     activeCityCd = null;
+    activeBrMunCd = null;
     activeArranjoSlug = null;
     cityDrawer.classList.add("hidden");
     syncUrl();
@@ -221,6 +228,7 @@ async function bootstrap(): Promise<void> {
 
   const openCityView = (city: CityProfile): void => {
     activeArranjoSlug = null;
+    activeBrMunCd = null;
     activeCityCd = city.cd_mun;
     const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
     renderCityView(cityDrawer, city, closeCityView, cached);
@@ -250,8 +258,22 @@ async function bootstrap(): Promise<void> {
     return { explorer: brExplorerData, arranjos: arranjosData };
   };
 
+  const ensureBrLensIndexLoaded = async (): Promise<LensIndex> => {
+    if (brLensIndex) return brLensIndex;
+    const raw = await fetchJson(BR_LENS_INDEX_URL).catch(() => null);
+    const parsed = tryParseOptional(raw, parseLensIndex);
+    if (parsed) {
+      const available = parsed.lenses.filter((l) => l.available !== false);
+      brLensIndex = { uf: parsed.uf, lenses: available.length > 0 ? available : BR_BASE_LENSES };
+    } else {
+      brLensIndex = { uf: "BR", lenses: [TERRAIN_LENS_META, ...BR_BASE_LENSES] };
+    }
+    return brLensIndex;
+  };
+
   const openArranjoView = (arranjo: ArranjoProfile): void => {
     activeCityCd = null;
+    activeBrMunCd = null;
     activeArranjoSlug = arranjo.slug;
     const nucleo = arranjo.municipios.find((m) => m.is_nucleo) ?? arranjo.municipios[0];
     const cached = nucleo
@@ -274,6 +296,41 @@ async function bootstrap(): Promise<void> {
     if (nucleo && !cached) {
       void loadConselheirosForMun(nucleo.uf, nucleo.cd_mun).then((msgs) => {
         if (activeArranjoSlug === arranjo.slug && msgs && msgs.length > 0) {
+          renderCurrent(msgs);
+        }
+      });
+    }
+  };
+
+  const openBrMunView = (row: ExplorerRow): void => {
+    activeCityCd = null;
+    activeArranjoSlug = null;
+    activeBrMunCd = row.cd_mun;
+    const ufCode = (row.uf ?? activeScope).toLowerCase();
+    const arranjo =
+      row.arranjo && arranjosData
+        ? (arranjosData.arranjos.find((a) => a.nome === row.arranjo) ?? null)
+        : null;
+    const cached = conselheirosCache.get(ufCode)?.by_mun[row.cd_mun];
+    const renderCurrent = (msgs = cached) => {
+      renderBrMunView(
+        cityDrawer,
+        row,
+        arranjo,
+        (slug) => {
+          const found = arranjosData?.arranjos.find((a) => a.slug === slug);
+          if (found) openArranjoView(found);
+        },
+        closeCityView,
+        msgs,
+      );
+    };
+    renderCurrent(cached);
+    cityDrawer.classList.remove("hidden");
+    syncUrl();
+    if (!cached) {
+      void loadConselheirosForMun(ufCode, row.cd_mun).then((msgs) => {
+        if (activeBrMunCd === row.cd_mun && msgs && msgs.length > 0) {
           renderCurrent(msgs);
         }
       });
@@ -339,6 +396,7 @@ async function bootstrap(): Promise<void> {
     activeLensMeta = meta;
     activeLensData = data;
     filterBucket = null;
+    lastTooltipKey = "";
     syncUrl();
     renderLensButtons(lensButtons, lensIndex.lenses, lensId, (nextId) => {
       void loadLens(nextId);
@@ -390,13 +448,15 @@ async function bootstrap(): Promise<void> {
       let nextScopeBtnLabel: string;
 
       if (normalized === "BR") {
+        const idx = await ensureBrLensIndexLoaded();
+        if (mySeq !== loadSeq) return;
         if (!brOverview) {
           const rawBr = await fetchJson(BR_OVERVIEW_URL);
           if (mySeq !== loadSeq) return;
-          brOverview = parseBrOverview(rawBr);
+          brOverview = parseBrOverview(rawBr, idx.lenses);
         }
         nextGrid = brOverview.grid;
-        nextLensIndex = { uf: "BR", lenses: BR_BASE_LENSES };
+        nextLensIndex = idx;
         nextSubtitle = "Brasil · 27 UFs · H3 res 3";
         nextScopeBtnLabel = "Voltar p/ SP";
       } else if (normalized === "SP") {
@@ -407,6 +467,8 @@ async function bootstrap(): Promise<void> {
         nextSubtitle = "São Paulo · H3 res 5";
         nextScopeBtnLabel = "Brasil (27 UFs)";
       } else if (normalized in BR_UF_NAMES) {
+        const idx = await ensureBrLensIndexLoaded();
+        if (mySeq !== loadSeq) return;
         let ufGrid = ufGridCache.get(normalized);
         if (!ufGrid) {
           const rawUf = await fetchJson(`/data/br/${normalized.toLowerCase()}_grid.json`);
@@ -415,7 +477,7 @@ async function bootstrap(): Promise<void> {
           ufGridCache.set(normalized, ufGrid);
         }
         nextGrid = ufGrid;
-        nextLensIndex = { uf: normalized, lenses: BR_BASE_LENSES };
+        nextLensIndex = { uf: normalized, lenses: idx.lenses };
         nextSubtitle = `${BR_UF_NAMES[normalized] ?? normalized} · H3 res 5`;
         nextScopeBtnLabel = "← Brasil (Res 3)";
       } else {
@@ -425,12 +487,15 @@ async function bootstrap(): Promise<void> {
       if (mySeq !== loadSeq) return;
       activeScope = normalized;
       grid = nextGrid;
-      lensIndex = nextLensIndex.lenses.some((l) => l.id === TERRAIN_LENS_META.id)
-        ? nextLensIndex
-        : { uf: nextLensIndex.uf, lenses: [TERRAIN_LENS_META, ...nextLensIndex.lenses] };
+      const terrainEntry =
+        nextLensIndex.lenses.find((l) => l.id === TERRAIN_LENS_META.id) ?? TERRAIN_LENS_META;
+      const otherLenses = nextLensIndex.lenses.filter((l) => l.id !== TERRAIN_LENS_META.id);
+      lensIndex = { uf: nextLensIndex.uf, lenses: [terrainEntry, ...otherLenses] };
       selectedIndex = null;
       hoverIndex = null;
       filterBucket = null;
+      lastTooltipKey = "";
+      activeBrMunCd = null;
       if (normalized !== "SP") {
         activeCityCd = null;
         if (!activeArranjoSlug) {
@@ -450,9 +515,11 @@ async function bootstrap(): Promise<void> {
       renderYieldsBar(yieldsBar, grid);
       renderer.resize();
 
+      const mappedLensId =
+        preferredLensId === "populacao" && normalized !== "SP" ? "cidadaos" : preferredLensId;
       const nextLens =
-        preferredLensId && lensIndex.lenses.some((l) => l.id === preferredLensId)
-          ? preferredLensId
+        mappedLensId && lensIndex.lenses.some((l) => l.id === mappedLensId)
+          ? mappedLensId
           : (lensIndex.lenses[0]?.id ?? "ouro");
       await loadLens(nextLens, mySeq);
     } catch (err) {
@@ -495,6 +562,32 @@ async function bootstrap(): Promise<void> {
     canvas.setPointerCapture(e.pointerId);
   });
 
+  const inspectBrMun = async (
+    ufCode: string,
+    names: readonly string[],
+    preferredCd?: string,
+  ): Promise<void> => {
+    const loaded = await ensureBrExplorerLoaded();
+    if (activeScope !== ufCode || !loaded.explorer) return;
+    let bestRow: ExplorerRow | null = null;
+    if (preferredCd) {
+      bestRow = loaded.explorer.municipios.find((r) => r.cd_mun === preferredCd) ?? null;
+    }
+    if (!bestRow && names.length > 0) {
+      const targetNames = new Set(names.map(normalizeSearchText));
+      for (const r of loaded.explorer.municipios) {
+        if (r.uf !== ufCode) continue;
+        if (!targetNames.has(normalizeSearchText(r.nome))) continue;
+        if (!bestRow || r.pop > bestRow.pop) {
+          bestRow = r;
+        }
+      }
+    }
+    if (bestRow) {
+      openBrMunView(bestRow);
+    }
+  };
+
   canvas.addEventListener("pointermove", (e) => {
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
@@ -517,9 +610,14 @@ async function bootstrap(): Promise<void> {
       tooltip.classList.remove("hidden");
       tooltip.style.left = `${Math.min(window.innerWidth - 280, e.clientX + 14)}px`;
       tooltip.style.top = `${Math.min(window.innerHeight - 110, e.clientY + 14)}px`;
-      tooltip.innerHTML = buildTooltipHtml(grid, picked, activeLensMeta, activeLensData);
+      const nextTooltipKey = `${activeScope}:${activeLensMeta.id}:${picked}`;
+      if (lastTooltipKey !== nextTooltipKey) {
+        tooltip.innerHTML = buildTooltipHtml(grid, picked, activeLensMeta, activeLensData);
+        lastTooltipKey = nextTooltipKey;
+      }
     } else {
       tooltip.classList.add("hidden");
+      lastTooltipKey = "";
     }
   });
 
@@ -561,6 +659,12 @@ async function bootstrap(): Promise<void> {
           return;
         }
       }
+    } else if (showBanners && activeScope !== "BR") {
+      const hub = renderer.pickHubAtScreen(sx, sy, grid, camera);
+      if (hub) {
+        void inspectBrMun(activeScope, [hub.nome], hub.cd_mun);
+        return;
+      }
     }
 
     const pickedHex = renderer.pickHex(sx, sy, grid, camera);
@@ -580,6 +684,12 @@ async function bootstrap(): Promise<void> {
         if (bestCity) {
           openCityView(bestCity);
         }
+      } else {
+        const munIds = grid.mun_idx[pickedHex] ?? [];
+        const munNames = munIds
+          .map((mIdx) => grid.municipios[mIdx] ?? "")
+          .filter((name) => name.length > 0);
+        void inspectBrMun(activeScope, munNames);
       }
       redraw();
     }
@@ -588,6 +698,7 @@ async function bootstrap(): Promise<void> {
   canvas.addEventListener("pointerleave", () => {
     dragging = false;
     hoverIndex = null;
+    lastTooltipKey = "";
     tooltip.classList.add("hidden");
     redraw();
   });
@@ -620,6 +731,9 @@ async function bootstrap(): Promise<void> {
   };
 
   btnScopeBr.addEventListener("click", () => {
+    activeArranjoSlug = null;
+    activeBrMunCd = null;
+    cityDrawer.classList.add("hidden");
     if (activeScope === "BR") {
       void loadScope("SP");
     } else {
@@ -707,6 +821,8 @@ async function bootstrap(): Promise<void> {
           activeScope === "SP" ? cityByNormName.get(normalizeSearchText(match.nome)) : undefined;
         if (profile) {
           openCityView(profile);
+        } else if (activeScope !== "BR") {
+          void inspectBrMun(activeScope, [match.nome]);
         } else {
           syncUrl();
         }
@@ -783,12 +899,24 @@ async function bootstrap(): Promise<void> {
     almanacModal.classList.add("hidden");
   };
 
-  const openAlmanac = (): void => {
-    renderAlmanac(almanacModal, grid, sourcesCatalog, closeAlmanac);
+  const ensureSourcesLoaded = async (): Promise<SourcesCatalog | null> => {
+    if (sourcesCatalog) return sourcesCatalog;
+    const raw = await fetchJson(SOURCES_BR_URL)
+      .catch(() => fetchJson(SOURCES_URL))
+      .catch(() => null);
+    sourcesCatalog = tryParseOptional(raw, parseSourcesCatalog);
+    return sourcesCatalog;
+  };
+
+  const openAlmanac = async (): Promise<void> => {
+    const catalog = await ensureSourcesLoaded();
+    renderAlmanac(almanacModal, grid, catalog, closeAlmanac);
     almanacModal.classList.remove("hidden");
   };
 
-  btnAlmanac.addEventListener("click", openAlmanac);
+  btnAlmanac.addEventListener("click", () => {
+    void openAlmanac();
+  });
   almanacModal.addEventListener("click", (e) => {
     if (e.target === almanacModal) closeAlmanac();
   });

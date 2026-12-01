@@ -135,15 +135,15 @@ export function zoomToLod(zoom: number): LodTier {
   return 3;
 }
 
-export function mapBiomasClassToBiome(rawClass: string): BiomeType | null {
-  const key = rawClass.trim().toLowerCase();
-  if (key === "floresta" || key === "silvicultura") return "floresta";
-  if (key === "savana") return "cerrado";
-  if (key === "campo") return "pampa";
-  if (key === "pantanal") return "pantanal";
-  if (key === "pastagem" || key === "lavoura" || key === "mosaico_agro") return "agro";
-  if (key === "urbano") return "urbano";
-  return null;
+export function estimateHexRadius(offsets: readonly (readonly [number, number])[]): number {
+  let sum = 0;
+  let count = 0;
+  for (const pair of offsets) {
+    if (!pair) continue;
+    sum += Math.hypot(pair[0], pair[1]);
+    count++;
+  }
+  return count > 0 ? sum / count : 10;
 }
 
 export function classifyHexBiome(
@@ -327,10 +327,12 @@ export function drawHexTerrain(
   biome: BiomeType,
   seed: number,
   lod: LodTier,
+  hexRadius?: number,
 ): void {
   const style = BIOME_STYLES[biome];
   const rand = mulberry32(seed);
-  const r = Math.max(3, 10 * scale);
+  const baseR = hexRadius ?? estimateHexRadius(offsets);
+  const r = Math.max(2.5, baseR * scale);
 
   ctx.save();
   traceHexPath(ctx, sx, sy, scale * 1.018, offsets);

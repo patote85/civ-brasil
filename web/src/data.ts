@@ -48,6 +48,7 @@ export interface LensMetadata {
   readonly scale: "quantile" | "linear";
   readonly palette: string;
   readonly note: string;
+  readonly available?: boolean;
 }
 
 export interface LensIndex {
@@ -439,6 +440,7 @@ export function parseLensIndex(raw: unknown): LensIndex {
       scale,
       palette: entry.palette,
       note: entry.note,
+      ...(typeof entry.available === "boolean" ? { available: entry.available } : {}),
     };
   });
   return { uf: raw.uf, lenses };
@@ -710,7 +712,75 @@ export interface ExplorerDataset {
 }
 
 export function parseExplorerDataset(raw: unknown): ExplorerDataset {
-  if (!isRecord(raw) || typeof raw.uf !== "string" || !Array.isArray(raw.municipios)) {
+  if (!isRecord(raw) || typeof raw.uf !== "string") {
+    throw new Error("explorer.json inválido");
+  }
+  if (raw.format === "columnar" && isRecord(raw.cols)) {
+    const cols = raw.cols;
+    const cdCol = Array.isArray(cols.cd_mun) ? cols.cd_mun : null;
+    const nomeCol = Array.isArray(cols.nome) ? cols.nome : null;
+    if (!cdCol || !nomeCol || cdCol.length !== nomeCol.length) {
+      throw new Error("Colunas obrigatórias inválidas em explorer.json columnar");
+    }
+    const arranjosDict = Array.isArray(raw.arranjos_dict)
+      ? raw.arranjos_dict.map((v) => String(v))
+      : [];
+    const colArr = (key: string): unknown[] => (Array.isArray(cols[key]) ? cols[key] : []);
+    const ufCol = colArr("uf");
+    const regCol = colArr("regiao");
+    const xCol = colArr("x");
+    const yCol = colArr("y");
+    const hexCol = colArr("hex_idx");
+    const popCol = colArr("pop");
+    const pibCol = colArr("pib_mil");
+    const pibPcCol = colArr("pib_pc");
+    const vincCol = colArr("vinculos");
+    const idebCol = colArr("ideb_medio");
+    const leitosCol = colArr("leitos");
+    const idhmCol = colArr("idhm");
+    const giniCol = colArr("gini");
+    const partCol = colArr("participacao_pct");
+    const homCol = colArr("homicidio_100k");
+    const rouboCol = colArr("roubo_100k");
+    const baixaCol = colArr("baixa_populacao");
+    const sanCol = colArr("saneamento_pct");
+    const bfCol = colArr("bf_familias");
+    const arrIdxCol = colArr("arranjo_idx");
+
+    const municipios: ExplorerRow[] = new Array(cdCol.length);
+    for (let i = 0; i < cdCol.length; i++) {
+      const rawAIdx = arrIdxCol[i];
+      const aIdx: number = typeof rawAIdx === "number" ? rawAIdx : -1;
+      const rawUf = ufCol[i];
+      const rawReg = regCol[i];
+      municipios[i] = {
+        cd_mun: String(cdCol[i] ?? ""),
+        uf: typeof rawUf === "string" ? rawUf : undefined,
+        regiao: typeof rawReg === "string" ? rawReg : undefined,
+        nome: String(nomeCol[i] ?? ""),
+        x: Number(xCol[i] ?? 500),
+        y: Number(yCol[i] ?? 350),
+        hex_idx: Number(hexCol[i] ?? -1),
+        pop: Number(popCol[i] ?? 0),
+        pib_mil: Number(pibCol[i] ?? 0),
+        pib_pc: nullableNumber(pibPcCol[i]),
+        vinculos: nullableNumber(vincCol[i]),
+        ideb_medio: nullableNumber(idebCol[i]),
+        leitos: nullableNumber(leitosCol[i]),
+        idhm: nullableNumber(idhmCol[i]),
+        gini: nullableNumber(giniCol[i]),
+        participacao_pct: nullableNumber(partCol[i]),
+        homicidio_100k: nullableNumber(homCol[i]),
+        roubo_100k: nullableNumber(rouboCol[i]),
+        baixa_populacao: Boolean(baixaCol[i]),
+        saneamento_pct: nullableNumber(sanCol[i]),
+        bf_familias: nullableNumber(bfCol[i]),
+        arranjo: aIdx >= 0 && aIdx < arranjosDict.length ? (arranjosDict[aIdx] ?? null) : null,
+      };
+    }
+    return { uf: raw.uf, municipios };
+  }
+  if (!Array.isArray(raw.municipios)) {
     throw new Error("explorer.json inválido");
   }
   const municipios: ExplorerRow[] = raw.municipios.map((entry) => {
@@ -836,6 +906,58 @@ export function parseConselheirosUfDataset(raw: unknown): ConselheirosUfDataset 
     throw new Error("conselheiros UF JSON inválido");
   }
   const byMun: Record<string, ConselheiroMessage[]> = {};
+
+  if (raw.schema_version === 2 && Array.isArray(raw.templates)) {
+    const templates = raw.templates.map((t) => {
+      if (!isRecord(t)) {
+        throw new Error("Template inválido em conselheiros UF v2");
+      }
+      return {
+        conselheiro: String(t.conselheiro ?? ""),
+        titulo: String(t.titulo ?? ""),
+        regra: String(t.regra ?? ""),
+        fonte: String(t.fonte ?? ""),
+        ano: Number(t.ano ?? 0),
+        media_uf: String(t.media_uf ?? ""),
+        template: String(t.template ?? ""),
+      };
+    });
+
+    for (const [cd, entry] of Object.entries(raw.by_mun)) {
+      if (!Array.isArray(entry) || entry.length === 0) continue;
+      const municipio = String(entry[0] ?? "");
+      const msgs: ConselheiroMessage[] = [];
+      for (let i = 1; i < entry.length; i++) {
+        const pair = entry[i];
+        if (!Array.isArray(pair) || pair.length < 2) continue;
+        const tplIdx = Number(pair[0]);
+        const valor = String(pair[1] ?? "");
+        const tpl = templates[tplIdx];
+        if (!tpl) continue;
+        const texto = tpl.template
+          .replace("{municipio}", municipio)
+          .replace("{valor}", valor)
+          .replace("{media_uf}", tpl.media_uf)
+          .replace("{fonte}", tpl.fonte)
+          .replace("{ano}", String(tpl.ano));
+        msgs.push({
+          conselheiro: tpl.conselheiro,
+          titulo: tpl.titulo,
+          regra: tpl.regra,
+          fonte: tpl.fonte,
+          ano: tpl.ano,
+          texto,
+        });
+      }
+      byMun[cd] = msgs;
+    }
+    return {
+      uf: raw.uf,
+      count: Number(raw.count ?? Object.keys(byMun).length),
+      by_mun: byMun,
+    };
+  }
+
   for (const [cd, list] of Object.entries(raw.by_mun)) {
     if (!Array.isArray(list)) continue;
     byMun[cd] = list

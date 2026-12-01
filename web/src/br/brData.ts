@@ -158,7 +158,10 @@ export function parseCompactBrLens(
   };
 }
 
-export function parseBrOverview(raw: unknown): BrOverviewDataset {
+export function parseBrOverview(
+  raw: unknown,
+  lensMetas?: readonly LensMetadata[],
+): BrOverviewDataset {
   if (!isRecord(raw)) {
     throw new Error("br_res3.json deve ser um objeto JSON");
   }
@@ -194,9 +197,20 @@ export function parseBrOverview(raw: unknown): BrOverviewDataset {
   if (!isRecord(raw.lenses)) {
     throw new Error("Campo 'lenses' inválido em br_res3.json");
   }
-  const lenses: Record<string, PositionalLensData> = {};
+  const metasById = new Map<string, LensMetadata>();
   for (const meta of BR_BASE_LENSES) {
-    const rawLens = raw.lenses[meta.id];
+    metasById.set(meta.id, meta);
+  }
+  if (lensMetas) {
+    for (const meta of lensMetas) {
+      metasById.set(meta.id, meta);
+    }
+  }
+
+  const lenses: Record<string, PositionalLensData> = {};
+  for (const meta of metasById.values()) {
+    const rawLens =
+      raw.lenses[meta.id] ?? (meta.id === "cidadaos" ? raw.lenses.populacao : undefined);
     if (rawLens !== undefined) {
       lenses[meta.id] = parseCompactBrLens(rawLens, meta, grid.hex_count);
     }

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pipeline.civ.rules import load_civ_rules
 from pipeline.sources._common import atomic_write_bytes
@@ -15,7 +15,7 @@ IBGE_DEFAULT_LICENCA = "Dados Abertos IBGE (CC BY 4.0)"
 def build_sources_catalog(
     manifest_path: Path,
     rules_path: Path,
-    uf: UfCode,
+    uf: UfCode | Literal["BR"],
 ) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     raw_sources = manifest.get("sources", {})
@@ -78,7 +78,7 @@ def build_sources_catalog(
 def write_sources_catalog(
     manifest_path: Path,
     rules_path: Path,
-    uf: UfCode,
+    uf: UfCode | Literal["BR"],
     output_path: Path,
 ) -> int:
     catalog = build_sources_catalog(manifest_path=manifest_path, rules_path=rules_path, uf=uf)

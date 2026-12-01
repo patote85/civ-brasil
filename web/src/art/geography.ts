@@ -1,4 +1,5 @@
 import type { UfGridDataset, VisualMode } from "../data";
+import { estimateHexRadius } from "./terrain";
 
 export interface EdgeSegment {
   readonly x0: number;
@@ -13,17 +14,6 @@ export interface HexTopology {
 }
 
 export type WorldToScreenFn = (wx: number, wy: number) => [number, number, number];
-
-function estimateHexRadius(offsets: readonly (readonly [number, number])[]): number {
-  let sum = 0;
-  let count = 0;
-  for (const pair of offsets) {
-    if (!pair) continue;
-    sum += Math.hypot(pair[0], pair[1]);
-    count++;
-  }
-  return count > 0 ? sum / count : 10;
-}
 
 export function computeHexTopology(
   grid: UfGridDataset,

@@ -3,11 +3,14 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+import h3
 import pyarrow.parquet as pq
 
+from pipeline.civ.almanac import write_sources_catalog
 from pipeline.sources._common import atomic_write_bytes
 
 _UF_TO_REGION: dict[str, str] = {
@@ -325,18 +328,18 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "note": "Potência outorgada das usinas em operação comercial por coordenada.",
     },
     {
-        "id": "bancos",
-        "group": "Infraestrutura",
-        "civ_name": "Bancos & Finanças",
-        "br_name": "Densidade Econômica Urbana",
-        "source_id": "ibge_pib",
-        "source_label": "IBGE · PIB dos Municípios",
-        "ano_ref": 2021,
+        "id": "densidade",
+        "group": "Pessoas",
+        "civ_name": "Densidade",
+        "br_name": "Densidade Demográfica",
+        "source_id": "ibge_censo",
+        "source_label": "IBGE · Censo 2022 + Malha Municipal",
+        "ano_ref": 2022,
         "kind": "rate",
-        "unit": "R$/hab",
+        "unit": "hab/km²",
         "scale": "quantile",
-        "palette": "gold",
-        "note": "Concentração de renda e atividade terciária nos polos municipais.",
+        "palette": "food",
+        "note": "Habitantes por km² calculados sobre projeção equivalente de área.",
     },
     {
         "id": "terreno",
@@ -369,6 +372,24 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "palette": "gold",
         "note": "Top 30 UCs federais por visitação, maiores usinas, portos e universidades.",
     },
+)
+
+BR_ACTIVE_NATIONAL_LENSES: tuple[str, ...] = (
+    "terreno",
+    "ouro",
+    "producao",
+    "trabalho_formal",
+    "cidadaos",
+    "densidade",
+    "amenidades",
+    "desigualdade",
+    "ciencia",
+    "educacao",
+    "saude",
+    "assistencia",
+    "saneamento",
+    "descontentamento",
+    "lealdade",
 )
 
 
@@ -559,6 +580,225 @@ def build_arranjos_dataset(
     return {"count": len(arranjos), "arranjos": arranjos}
 
 
+def build_br_explorer_columnar(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
+) -> dict[str, Any]:
+    row_ds = build_br_explorer_dataset(indicators_path, arranjos_path)
+    rows: list[dict[str, Any]] = row_ds["municipios"]
+
+    arr_index: dict[str, int] = {}
+    arr_dict: list[str] = []
+    arr_idx_col: list[int] = []
+    for r in rows:
+        arr = r.get("arranjo")
+        if not arr:
+            arr_idx_col.append(-1)
+        else:
+            key = str(arr)
+            idx = arr_index.get(key)
+            if idx is None:
+                idx = len(arr_dict)
+                arr_index[key] = idx
+                arr_dict.append(key)
+            arr_idx_col.append(idx)
+
+    return {
+        "uf": "BR",
+        "format": "columnar",
+        "mun_count": len(rows),
+        "arranjos_dict": arr_dict,
+        "cols": {
+            "cd_mun": [r["cd_mun"] for r in rows],
+            "uf": [r["uf"] for r in rows],
+            "regiao": [r["regiao"] for r in rows],
+            "nome": [r["nome"] for r in rows],
+            "pop": [r["pop"] for r in rows],
+            "pib_mil": [r["pib_mil"] for r in rows],
+            "pib_pc": [r["pib_pc"] for r in rows],
+            "vinculos": [r["vinculos"] for r in rows],
+            "ideb_medio": [r["ideb_medio"] for r in rows],
+            "leitos": [r["leitos"] for r in rows],
+            "idhm": [r["idhm"] for r in rows],
+            "gini": [r["gini"] for r in rows],
+            "participacao_pct": [r["participacao_pct"] for r in rows],
+            "homicidio_100k": [r["homicidio_100k"] for r in rows],
+            "baixa_populacao": [1 if r["baixa_populacao"] else 0 for r in rows],
+            "saneamento_pct": [r["saneamento_pct"] for r in rows],
+            "bf_familias": [r["bf_familias"] for r in rows],
+            "arranjo_idx": arr_idx_col,
+        },
+    }
+
+
+def _quantile_breaks(values: list[float | None]) -> list[float]:
+    clean = sorted(v for v in values if v is not None)
+    if not clean:
+        return [0.0, 0.0, 0.0, 0.0]
+    n = len(clean)
+    return [
+        round(clean[min(n - 1, int(q * (n - 1)))], 3)
+        for q in (0.2, 0.4, 0.6, 0.8)
+    ]
+
+
+def export_br_national_lenses(
+    indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
+    processed_dir: Path = Path("data/processed"),
+    web_br_dir: Path = Path("web/public/data/br"),
+) -> dict[str, int]:
+    ind_rows = pq.read_table(indicators_path).to_pylist()
+    ind_by_mun: dict[str, dict[str, Any]] = {str(r["cd_mun"]): r for r in ind_rows}
+
+    sum_specs: tuple[tuple[str, str, int], ...] = (
+        ("cidadaos", "pop_2022", 0),
+        ("trabalho_formal", "vinculos_rais", 0),
+        ("ciencia", "mat_superior", 0),
+        ("saude", "leitos_cnes", 0),
+        ("assistencia", "bf_familias", 0),
+    )
+    rate_specs: tuple[tuple[str, str, int], ...] = (
+        ("educacao", "ideb_af", 2),
+        ("amenidades", "idhm_2010", 3),
+        ("desigualdade", "gini_2010", 3),
+        ("saneamento", "saneamento_esgoto_pct", 1),
+        ("descontentamento", "homic_taxa_atlas", 2),
+        ("lealdade", "_tse_part_pct", 2),
+    )
+
+    def _mun_val(cd: str, field: str) -> float | None:
+        row = ind_by_mun.get(cd)
+        if not row:
+            return None
+        if field == "_tse_part_pct":
+            aptos = row.get("tse_aptos")
+            comp = row.get("tse_comparecimento")
+            if aptos and comp is not None and float(aptos) > 0:
+                return (float(comp) / float(aptos)) * 100.0
+            return None
+        raw = row.get(field)
+        return None if raw is None else float(raw)
+
+    res3_sum_acc: dict[str, dict[str, float]] = {
+        lid: defaultdict(float) for lid, _, _ in sum_specs
+    }
+    res3_rate_num: dict[str, dict[str, float]] = {
+        lid: defaultdict(float) for lid, _, _ in rate_specs
+    }
+    res3_rate_den: dict[str, dict[str, float]] = {
+        lid: defaultdict(float) for lid, _, _ in rate_specs
+    }
+
+    written_files = 0
+    max_file_bytes = 0
+
+    for uf_grid_path in sorted(web_br_dir.glob("*_grid.json")):
+        uf_slug = uf_grid_path.name.replace("_grid.json", "")
+        weights_path = processed_dir / f"{uf_slug}_dasymetric_weights.parquet"
+        if not weights_path.is_file():
+            continue
+
+        grid_payload = json.loads(uf_grid_path.read_text(encoding="utf-8"))
+        ordered_cells: list[str] = grid_payload["h3"]
+        weights_rows = pq.read_table(weights_path).to_pylist()
+
+        uf_sum_acc: dict[str, dict[str, float]] = {
+            lid: defaultdict(float) for lid, _, _ in sum_specs
+        }
+        uf_rate_num: dict[str, dict[str, float]] = {
+            lid: defaultdict(float) for lid, _, _ in rate_specs
+        }
+        uf_rate_den: dict[str, dict[str, float]] = {
+            lid: defaultdict(float) for lid, _, _ in rate_specs
+        }
+
+        for wr in weights_rows:
+            cd = str(wr["cd_mun"])
+            cell = str(wr["h3"])
+            w = float(wr["weight"])
+            if w <= 0.0:
+                continue
+            parent3 = str(h3.cell_to_parent(cell, 3))
+            mun_pop = _mun_val(cd, "pop_2022") or 0.0
+            pop_weight = mun_pop * w
+
+            for lid, field, _ in sum_specs:
+                v = _mun_val(cd, field)
+                if v is not None:
+                    delta = v * w
+                    uf_sum_acc[lid][cell] += delta
+                    res3_sum_acc[lid][parent3] += delta
+
+            if pop_weight > 0.0:
+                for lid, field, _ in rate_specs:
+                    v = _mun_val(cd, field)
+                    if v is not None:
+                        uf_rate_num[lid][cell] += v * pop_weight
+                        uf_rate_den[lid][cell] += pop_weight
+                        res3_rate_num[lid][parent3] += v * pop_weight
+                        res3_rate_den[lid][parent3] += pop_weight
+
+        lenses_dir = web_br_dir / f"{uf_slug}_lenses"
+        lenses_dir.mkdir(parents=True, exist_ok=True)
+
+        for lid, _, digits in sum_specs:
+            acc = uf_sum_acc[lid]
+            vals: list[float | None] = [
+                round(acc.get(c, 0.0), digits) if digits > 0 else float(round(acc.get(c, 0.0)))
+                for c in ordered_cells
+            ]
+            out_bytes = json.dumps(
+                {"breaks": _quantile_breaks(vals), "values": vals},
+                separators=(",", ":"),
+            ).encode("utf-8")
+            atomic_write_bytes(lenses_dir / f"{lid}.json", out_bytes)
+            written_files += 1
+            max_file_bytes = max(max_file_bytes, len(out_bytes))
+
+        for lid, _, digits in rate_specs:
+            num_map = uf_rate_num[lid]
+            den_map = uf_rate_den[lid]
+            vals = [
+                round(num_map[c] / den_map[c], digits) if den_map.get(c, 0.0) > 0.0 else None
+                for c in ordered_cells
+            ]
+            out_bytes = json.dumps(
+                {"breaks": _quantile_breaks(vals), "values": vals},
+                separators=(",", ":"),
+            ).encode("utf-8")
+            atomic_write_bytes(lenses_dir / f"{lid}.json", out_bytes)
+            written_files += 1
+            max_file_bytes = max(max_file_bytes, len(out_bytes))
+
+    br_res3_path = web_br_dir / "br_res3.json"
+    if br_res3_path.is_file():
+        br3 = json.loads(br_res3_path.read_text(encoding="utf-8"))
+        res3_cells: list[str] = br3["h3"]
+        lenses_obj: dict[str, Any] = br3.setdefault("lenses", {})
+
+        for lid, _, digits in sum_specs:
+            acc = res3_sum_acc[lid]
+            vals = [
+                round(acc.get(c, 0.0), digits) if digits > 0 else float(round(acc.get(c, 0.0)))
+                for c in res3_cells
+            ]
+            lenses_obj[lid] = {"breaks": _quantile_breaks(vals), "values": vals}
+
+        for lid, _, digits in rate_specs:
+            num_map = res3_rate_num[lid]
+            den_map = res3_rate_den[lid]
+            vals = [
+                round(num_map[c] / den_map[c], digits) if den_map.get(c, 0.0) > 0.0 else None
+                for c in res3_cells
+            ]
+            lenses_obj[lid] = {"breaks": _quantile_breaks(vals), "values": vals}
+
+        br3_bytes = json.dumps(br3, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        atomic_write_bytes(br_res3_path, br3_bytes)
+
+    return {"files_written": written_files, "max_file_bytes": max_file_bytes}
+
+
 def export_br_pr10_bundle(
     indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
     arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
@@ -567,14 +807,16 @@ def export_br_pr10_bundle(
     output_dir.mkdir(parents=True, exist_ok=True)
     written: dict[str, int] = {}
 
-    lenses_payload = {"uf": "BR", "lenses": list(BR_22_LENSES)}
+    active_set = set(BR_ACTIVE_NATIONAL_LENSES)
+    lenses_out = [{**lens, "available": lens["id"] in active_set} for lens in BR_22_LENSES]
+    lenses_payload = {"uf": "BR", "lenses": lenses_out}
     lenses_bytes = json.dumps(lenses_payload, separators=(",", ":"), ensure_ascii=False).encode(
         "utf-8"
     )
     atomic_write_bytes(output_dir / "lenses_index.json", lenses_bytes)
     written["lenses_index.json"] = len(lenses_bytes)
 
-    explorer_payload = build_br_explorer_dataset(indicators_path, arranjos_path)
+    explorer_payload = build_br_explorer_columnar(indicators_path, arranjos_path)
     explorer_bytes = json.dumps(explorer_payload, separators=(",", ":"), ensure_ascii=False).encode(
         "utf-8"
     )
@@ -593,4 +835,28 @@ def export_br_pr10_bundle(
 
 if __name__ == "__main__":
     summary = export_br_pr10_bundle()
-    print(json.dumps(summary, indent=2))
+    lenses_summary = export_br_national_lenses()
+    manifest_p = Path("data/manifest.json")
+    rules_p = Path("pipeline/civ/civ_rules.yaml")
+    src_br = write_sources_catalog(
+        manifest_path=manifest_p,
+        rules_path=rules_p,
+        uf="BR",
+        output_path=Path("web/public/data/sources.json"),
+    )
+    src_sp = write_sources_catalog(
+        manifest_path=manifest_p,
+        rules_path=rules_p,
+        uf="SP",
+        output_path=Path("web/public/data/sp/sources.json"),
+    )
+    print(
+        json.dumps(
+            {
+                "bundle": summary,
+                "national_lenses": lenses_summary,
+                "sources_json_bytes": {"br": src_br, "sp": src_sp},
+            },
+            indent=2,
+        )
+    )

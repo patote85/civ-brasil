@@ -868,6 +868,21 @@ body[data-mode="civ"] .legend-title {
   background: rgba(212, 162, 38, 0.3);
 }
 
+.lens-group-sep {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px 0 8px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  border-left: 1px solid #26364c;
+  white-space: nowrap;
+  user-select: none;
+}
 
-
-
+.lens-group-sep:first-child {
+  border-left: none;
+  padding-left: 2px;
+}

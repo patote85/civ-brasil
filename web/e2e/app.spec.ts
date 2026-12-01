@@ -56,7 +56,7 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
   await expect(cityDrawer).toContainText("São José dos Campos");
   await expect(cityDrawer).toContainText("Aeroespacial");
 
-  if (testInfo.project.name === "desktop-1280x800") {
+  if (process.env.UPDATE_EVIDENCE === "1" && testInfo.project.name === "desktop-1280x800") {
     await page.screenshot({ path: "../docs/evidencias/pr4/desktop-city-view.png" });
   }
   await page.keyboard.press("Escape");
@@ -72,10 +72,12 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
     "645",
   );
 
-  if (testInfo.project.name === "desktop-1280x800") {
-    await page.screenshot({ path: "../docs/evidencias/pr4/desktop-explorer.png" });
-  } else {
-    await page.screenshot({ path: "../docs/evidencias/pr4/mobile-explorer.png" });
+  if (process.env.UPDATE_EVIDENCE === "1") {
+    if (testInfo.project.name === "desktop-1280x800") {
+      await page.screenshot({ path: "../docs/evidencias/pr4/desktop-explorer.png" });
+    } else {
+      await page.screenshot({ path: "../docs/evidencias/pr4/mobile-explorer.png" });
+    }
   }
 
   // Filter without accents in Explorer and jump to Campinas
@@ -175,7 +177,7 @@ test("defaults to Civ 4X mode with Terreno biome lens and toggles cleanly to Atl
   await expect(page.locator("#legend")).toContainText("Terreno");
   await expect(page.locator("#legend")).toContainText("Mata Atlântica");
 
-  if (testInfo.project.name === "desktop-1280x800") {
+  if (process.env.UPDATE_EVIDENCE === "1" && testInfo.project.name === "desktop-1280x800") {
     await page.screenshot({ path: "../docs/evidencias/pr8/desktop-sp-civ-4x.png" });
   }
 
@@ -183,7 +185,7 @@ test("defaults to Civ 4X mode with Terreno biome lens and toggles cleanly to Atl
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
   await expect(page.locator("#legend")).toContainText("Amazônia");
 
-  if (testInfo.project.name === "desktop-1280x800") {
+  if (process.env.UPDATE_EVIDENCE === "1" && testInfo.project.name === "desktop-1280x800") {
     await page.screenshot({ path: "../docs/evidencias/pr8/desktop-br-civ-4x.png" });
   }
 
@@ -274,12 +276,6 @@ test("displays deterministic Conselheiros and meets performance budget (5-run me
     explorerOpenSamples.push(Date.now() - t2);
   }
 
-  const perfPath = path.resolve("../docs/evidencias/pr11/perf.json");
-  fs.mkdirSync(path.dirname(perfPath), { recursive: true });
-  const existing: Record<string, unknown> = fs.existsSync(perfPath)
-    ? (JSON.parse(fs.readFileSync(perfPath, "utf-8")) as Record<string, unknown>)
-    : {};
-
   const firstMed = median(firstDrawSamples);
   const lensMed = median(lensSwitchSamples);
   const expMed = median(explorerOpenSamples);
@@ -294,6 +290,14 @@ test("displays deterministic Conselheiros and meets performance budget (5-run me
   expect(lensMed).toBeLessThanOrEqual(budgets.lens_switch_ms);
   expect(expMed).toBeLessThanOrEqual(budgets.explorer_open_ms);
 
+  const perfPath =
+    process.env.UPDATE_EVIDENCE === "1"
+      ? path.resolve("../docs/evidencias/pr11/perf.json")
+      : testInfo.outputPath("perf.json");
+  fs.mkdirSync(path.dirname(perfPath), { recursive: true });
+  const existing: Record<string, unknown> = fs.existsSync(perfPath)
+    ? (JSON.parse(fs.readFileSync(perfPath, "utf-8")) as Record<string, unknown>)
+    : {};
   existing[testInfo.project.name] = {
     first_draw_ms: firstMed,
     lens_switch_ms: lensMed,
@@ -310,5 +314,77 @@ test("displays deterministic Conselheiros and meets performance budget (5-run me
   fs.writeFileSync(perfPath, `${JSON.stringify(existing, null, 2)}\n`, "utf-8");
 });
 
+test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast pan & municipal Conselheiros", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
 
+  // 1. Direct BR load: 15 real national lenses + lazy-loaded Almanac (128 manifest entries)
+  await page.goto("/?uf=BR");
+  await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
+  const brLensCount = await page.locator(".lens-btn").count();
+  expect(brLensCount).toBeGreaterThanOrEqual(15);
 
+  await page.locator('[data-lens-id="saneamento"]').click();
+  await expect(page.locator("#legend")).toContainText("Saneamento");
+  await page.locator('[data-lens-id="descontentamento"]').click();
+  await expect(page.locator("#legend")).toContainText("Descontentamento");
+
+  await page.locator("#btn-almanac").click();
+  const almanacModal = page.locator("#almanac-modal");
+  await expect(almanacModal).toBeVisible();
+  const srcCount = await page.locator('[data-testid="almanac-source-row"]').count();
+  expect(srcCount).toBeGreaterThanOrEqual(120);
+  await page.keyboard.press("Escape");
+
+  // 2. DF dynamic hexRadius picking (was 0% hit rate before PR 13)
+  await page.goto("/?uf=DF");
+  await expect(page.locator("#brand-subtitle")).toContainText("Distrito Federal");
+  const dfBox = await page.locator("#map-canvas").boundingBox();
+  if (!dfBox) throw new Error("DF canvas boundingBox ausente");
+  let dfHits = 0;
+  for (let gx = 0; gx < 5; gx++) {
+    for (let gy = 0; gy < 5; gy++) {
+      const x = dfBox.x + dfBox.width * (0.35 + gx * 0.075);
+      const y = dfBox.y + dfBox.height * (0.35 + gy * 0.075);
+      await page.mouse.move(x, y);
+      const visible = await page.locator("#tooltip").isVisible();
+      if (visible) dfHits++;
+    }
+  }
+  expect(dfHits).toBeGreaterThanOrEqual(12);
+
+  // 3. AM (6256 hexes): world-space cache makes pan frames fast (< 25ms) & clicking hex opens Conselheiros
+  await page.goto("/?uf=AM");
+  await expect(page.locator("#status")).toContainText("6256 hexes");
+  const amBox = await page.locator("#map-canvas").boundingBox();
+  if (!amBox) throw new Error("AM canvas boundingBox ausente");
+
+  const panMs: number[] = [];
+  const cx = amBox.x + amBox.width * 0.5;
+  const cy = amBox.y + amBox.height * 0.5;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let step = 1; step <= 5; step++) {
+    await page.mouse.move(cx + step * 18, cy + step * 10);
+    const statusText = (await page.locator("#status").textContent()) ?? "";
+    const match = statusText.match(/([\d.]+)\s*ms/);
+    if (match?.[1]) panMs.push(Number(match[1]));
+  }
+  await page.mouse.up();
+  expect(panMs.length).toBeGreaterThanOrEqual(4);
+  expect(median(panMs)).toBeLessThan(25);
+
+  // Reset camera so center click hits AM cleanly on both 1280px desktop and 375px mobile
+  await page.locator("#btn-reset").click();
+  await page.mouse.click(cx, cy);
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible({ timeout: 5000 });
+  await expect(drawer.locator('[data-testid="conselheiros-list"]')).toBeVisible({ timeout: 5000 });
+
+  expect(consoleErrors).toEqual([]);
+});

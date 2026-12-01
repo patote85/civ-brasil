@@ -1,4 +1,9 @@
-import { formatPtBrCompact, type ArranjoProfile, type ConselheiroMessage } from "../data";
+import {
+  formatPtBrCompact,
+  type ArranjoProfile,
+  type ConselheiroMessage,
+  type ExplorerRow,
+} from "../data";
 import { escapeHtml } from "../ui";
 
 export function renderArranjoView(
@@ -84,4 +89,94 @@ export function renderArranjoView(
   container.querySelector("#btn-arranjo-uf")?.addEventListener("click", () => {
     onSelectUf(primaryUf);
   });
+}
+
+export function renderBrMunView(
+  container: HTMLElement,
+  row: ExplorerRow,
+  arranjo: ArranjoProfile | null,
+  onOpenArranjo: (slug: string) => void,
+  onClose: () => void,
+  conselheiros?: readonly ConselheiroMessage[],
+): void {
+  const fmt = (val: number | null | undefined, unit: string): string => {
+    if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+    if (unit === "R$") return `R$ ${Math.round(val).toLocaleString("pt-BR")}`;
+    if (unit === "nota") return val.toFixed(1).replace(".", ",");
+    return formatPtBrCompact(val, unit);
+  };
+
+  const kpis: readonly [string, string][] = [
+    ["População (2022)", fmt(row.pop, "habitantes")],
+    ["PIB (2021)", fmt(row.pib_mil, "R$ mil")],
+    ["PIB per capita", fmt(row.pib_pc, "R$")],
+    ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],
+    ["IDHM (2010)", fmt(row.idhm, "índice")],
+    ["Gini (2010)", fmt(row.gini, "índice")],
+    ["IDEB Médio", fmt(row.ideb_medio, "nota")],
+    ["Leitos CNES", fmt(row.leitos, "leitos")],
+    ["Saneamento", fmt(row.saneamento_pct, "%")],
+    ["Bolsa Família", fmt(row.bf_familias, "famílias")],
+    ["Part. TSE (2024)", fmt(row.participacao_pct, "%")],
+    ["Homicídios/100k", fmt(row.homicidio_100k, "/100k")],
+  ];
+
+  const kpisHtml = kpis
+    .map(
+      ([label, value]) => `
+      <div class="city-kpi">
+        <span>${escapeHtml(label)}</span>
+        <strong>${escapeHtml(value)}</strong>
+      </div>`,
+    )
+    .join("");
+
+  const conselheirosHtml =
+    conselheiros && conselheiros.length > 0
+      ? `
+    <section class="city-section">
+      <h3>Conselheiros do Civ</h3>
+      <ul class="city-list" data-testid="conselheiros-list">
+        ${conselheiros
+          .map(
+            (msg) => `
+          <li class="city-list-item">
+            <strong>${escapeHtml(msg.titulo)}:</strong>
+            <span>${escapeHtml(msg.texto)}</span>
+          </li>`,
+          )
+          .join("")}
+      </ul>
+    </section>`
+      : "";
+
+  const arranjoHtml = arranjo
+    ? `<div class="city-actions">
+        <button type="button" class="action-btn" id="btn-open-mun-arranjo">
+          Abrir Arranjo ${escapeHtml(arranjo.nome)} (${arranjo.mun_count} mun.)
+        </button>
+      </div>`
+    : "";
+
+  container.innerHTML = `
+    <div class="city-drawer-header">
+      <div>
+        <h2>${escapeHtml(row.nome)} (${escapeHtml(row.uf ?? "")})</h2>
+        <div class="city-subtitle">IBGE ${escapeHtml(row.cd_mun)}${row.regiao ? ` · Região ${escapeHtml(row.regiao)}` : ""}${row.baixa_populacao ? " · < 20k hab" : ""}</div>
+      </div>
+      <button type="button" class="action-btn" id="btn-close-br-mun">Voltar p/ mapa</button>
+    </div>
+
+    <div class="city-kpis">${kpisHtml}</div>
+
+    ${conselheirosHtml}
+    ${arranjoHtml}
+  `;
+
+  container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
+  if (arranjo) {
+    container.querySelector("#btn-open-mun-arranjo")?.addEventListener("click", () => {
+      onOpenArranjo(arranjo.slug);
+    });
+  }
 }

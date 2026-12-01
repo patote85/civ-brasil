@@ -528,6 +528,37 @@ def _verify_pr4_sensitive_and_explorer(
                             f"{val} ms > {budget} ms"
                         )
 
+    br_dir = dist_dir / "data" / "br"
+    if br_dir.is_dir():
+        for req_name in ("br_res3.json", "lenses_index.json", "explorer_br.json", "arranjos.json"):
+            if not (br_dir / req_name).is_file():
+                errors.append(f"Artefato BR ausente em dist: {br_dir / req_name}")
+
+        cons_dir = br_dir / "conselheiros"
+        cons_files = sorted(cons_dir.glob("*.json")) if cons_dir.is_dir() else []
+        if len(cons_files) != 27:
+            errors.append(f"Esperados 27 arquivos em conselheiros/, encontrado {len(cons_files)}")
+        for cf in cons_files:
+            if cf.stat().st_size > 150_000:
+                errors.append(f"Conselheiros {cf.name} ({cf.stat().st_size} B) excede 150.000 B")
+
+        for lf in br_dir.glob("*_lenses/*.json"):
+            if lf.stat().st_size > 150_000:
+                errors.append(f"Lente BR {lf} ({lf.stat().st_size} B) excede 150.000 B")
+
+        dist_sources = dist_dir / "data" / "sources.json"
+        manifest_path = Path("data/manifest.json")
+        if dist_sources.is_file() and manifest_path.is_file():
+            src_payload = json.loads(dist_sources.read_text(encoding="utf-8"))
+            man_payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            src_keys = {e["key"] for e in src_payload.get("sources", [])}
+            man_keys = set(man_payload.get("sources", {}).keys())
+            if src_keys != man_keys:
+                errors.append(
+                    f"web/dist/data/sources.json ({len(src_keys)}) diverge de "
+                    f"data/manifest.json ({len(man_keys)})"
+                )
+
 
 def main() -> int:
     errors = verify_artifacts()
