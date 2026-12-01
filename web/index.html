@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Atlas hexagonal de São Paulo em linguagem de Civilization: 1.091 hexes H3, 645 municípios, 11 lentes e 14 fontes públicas oficiais."
+      content="Atlas hexagonal do Brasil em linguagem de Civilization: 27 UFs, 5.570 municípios, até 15 lentes temáticas e dados públicos oficiais."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="civ-brasil — São Paulo em linguagem de Civilization" />
+    <meta property="og:title" content="civ-brasil — O Brasil em linguagem de Civilization" />
     <meta
       property="og:description"
-      content="1.091 hexágonos H3 res 5, 645 municípios, 11 lentes temáticas, City View e Explorer com dados públicos oficiais."
+      content="27 UFs, 5.570 municípios em malha hexagonal H3, lentes temáticas, City View, Conselheiros e Explorer com dados públicos oficiais."
     />
     <meta property="og:image" content="https://civ-brasil.vercel.app/og-sp.png" />
     <meta property="og:image:type" content="image/png" />
@@ -19,7 +19,7 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 28,9 28,23 16,30 4,23 4,9' fill='%23d4a226' stroke='%230a1019' stroke-width='2'/%3E%3C/svg%3E" />
-    <title>civ-brasil — São Paulo em linguagem de Civilization</title>
+    <title>civ-brasil — O Brasil em linguagem de Civilization</title>
   </head>
   <body data-mode="civ">
     <div id="app">
@@ -29,7 +29,7 @@
           <span id="brand-subtitle" class="subtitle">São Paulo · H3 res 5</span>
           <span class="turn-badge" title="Ano de referência dos dados oficiais">Turno 2022–2025</span>
         </div>
-        <div id="yields-bar" class="yields-bar" aria-label="Totais estaduais"></div>
+        <div id="yields-bar" class="yields-bar" aria-label="Totais do escopo ativo"></div>
         <div class="top-actions">
           <button id="btn-scope-br" class="action-btn" type="button" title="Alternar entre Brasil (27 UFs, H3 res 3) e UF (H3 res 5)">
             Brasil (27 UFs)
@@ -37,11 +37,11 @@
           <button id="btn-search" class="action-btn" type="button" title="Buscar município (/)">
             Buscar <kbd>/</kbd>
           </button>
-          <button id="btn-explorer" class="action-btn" type="button" title="Abrir Explorer 645 municípios (E)">
+          <button id="btn-explorer" class="action-btn" type="button" title="Abrir Explorer de municípios (E)">
             Explorer <kbd>E</kbd>
           </button>
-          <button id="btn-almanac" class="action-btn" type="button" title="Almanaque, UF View e Fontes Oficiais">
-            Fontes
+          <button id="btn-almanac" class="action-btn" type="button" title="Almanaque, metodologia e fontes oficiais (A)">
+            Almanaque
           </button>
           <button id="btn-mode" class="action-btn" type="button" title="Alternar modo visual (M)">
             Modo: Civ
@@ -49,14 +49,24 @@
           <button id="btn-banners" class="action-btn" type="button" title="Mostrar ou ocultar cidades">
             Cidades: ON
           </button>
-          <button id="btn-points" class="action-btn" type="button" title="Camada de pontos (usinas, portos, hospitais)">
+          <button id="btn-points" class="action-btn" type="button" title="Camada de pontos e recursos (R)">
             Pontos: AUTO
           </button>
-          <button id="btn-share" class="action-btn" type="button" title="Copiar link compartilhável do estado atual">
-            Compartilhar
-          </button>
-          <button id="btn-png" class="action-btn" type="button" title="Baixar captura 1600×900">
-            PNG
+          <div class="share-menu-wrap">
+            <button id="btn-share-menu" class="action-btn" type="button" aria-expanded="false" title="Compartilhar link ou baixar PNG">
+              Compartilhar ▾
+            </button>
+            <div id="share-popover" class="share-popover hidden" role="menu">
+              <button id="btn-share" class="share-item" type="button" role="menuitem">
+                Copiar link desta visão
+              </button>
+              <button id="btn-png" class="share-item" type="button" role="menuitem">
+                Baixar imagem 1600×900 PNG
+              </button>
+            </div>
+          </div>
+          <button id="btn-help" class="action-btn" type="button" title="Controles e ajuda (?)">
+            ?
           </button>
         </div>
       </header>
@@ -65,7 +75,7 @@
         <div id="lens-buttons" class="lens-buttons" role="tablist"></div>
         <div class="lensbar-right">
           <div id="status" class="status" role="status" aria-live="polite">
-            Carregando base de São Paulo…
+            Carregando base…
           </div>
           <button id="btn-reset" class="action-btn" type="button">Resetar</button>
         </div>
@@ -73,13 +83,13 @@
 
       <main class="map-stage">
         <div id="map-container" class="map-container">
-          <canvas id="map-canvas" aria-label="Mapa hexagonal de São Paulo"></canvas>
+          <canvas id="map-canvas" aria-label="Mapa hexagonal do Brasil"></canvas>
         </div>
         <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
         <aside id="legend" class="legend" aria-label="Legenda da lente ativa"></aside>
         <aside id="city-drawer" class="city-drawer hidden" aria-label="City View do município"></aside>
         <div id="minimap-box" class="minimap-box">
-          <canvas id="minimap-canvas" width="150" height="105" aria-label="Minimapa de São Paulo"></canvas>
+          <canvas id="minimap-canvas" width="150" height="105" aria-label="Minimapa"></canvas>
         </div>
       </main>
     </div>
@@ -91,7 +101,7 @@
             id="search-input"
             type="search"
             autocomplete="off"
-            placeholder="Buscar entre os 645 municípios de SP (ex.: São José dos Campos)…"
+            placeholder="Buscar município (ex.: São José dos Campos)…"
           />
           <button id="btn-close-search" class="action-btn" type="button">Esc</button>
         </div>
@@ -101,6 +111,7 @@
 
     <div id="explorer-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Explorer de municípios"></div>
     <div id="almanac-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Almanaque e Fontes Oficiais"></div>
+    <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Controles e Atalhos"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

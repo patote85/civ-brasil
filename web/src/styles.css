@@ -886,3 +886,122 @@ body[data-mode="civ"] .legend-title {
   border-left: none;
   padding-left: 2px;
 }
+
+.share-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.share-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 215px;
+  background: #0f1826;
+  border: 1px solid #2d435e;
+  border-radius: 8px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  z-index: 40;
+}
+
+.share-popover.hidden {
+  display: none;
+}
+
+.share-item {
+  background: transparent;
+  border: none;
+  color: #e2e8f0;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.share-item:hover {
+  background: #1c2f47;
+}
+
+.help-card {
+  width: min(860px, calc(100vw - 24px));
+  max-height: calc(100vh - 76px);
+  background: #0f1826;
+  border: 1px solid #2d435e;
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+}
+
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.help-section {
+  background: #131f30;
+  border: 1px solid #22344b;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-section h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #f8d86c;
+}
+
+.help-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.help-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.76rem;
+}
+
+.help-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.help-keys kbd {
+  background: #0b1422;
+  border: 1px solid #334a66;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.7rem;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.help-desc {
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
+@media (max-width: 820px) {
+  .help-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
