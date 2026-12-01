@@ -1,3 +1,4 @@
+import { BIOME_ORDER, BIOME_STYLES } from "./art/terrain";
 import {
   buildLegendBuckets,
   formatPtBrCompact,
@@ -17,19 +18,31 @@ export function escapeHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
+const YIELD_ICONS: Readonly<Record<string, string>> = {
+  pop: `<svg class="yield-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="3" fill="#38bdf8"/><path d="M3 14c0-2.8 2.2-4.5 5-4.5s5 1.7 5 4.5z" fill="#38bdf8"/></svg>`,
+  gold: `<svg class="yield-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#eab308" stroke="#fef08a" stroke-width="1.2"/><text x="8" y="11" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e293b">$</text></svg>`,
+  prod: `<svg class="yield-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.2" fill="none" stroke="#fb923c" stroke-width="2.4"/><path d="M8 1.8v2.2M8 12v2.2M1.8 8h2.2M12 8h2.2M3.6 3.6l1.5 1.5M10.9 10.9l1.5 1.5M12.4 3.6l-1.5 1.5M5.1 10.9l-1.5 1.5" stroke="#fb923c" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  food: `<svg class="yield-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V4M8 5C5.5 5 4 3.2 4 2c2 0 4 1.2 4 3zm0 3c2.5 0 4-1.8 4-3-2 0-4 1.2-4 3zm0 2c-2.5 0-4-1.6-4-2.8 2 0 4 1.1 4 2.8z" fill="#84cc16" stroke="#84cc16" stroke-width="1" stroke-linejoin="round"/></svg>`,
+  hex: `<svg class="yield-icon" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.8,4.8 13.8,11.2 8,14.5 2.2,11.2 2.2,4.8" fill="none" stroke="#d4a226" stroke-width="1.5"/></svg>`,
+};
+
 export function renderYieldsBar(container: HTMLElement, grid: UfGridDataset): void {
   container.replaceChildren();
-  const items: readonly [string, string][] = [
-    ["População", formatPtBrCompact(grid.yields.pop, "habitantes")],
-    ["Ouro (PIB)", formatPtBrCompact(grid.yields.pib_mil, "R$ mil")],
-    ["Produção (Ind.)", formatPtBrCompact(grid.yields.vab_ind_mil, "R$ mil")],
-    ["Comida (Agro)", formatPtBrCompact(grid.yields.vab_agro_mil, "R$ mil")],
-    ["Território", `${grid.hex_count} hex · ${grid.mun_count} mun`],
+  const items: readonly [string, string, string][] = [
+    ["pop", "População", formatPtBrCompact(grid.yields.pop, "habitantes")],
+    ["gold", "Ouro (PIB)", formatPtBrCompact(grid.yields.pib_mil, "R$ mil")],
+    ["prod", "Produção (Ind.)", formatPtBrCompact(grid.yields.vab_ind_mil, "R$ mil")],
+    ["food", "Comida (Agro)", formatPtBrCompact(grid.yields.vab_agro_mil, "R$ mil")],
+    ["hex", "Território", `${grid.hex_count} hex · ${grid.mun_count} mun`],
   ];
 
-  for (const [label, value] of items) {
+  for (const [iconKey, label, value] of items) {
     const pill = document.createElement("span");
     pill.className = "yield-pill";
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "yield-icon-wrap";
+    iconWrap.innerHTML = YIELD_ICONS[iconKey] ?? "";
 
     const lbl = document.createElement("span");
     lbl.className = "yield-label";
@@ -38,7 +51,7 @@ export function renderYieldsBar(container: HTMLElement, grid: UfGridDataset): vo
     const val = document.createElement("strong");
     val.textContent = value;
 
-    pill.append(lbl, val);
+    pill.append(iconWrap, lbl, val);
     container.appendChild(pill);
   }
 }
@@ -79,39 +92,62 @@ export function renderLegend(
 
   const sub = document.createElement("div");
   sub.className = "legend-sub";
-  sub.textContent = `Unidade: ${lensMeta.unit}`;
+  sub.textContent =
+    lensMeta.id === "terreno"
+      ? "Passe o mouse para destacar um bioma"
+      : `Unidade: ${lensMeta.unit}`;
 
   const list = document.createElement("ul");
   list.className = "legend-items";
 
-  const buckets = buildLegendBuckets(lensData, lensMeta.palette, mode);
-  buckets.forEach((bucket, idx) => {
-    const item = document.createElement("li");
-    item.className = activeBucket === idx ? "legend-item active" : "legend-item";
+  if (lensMeta.id === "terreno") {
+    BIOME_ORDER.forEach((biomeId, idx) => {
+      const style = BIOME_STYLES[biomeId];
+      const item = document.createElement("li");
+      item.className = activeBucket === idx ? "legend-item active" : "legend-item";
 
-    const swatch = document.createElement("span");
-    swatch.className = "legend-swatch";
-    swatch.style.backgroundColor = bucket.color;
+      const swatch = document.createElement("span");
+      swatch.className = "legend-swatch";
+      swatch.style.backgroundColor = style.base;
 
-    const label = document.createElement("span");
-    label.textContent = bucket.label;
+      const label = document.createElement("span");
+      label.textContent = style.label;
 
-    item.addEventListener("mouseenter", () => onHoverBucket(idx));
-    item.addEventListener("mouseleave", () => onHoverBucket(null));
-    item.append(swatch, label);
-    list.appendChild(item);
-  });
+      item.addEventListener("mouseenter", () => onHoverBucket(idx));
+      item.addEventListener("mouseleave", () => onHoverBucket(null));
+      item.append(swatch, label);
+      list.appendChild(item);
+    });
+  } else {
+    const buckets = buildLegendBuckets(lensData, lensMeta.palette, mode);
+    buckets.forEach((bucket, idx) => {
+      const item = document.createElement("li");
+      item.className = activeBucket === idx ? "legend-item active" : "legend-item";
 
-  if (lensData.values.some((v) => v === null)) {
-    const emptyItem = document.createElement("li");
-    emptyItem.className = "legend-item";
-    const swatch = document.createElement("span");
-    swatch.className = "legend-swatch";
-    swatch.style.backgroundColor = NO_DATA_COLOR;
-    const label = document.createElement("span");
-    label.textContent = "Sem dado";
-    emptyItem.append(swatch, label);
-    list.appendChild(emptyItem);
+      const swatch = document.createElement("span");
+      swatch.className = "legend-swatch";
+      swatch.style.backgroundColor = bucket.color;
+
+      const label = document.createElement("span");
+      label.textContent = bucket.label;
+
+      item.addEventListener("mouseenter", () => onHoverBucket(idx));
+      item.addEventListener("mouseleave", () => onHoverBucket(null));
+      item.append(swatch, label);
+      list.appendChild(item);
+    });
+
+    if (lensData.values.some((v) => v === null)) {
+      const emptyItem = document.createElement("li");
+      emptyItem.className = "legend-item";
+      const swatch = document.createElement("span");
+      swatch.className = "legend-swatch";
+      swatch.style.backgroundColor = NO_DATA_COLOR;
+      const label = document.createElement("span");
+      label.textContent = "Sem dado";
+      emptyItem.append(swatch, label);
+      list.appendChild(emptyItem);
+    }
   }
 
   const meta = document.createElement("div");
@@ -137,8 +173,15 @@ export function buildTooltipHtml(
     .join(", ");
 
   const rawValue = lensData.values[hexIndex] ?? null;
-  const formattedVal =
-    rawValue === null ? "Sem dado" : formatPtBrCompact(rawValue, lensMeta.unit);
+  let formattedVal: string;
+  if (rawValue === null) {
+    formattedVal = "Sem dado";
+  } else if (lensMeta.id === "terreno") {
+    const biomeId = BIOME_ORDER[Math.round(rawValue)];
+    formattedVal = biomeId ? BIOME_STYLES[biomeId].label : "Terreno";
+  } else {
+    formattedVal = formatPtBrCompact(rawValue, lensMeta.unit);
+  }
 
   return [
     `<div class="tooltip-title">H3 ${escapeHtml(h3Cell)}</div>`,

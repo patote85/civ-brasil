@@ -1,4 +1,26 @@
 import {
+  computeHexTopology,
+  drawCoastHalo,
+  drawOceanBackground,
+  drawStateBorders,
+  type HexTopology,
+} from "./art/geography";
+import { hexSeed } from "./art/prng";
+import {
+  drawCityBanner,
+  drawCitySprite,
+  drawResourceSprite,
+  hubTierForPopulation,
+} from "./art/sprites";
+import {
+  BIOME_ORDER,
+  BIOME_STYLES,
+  classifyHexBiome,
+  drawHexTerrain,
+  zoomToLod,
+  type BiomeType,
+} from "./art/terrain";
+import {
   bucketIndexForValue,
   colorForValue,
   formatPtBrCompact,
@@ -18,6 +40,7 @@ export interface CameraState {
 
 export interface RenderOptions {
   readonly grid: UfGridDataset;
+  readonly ufDom?: readonly string[];
   readonly lensMeta: LensMetadata;
   readonly lensData: PositionalLensData;
   readonly mode: VisualMode;
@@ -36,6 +59,42 @@ export interface MinimapRect {
   readonly w: number;
   readonly h: number;
 }
+
+interface GridArtCache {
+  readonly biomes: readonly BiomeType[];
+  readonly seeds: readonly number[];
+  readonly topology: HexTopology;
+}
+
+const CAPITAL_CDS = new Set([
+  "1100205",
+  "1200401",
+  "1302603",
+  "1400100",
+  "1501402",
+  "1600303",
+  "1721000",
+  "2111300",
+  "2211001",
+  "2304400",
+  "2408102",
+  "2507507",
+  "2611606",
+  "2704302",
+  "2800308",
+  "2927408",
+  "3106200",
+  "3205309",
+  "3304557",
+  "3550308",
+  "4106902",
+  "4205407",
+  "4314902",
+  "5002704",
+  "5103403",
+  "5208707",
+  "5300108",
+]);
 
 export function computeMinimapViewportRect(
   wx0: number,
@@ -62,6 +121,7 @@ export class HexMapRenderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly minimap: HTMLCanvasElement;
   private readonly mctx: CanvasRenderingContext2D;
+  private readonly artCache = new WeakMap<UfGridDataset, GridArtCache>();
 
   constructor(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -132,23 +192,39 @@ export class HexMapRenderer {
       if (!hub) continue;
       const [bx, by] = this.worldToScreen(hub.x, hub.y, camera);
       const popLabel = formatPtBrCompact(hub.pop, "habitantes");
-      const popW = ctx.measureText(popLabel).width + 10;
-      const nameW = ctx.measureText(hub.nome).width + 12;
+      const popW = ctx.measureText(popLabel).width + 12;
+      const nameW = ctx.measureText(`★ ${hub.nome}`).width + 14;
       const totalW = popW + nameW;
       const rx = bx - totalW / 2;
-      const ry = by - 24;
-      const rh = 18;
+      const ry = by - 26;
+      const rh = 19;
       if (sx >= rx && sx <= rx + totalW && sy >= ry && sy <= ry + rh) {
         ctx.restore();
         return hub;
       }
-      if (Math.hypot(sx - bx, sy - by) <= 8) {
+      if (Math.hypot(sx - bx, sy - by) <= 10) {
         ctx.restore();
         return hub;
       }
     }
     ctx.restore();
     return null;
+  }
+
+  private getArtCache(grid: UfGridDataset, ufDom?: readonly string[]): GridArtCache {
+    const existing = this.artCache.get(grid);
+    if (existing) return existing;
+
+    const biomes: BiomeType[] = new Array(grid.hex_count);
+    const seeds: number[] = new Array(grid.hex_count);
+    for (let i = 0; i < grid.hex_count; i++) {
+      biomes[i] = classifyHexBiome(grid, i, ufDom);
+      seeds[i] = hexSeed(grid.h3[i] ?? String(i));
+    }
+    const topology = computeHexTopology(grid, ufDom);
+    const created: GridArtCache = { biomes, seeds, topology };
+    this.artCache.set(grid, created);
+    return created;
   }
 
   public render(opts: RenderOptions): number {
@@ -158,6 +234,7 @@ export class HexMapRenderer {
     const h = this.canvas.clientHeight || 1;
     const {
       grid,
+      ufDom,
       lensMeta,
       lensData,
       mode,
@@ -170,58 +247,71 @@ export class HexMapRenderer {
       filterBucket,
     } = opts;
 
-    if (mode === "civ") {
-      const grad = ctx.createRadialGradient(w * 0.55, h * 0.5, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
-      grad.addColorStop(0, "#152b3c");
-      grad.addColorStop(1, "#091521");
-      ctx.fillStyle = grad;
-    } else {
-      ctx.fillStyle = "#0a1019";
-    }
-    ctx.fillRect(0, 0, w, h);
+    const project = (wx: number, wy: number): [number, number, number] =>
+      this.worldToScreen(wx, wy, camera);
 
-    ctx.save();
-    ctx.strokeStyle = "rgba(148, 184, 218, 0.06)";
-    ctx.lineWidth = 1;
-    for (let gx = 0; gx <= 1000; gx += 125) {
-      const [sx] = this.worldToScreen(gx, 0, camera);
-      ctx.beginPath();
-      ctx.moveTo(sx, 0);
-      ctx.lineTo(sx, h);
-      ctx.stroke();
-    }
-    for (let gy = 0; gy <= 700; gy += 125) {
-      const [, sy] = this.worldToScreen(0, gy, camera);
-      ctx.beginPath();
-      ctx.moveTo(0, sy);
-      ctx.lineTo(w, sy);
-      ctx.stroke();
-    }
-    ctx.restore();
+    drawOceanBackground(ctx, w, h, project, mode);
 
-    const [, , scale] = this.worldToScreen(0, 0, camera);
+    const art = this.getArtCache(grid, ufDom);
+    const [, , scale] = project(0, 0);
     const offsets = grid.hex_offsets;
+    const lod = zoomToLod(camera.zoom);
+    const isTerrainLens = lensMeta.id === "terreno";
+
+    if (mode === "civ") {
+      drawCoastHalo(ctx, art.topology.coastEdges, project);
+    }
 
     for (let i = 0; i < grid.hex_count; i++) {
       const cx = grid.cx[i];
       const cy = grid.cy[i];
       if (cx === undefined || cy === undefined) continue;
-      const [sx, sy] = this.worldToScreen(cx, cy, camera);
-      if (sx < -32 || sx > w + 32 || sy < -32 || sy > h + 32) continue;
+      const [sx, sy] = project(cx, cy);
+      if (sx < -36 || sx > w + 36 || sy < -36 || sy > h + 36) continue;
 
       const value = lensData.values[i] ?? null;
-      const bucket = bucketIndexForValue(value, lensData.breaks);
+      const biome = art.biomes[i] ?? "cerrado";
+      const bucket = isTerrainLens
+        ? BIOME_ORDER.indexOf(biome)
+        : bucketIndexForValue(value, lensData.breaks);
       const dimmed = filterBucket !== null && bucket !== filterBucket;
 
-      this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
-      ctx.fillStyle = colorForValue(value, lensData.breaks, lensMeta.palette, mode);
-      ctx.globalAlpha = dimmed ? 0.16 : 0.94;
-      ctx.fill();
+      if (mode === "civ") {
+        const seed = art.seeds[i] ?? i;
+        drawHexTerrain(ctx, sx, sy, scale, offsets, biome, seed, lod);
 
-      ctx.globalAlpha = dimmed ? 0.12 : 1;
-      ctx.lineWidth = Math.max(0.6, 0.75 * Math.min(scale, 1.8));
-      ctx.strokeStyle = mode === "civ" ? "rgba(24, 20, 14, 0.45)" : "rgba(16, 26, 38, 0.8)";
-      ctx.stroke();
+        if (!isTerrainLens) {
+          this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
+          ctx.fillStyle = colorForValue(value, lensData.breaks, lensMeta.palette, mode);
+          ctx.globalAlpha = dimmed ? 0.14 : 0.56;
+          ctx.fill();
+        }
+
+        if (dimmed) {
+          this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
+          ctx.fillStyle = "rgba(7, 19, 32, 0.72)";
+          ctx.globalAlpha = 1;
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = dimmed ? 0.18 : 0.9;
+        this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
+        ctx.lineWidth = Math.max(0.55, 0.7 * Math.min(scale, 1.8));
+        ctx.strokeStyle = "rgba(22, 18, 12, 0.42)";
+        ctx.stroke();
+      } else {
+        this.traceHex(ctx, sx, sy, scale * 1.015, offsets);
+        ctx.fillStyle = isTerrainLens
+          ? BIOME_STYLES[biome].base
+          : colorForValue(value, lensData.breaks, lensMeta.palette, mode);
+        ctx.globalAlpha = dimmed ? 0.16 : 0.94;
+        ctx.fill();
+
+        ctx.globalAlpha = dimmed ? 0.12 : 1;
+        ctx.lineWidth = Math.max(0.6, 0.75 * Math.min(scale, 1.8));
+        ctx.strokeStyle = "rgba(16, 26, 38, 0.8)";
+        ctx.stroke();
+      }
 
       if (hoverIndex === i || selectedIndex === i) {
         ctx.globalAlpha = 1;
@@ -233,15 +323,19 @@ export class HexMapRenderer {
     }
     ctx.globalAlpha = 1;
 
+    if (mode === "civ" && art.topology.stateBorderEdges.length > 0) {
+      drawStateBorders(ctx, art.topology.stateBorderEdges, project);
+    }
+
     if (showPoints && points) {
-      this.drawPoints(ctx, points, lensMeta.id, camera, w, h);
+      this.drawPoints(ctx, points, lensMeta.id, camera, mode, w, h);
     }
 
     if (showBanners && grid.hubs.length > 0) {
       this.drawHubs(ctx, grid, camera, mode, w, h);
     }
 
-    this.drawMinimap(grid, camera, mode);
+    this.drawMinimap(grid, art.biomes, camera, mode);
     return performance.now() - t0;
   }
 
@@ -253,11 +347,14 @@ export class HexMapRenderer {
     if (!octx) {
       throw new Error("Falha ao criar canvas de exportação PNG");
     }
-    octx.fillStyle = "#0a1019";
+    octx.fillStyle = "#081522";
     octx.fillRect(0, 0, 1600, 900);
     octx.drawImage(this.canvas, 0, 0, 1600, 900);
-    octx.fillStyle = "rgba(10, 16, 25, 0.86)";
-    octx.fillRect(24, 836, 760, 40);
+    octx.fillStyle = "rgba(10, 16, 25, 0.88)";
+    octx.fillRect(24, 836, 780, 40);
+    octx.strokeStyle = "#d4a226";
+    octx.lineWidth = 1.2;
+    octx.strokeRect(24, 836, 780, 40);
     octx.fillStyle = "#f8fafc";
     octx.font = "600 18px system-ui, sans-serif";
     octx.fillText(
@@ -292,6 +389,7 @@ export class HexMapRenderer {
     points: PointsDataset,
     lensId: string,
     camera: CameraState,
+    mode: VisualMode,
     w: number,
     h: number,
   ): void {
@@ -300,52 +398,66 @@ export class HexMapRenderer {
     const showEnergyAndPorts = lensId !== "saude";
 
     if (showEnergyAndPorts) {
-      ctx.fillStyle = "#facc15";
-      ctx.strokeStyle = "#0a1019";
-      ctx.lineWidth = 1;
       for (const u of points.usinas) {
         const [sx, sy] = this.worldToScreen(u.x, u.y, camera);
         if (sx < -16 || sx > w + 16 || sy < -16 || sy > h + 16) continue;
-        const r = Math.max(2.6, Math.min(7.5, 2.2 + Math.log10(Math.max(1, u.val)) * 1.4));
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - r);
-        ctx.lineTo(sx + r * 0.9, sy + r * 0.8);
-        ctx.lineTo(sx - r * 0.9, sy + r * 0.8);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (mode === "civ") {
+          const rScale = 0.72 + Math.min(0.65, Math.log10(Math.max(1, u.val)) * 0.2);
+          drawResourceSprite(ctx, sx, sy, "usina", rScale);
+        } else {
+          const r = Math.max(2.6, Math.min(7.5, 2.2 + Math.log10(Math.max(1, u.val)) * 1.4));
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#0a1019";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - r);
+          ctx.lineTo(sx + r * 0.9, sy + r * 0.8);
+          ctx.lineTo(sx - r * 0.9, sy + r * 0.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
       }
 
-      ctx.fillStyle = "#22d3ee";
-      ctx.strokeStyle = "#0a1019";
-      ctx.lineWidth = 1.2;
       for (const p of points.portos) {
         const [sx, sy] = this.worldToScreen(p.x, p.y, camera);
         if (sx < -16 || sx > w + 16 || sy < -16 || sy > h + 16) continue;
-        const r = 5.5;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy - r);
-        ctx.lineTo(sx + r, sy);
-        ctx.lineTo(sx, sy + r);
-        ctx.lineTo(sx - r, sy);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (mode === "civ") {
+          drawResourceSprite(ctx, sx, sy, "porto", 1.15);
+        } else {
+          const r = 5.5;
+          ctx.fillStyle = "#22d3ee";
+          ctx.strokeStyle = "#0a1019";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - r);
+          ctx.lineTo(sx + r, sy);
+          ctx.lineTo(sx, sy + r);
+          ctx.lineTo(sx - r, sy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
       }
     }
 
     if (showHosp) {
-      ctx.fillStyle = "#fb7185";
-      ctx.strokeStyle = "#0a1019";
-      ctx.lineWidth = 0.9;
       for (const hosp of points.hospitais) {
         const [sx, sy] = this.worldToScreen(hosp.x, hosp.y, camera);
         if (sx < -12 || sx > w + 12 || sy < -12 || sy > h + 12) continue;
-        const r = Math.max(2.2, Math.min(6.0, 2.0 + Math.log10(Math.max(1, hosp.val)) * 1.2));
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        if (mode === "civ") {
+          const rScale = 0.68 + Math.min(0.55, Math.log10(Math.max(1, hosp.val)) * 0.18);
+          drawResourceSprite(ctx, sx, sy, "hospital", rScale);
+        } else {
+          const r = Math.max(2.2, Math.min(6.0, 2.0 + Math.log10(Math.max(1, hosp.val)) * 1.2));
+          ctx.fillStyle = "#fb7185";
+          ctx.strokeStyle = "#0a1019";
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       }
     }
     ctx.restore();
@@ -360,62 +472,98 @@ export class HexMapRenderer {
     h: number,
   ): void {
     ctx.save();
+    const showYieldBadge = camera.zoom >= 1.5;
+
+    const sortedHubs = [...grid.hubs].sort((a, b) => {
+      const capA = CAPITAL_CDS.has(a.cd_mun) ? 1 : 0;
+      const capB = CAPITAL_CDS.has(b.cd_mun) ? 1 : 0;
+      if (capA !== capB) return capB - capA;
+      return b.pop - a.pop;
+    });
+
+    for (let i = sortedHubs.length - 1; i >= 0; i--) {
+      const hub = sortedHubs[i];
+      if (!hub) continue;
+      const [bx, by, scale] = this.worldToScreen(hub.x, hub.y, camera);
+      if (bx < -100 || bx > w + 100 || by < -50 || by > h + 50) continue;
+
+      const isCapital = CAPITAL_CDS.has(hub.cd_mun);
+      const tier = hubTierForPopulation(hub.pop);
+
+      if (mode === "civ") {
+        drawCitySprite(ctx, bx, by, tier, isCapital, Math.min(1.6, Math.max(0.75, scale * 0.85)));
+      } else {
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "#0a1019";
+        ctx.stroke();
+      }
+    }
+
     ctx.font = "600 11px system-ui, -apple-system, sans-serif";
-    for (const hub of grid.hubs) {
+    const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
+
+    for (const hub of sortedHubs) {
       const [bx, by] = this.worldToScreen(hub.x, hub.y, camera);
-      if (bx < -80 || bx > w + 80 || by < -40 || by > h + 40) continue;
+      if (bx < -100 || bx > w + 100 || by < -50 || by > h + 50) continue;
 
-      ctx.beginPath();
-      ctx.arc(bx, by, 3.8, 0, Math.PI * 2);
-      ctx.fillStyle = mode === "civ" ? "#fbbf24" : "#38bdf8";
-      ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = "#0a1019";
-      ctx.stroke();
-
+      const isCapital = CAPITAL_CDS.has(hub.cd_mun);
       const popLabel = formatPtBrCompact(hub.pop, "habitantes");
-      const popW = ctx.measureText(popLabel).width + 10;
-      const nameW = ctx.measureText(hub.nome).width + 12;
-      const totalW = popW + nameW;
-      const rx = bx - totalW / 2;
-      const ry = by - 24;
-      const rh = 18;
+      const pibLabel = hub.pib_mil > 0 ? formatPtBrCompact(hub.pib_mil, "R$ mil") : null;
+      const displayName = isCapital && mode === "civ" ? `★ ${hub.nome}` : hub.nome;
+      const estW =
+        ctx.measureText(popLabel).width +
+        ctx.measureText(displayName).width +
+        28 +
+        (showYieldBadge && pibLabel ? ctx.measureText(pibLabel).width + 10 : 0);
+      const rect = {
+        x0: bx - estW / 2 - 2,
+        y0: by - 27,
+        x1: bx + estW / 2 + 2,
+        y1: by - 6,
+      };
 
-      ctx.fillStyle = mode === "civ" ? "rgba(28, 22, 16, 0.90)" : "rgba(15, 23, 42, 0.88)";
-      ctx.strokeStyle = mode === "civ" ? "#d4a226" : "#475569";
-      ctx.lineWidth = 1;
-      ctx.fillRect(rx, ry, totalW, rh);
-      ctx.strokeRect(rx, ry, totalW, rh);
+      const collides = placed.some(
+        (p) => rect.x0 < p.x1 && rect.x1 > p.x0 && rect.y0 < p.y1 && rect.y1 > p.y0,
+      );
+      if (collides && camera.zoom < 2.2) {
+        continue;
+      }
 
-      ctx.fillStyle = mode === "civ" ? "#d4a226" : "#0284c7";
-      ctx.fillRect(rx, ry, popW, rh);
-
-      ctx.fillStyle = mode === "civ" ? "#111827" : "#f8fafc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(popLabel, rx + popW / 2, ry + rh / 2 + 0.5);
-
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(hub.nome, rx + popW + nameW / 2, ry + rh / 2 + 0.5);
+      placed.push(rect);
+      drawCityBanner(ctx, bx, by, hub.nome, popLabel, pibLabel, isCapital, mode, showYieldBadge);
     }
     ctx.restore();
   }
 
-  private drawMinimap(grid: UfGridDataset, camera: CameraState, mode: VisualMode): void {
+  private drawMinimap(
+    grid: UfGridDataset,
+    biomes: readonly BiomeType[],
+    camera: CameraState,
+    mode: VisualMode,
+  ): void {
     const mw = this.minimap.width;
     const mh = this.minimap.height;
     const { mctx } = this;
-    mctx.fillStyle = "#0b1422";
+    mctx.fillStyle = mode === "civ" ? "#081928" : "#0b1422";
     mctx.fillRect(0, 0, mw, mh);
 
     const sx = mw / 1000;
     const sy = mh / 700;
-    mctx.fillStyle = mode === "civ" ? "#65a35c" : "#38bdf8";
     for (let i = 0; i < grid.hex_count; i++) {
       const cx = grid.cx[i];
       const cy = grid.cy[i];
       if (cx === undefined || cy === undefined) continue;
-      mctx.fillRect(cx * sx, cy * sy, 1.8, 1.8);
+      if (mode === "civ") {
+        const biome = biomes[i] ?? "cerrado";
+        mctx.fillStyle = BIOME_STYLES[biome].base;
+      } else {
+        mctx.fillStyle = "#38bdf8";
+      }
+      mctx.fillRect(cx * sx, cy * sy, 1.9, 1.9);
     }
 
     const [wx0, wy0] = this.screenToWorld(0, 0, camera);

@@ -53,7 +53,7 @@ export function serializeUrlState(baseHref: string, state: UrlAppState): string 
   if (state.lensId) url.searchParams.set("lente", state.lensId);
   else url.searchParams.delete("lente");
 
-  if (state.mode && state.mode !== "atlas") url.searchParams.set("modo", state.mode);
+  if (state.mode) url.searchParams.set("modo", state.mode);
   else url.searchParams.delete("modo");
 
   if (state.pointsMode && state.pointsMode !== "auto") {
