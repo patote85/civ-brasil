@@ -1005,3 +1005,93 @@ body[data-mode="civ"] .legend-title {
   }
 }
 
+.almanac-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid #22344b;
+  padding-bottom: 8px;
+}
+
+.almanac-tab {
+  background: #142133;
+  border: 1px solid #263a52;
+  color: #cbd5e1;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.almanac-tab:hover {
+  background: #1c2f47;
+}
+
+.almanac-tab.active {
+  background: #233b57;
+  border-color: #eab308;
+  color: #f8d86c;
+}
+
+.almanac-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+
+.almanac-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.almanac-info-card {
+  background: #131f30;
+  border: 1px solid #22344b;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+}
+
+.almanac-lens-card.highlighted {
+  border-color: #eab308;
+  background: #1a2a3f;
+}
+
+.almanac-biome-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.almanac-text-table th,
+.almanac-text-table td {
+  text-align: left;
+  white-space: normal;
+  vertical-align: top;
+}
+
+.legend-interpret-btn {
+  margin-top: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #38bdf8;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.legend-interpret-btn:hover {
+  text-decoration: underline;
+}
+
+

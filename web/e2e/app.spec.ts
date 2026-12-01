@@ -88,10 +88,11 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
   await expect(cityDrawer).toBeVisible();
   await expect(cityDrawer).toContainText("Campinas");
 
-  // Open Almanac / Fontes modal and verify official sources
+  // Open Almanac / Fontes tab and verify official sources
   await page.locator("#btn-almanac").click();
   const almanacModal = page.locator("#almanac-modal");
   await expect(almanacModal).toBeVisible();
+  await page.locator('[data-testid="almanac-tab-fontes"]').click();
   await expect(almanacModal).toContainText("IBGE");
   await expect(almanacModal).toContainText("TSE");
   await expect(almanacModal).toContainText("SSP-SP");
@@ -338,6 +339,7 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
   await page.locator("#btn-almanac").click();
   const almanacModal = page.locator("#almanac-modal");
   await expect(almanacModal).toBeVisible();
+  await page.locator('[data-testid="almanac-tab-fontes"]').click();
   const srcCount = await page.locator('[data-testid="almanac-source-row"]').count();
   expect(srcCount).toBeGreaterThanOrEqual(120);
   await page.keyboard.press("Escape");
@@ -435,4 +437,37 @@ test("PR 14: Help modal (?), WASD/arrow pan, +/- zoom, and Share popover", async
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 15: 7-tab Almanac Civilopedia, legend interpret shortcut and UF jump", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=BR&lente=desigualdade");
+  await expect(page.locator("#legend")).toContainText("Desigualdade");
+
+  // Legend 'Como interpretar →' opens Almanac directly on Lentes tab with active lens highlighted
+  await page.locator('[data-testid="legend-interpret-link"]').click();
+  const almanacModal = page.locator("#almanac-modal");
+  await expect(almanacModal).toBeVisible();
+  await expect(almanacModal.locator(".almanac-lens-card.highlighted")).toContainText("Desigualdade");
+
+  // Visit Rendimentos, Terreno, Recursos, and Estados tabs, then jump to PE
+  await page.locator('[data-testid="almanac-tab-rendimentos"]').click();
+  await expect(almanacModal).toContainText("Ouro (PIB)");
+  await page.locator('[data-testid="almanac-tab-terreno"]').click();
+  await expect(almanacModal).toContainText("Caatinga");
+  await page.locator('[data-testid="almanac-tab-recursos"]').click();
+  await expect(almanacModal).toContainText("ANEEL");
+
+  await page.locator('[data-testid="almanac-tab-estados"]').click();
+  await page.locator('[data-testid="almanac-uf-PE"]').click();
+  await expect(almanacModal).toBeHidden();
+  await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 

@@ -3,6 +3,7 @@ import "./styles.css";
 import {
   parseSourcesCatalog,
   renderAlmanac,
+  type AlmanacTab,
   type SourcesCatalog,
 } from "./almanac/almanac";
 import { buildTerrainLens, TERRAIN_LENS_META } from "./art/terrain";
@@ -368,10 +369,20 @@ async function bootstrap(): Promise<void> {
   };
 
   const syncLegend = (): void => {
-    renderLegend(legend, activeLensMeta, activeLensData, mode, filterBucket, (bucketIdx) => {
-      filterBucket = bucketIdx;
-      redraw();
-    });
+    renderLegend(
+      legend,
+      activeLensMeta,
+      activeLensData,
+      mode,
+      filterBucket,
+      (bucketIdx) => {
+        filterBucket = bucketIdx;
+        redraw();
+      },
+      () => {
+        void openAlmanac("lentes");
+      },
+    );
   };
 
   let loadSeq = 0;
@@ -1021,14 +1032,31 @@ async function bootstrap(): Promise<void> {
     return sourcesCatalog;
   };
 
-  const openAlmanac = async (): Promise<void> => {
-    const catalog = await ensureSourcesLoaded();
-    renderAlmanac(almanacModal, grid, catalog, closeAlmanac);
+  const ensureBrOverviewForAlmanac = async (): Promise<void> => {
+    if (brOverview) return;
+    const idx = await ensureBrLensIndexLoaded();
+    const rawBr = await fetchJson(BR_OVERVIEW_URL).catch(() => null);
+    if (rawBr) {
+      brOverview = tryParseOptional(rawBr, (r) => parseBrOverview(r, idx.lenses));
+    }
+  };
+
+  const openAlmanac = async (initialTab: AlmanacTab = "sobre"): Promise<void> => {
+    const [catalog] = await Promise.all([ensureSourcesLoaded(), ensureBrOverviewForAlmanac()]);
+    renderAlmanac(almanacModal, grid, catalog, closeAlmanac, {
+      initialTab,
+      activeLensId: activeLensMeta.id,
+      lenses: lensIndex.lenses,
+      ufs: brOverview?.ufs,
+      onSelectUf: (ufTarget) => {
+        void loadScope(ufTarget, activeLensMeta?.id ?? null);
+      },
+    });
     almanacModal.classList.remove("hidden");
   };
 
   btnAlmanac.addEventListener("click", () => {
-    void openAlmanac();
+    void openAlmanac("sobre");
   });
   almanacModal.addEventListener("click", (e) => {
     if (e.target === almanacModal) closeAlmanac();
