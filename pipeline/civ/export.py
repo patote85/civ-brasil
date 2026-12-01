@@ -186,6 +186,8 @@ def export_uf_web_bundle(
     for rule in rules:
         metric_map = hex_metrics.get(rule.column)
         if metric_map is None:
+            if rule.optional:
+                continue
             raise ValueError(
                 f"Coluna {rule.column!r} exigida pela lente {rule.id!r} não encontrada"
             )

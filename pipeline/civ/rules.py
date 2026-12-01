@@ -43,6 +43,7 @@ class LensRule:
     scale: LensScale
     palette: str
     note: str
+    optional: bool = False
 
 
 def load_civ_rules(path: Path) -> list[LensRule]:
@@ -109,6 +110,7 @@ def load_civ_rules(path: Path) -> list[LensRule]:
                 scale=cast(LensScale, scale_raw),
                 palette=entry["palette"].strip(),
                 note=entry["note"].strip(),
+                optional=bool(entry.get("optional", False)),
             )
         )
     return rules
