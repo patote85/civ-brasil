@@ -388,6 +388,7 @@ describe("PR 5 URL state and Almanac", () => {
     const host = document.createElement("div");
     renderAlmanac(host, SAMPLE_GRID, catalog, () => {});
     expect(host.textContent).toContain("Almanaque & Fontes");
+    host.querySelector<HTMLButtonElement>('[data-testid="almanac-tab-fontes"]')?.click();
     expect(host.textContent).toContain("TSE");
     expect(host.textContent).toContain("Dados Abertos TSE");
     expect(host.querySelectorAll('[data-testid="almanac-source-row"]')).toHaveLength(1);
