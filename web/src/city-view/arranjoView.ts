@@ -6,6 +6,7 @@ import {
   type ExplorerRow,
 } from "../data";
 import { escapeHtml } from "../ui";
+import { mountTseElectionsSection } from "./eleicoesSection";
 
 export function renderArranjoView(
   container: HTMLElement,
@@ -195,6 +196,12 @@ export function renderBrMunView(
     ${conselheirosHtml}
     ${arranjoHtml}
   `;
+
+  const tseSection = mountTseElectionsSection(container, row.cd_mun);
+  const kpisEl = container.querySelector(".city-kpis");
+  if (kpisEl) {
+    kpisEl.after(tseSection);
+  }
 
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
   if (onCompare) {

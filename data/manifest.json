@@ -978,6 +978,26 @@
       "orgao": "TSE",
       "sha256": "c39c4cb0907bacec1251526200641d33be226c4c4af2ac5d96bed30613608947",
       "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/detalhe_votacao_munzona/detalhe_votacao_munzona_2024.zip"
+    },
+    "tse/votacao_candidato_munzona_2024.zip": {
+      "ano_ref": 2024,
+      "cobertura": "BR",
+      "descricao": "Votação nominal por município e zona — Eleições Municipais 2024 (Prefeito, 1º e 2º turnos)",
+      "fetched_at": "2026-12-01T21:39:26.097277Z",
+      "licenca": "Dados Abertos TSE",
+      "orgao": "TSE",
+      "sha256": "fcf4d863f7c96c02f6ed352d13fbca0f799dc79970e364c190b10d47fcfbaee0",
+      "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2024.zip"
+    },
+    "tse/votacao_candidato_munzona_2026.zip": {
+      "ano_ref": 2026,
+      "cobertura": "BR",
+      "descricao": "Votação nominal por município e zona — Eleições Gerais 2026 (Governador e Presidente, 1º e 2º turnos)",
+      "fetched_at": "2026-12-01T21:39:26.097277Z",
+      "licenca": "Dados Abertos TSE",
+      "orgao": "TSE",
+      "sha256": "c52674c1514afd9cc406e326892266b8d957701f7fc7010258d3c07da60e782e",
+      "url": "https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2026.zip"
     }
   }
 }

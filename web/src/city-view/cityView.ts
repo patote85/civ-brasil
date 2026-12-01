@@ -5,6 +5,7 @@ import {
   type ConselheiroMessage,
   type ExplorerRow,
 } from "../data";
+import { mountTseElectionsSection } from "./eleicoesSection";
 
 function makeStatCard(label: string, value: string): HTMLElement {
   const card = document.createElement("div");
@@ -247,6 +248,8 @@ export function renderCityView(
     container.appendChild(natSection);
   }
 
+  mountTseElectionsSection(container, city.cd_mun);
+
   if (conselheiros && conselheiros.length > 0) {
     const advSection = makeSection("Conselheiros do Civ");
     const advList = document.createElement("ul");
@@ -269,6 +272,6 @@ export function renderCityView(
   const footer = document.createElement("footer");
   footer.className = "city-footer";
   footer.textContent =
-    "Fontes: IBGE Censo 2022 · IBGE PIB 2021 · MTE RAIS 2025 · INEP 2024/2025 · CNES 2025 · EPE/ANEEL · InfraSA · TSE 2024 · IPEA 2010 · SSP-SP 2025.";
+    "Fontes: IBGE Censo 2022 · IBGE PIB 2021 · MTE RAIS 2025 · INEP 2024/2025 · CNES 2025 · EPE/ANEEL · InfraSA · TSE 2024/2026 · IPEA 2010 · SSP-SP 2025.";
   container.appendChild(footer);
 }

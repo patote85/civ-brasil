@@ -1833,6 +1833,119 @@ body[data-mode="civ"] .legend-title {
   color: #38bdf8;
 }
 
+.tse-races-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.tse-race-card {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tse-race-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.tse-race-title {
+  font-size: 0.78rem;
+  color: #f8fafc;
+}
+
+.tse-turno-badge {
+  font-size: 0.66rem;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.tse-turno-badge.tse-turno-2 {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.tse-cand-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tse-cand-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tse-cand-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+}
+
+.tse-cand-name {
+  color: #e2e8f0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tse-cand-winner .tse-cand-name {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.tse-cand-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.tse-party-pill {
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+.tse-cand-pct {
+  font-size: 0.74rem;
+  color: #f8fafc;
+  min-width: 44px;
+  text-align: right;
+}
+
+.tse-bar-top {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.tse-footnote {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
 
 
 
