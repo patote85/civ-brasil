@@ -1,5 +1,6 @@
 import "./styles.css";
 
+import { renderGlobalAdvisors } from "./advisors/advisorsModal";
 import {
   parseSourcesCatalog,
   renderAlmanac,
@@ -89,6 +90,7 @@ async function bootstrap(): Promise<void> {
   const btnPoints = document.getElementById("btn-points");
   const btnExplorer = document.getElementById("btn-explorer");
   const btnAlmanac = document.getElementById("btn-almanac");
+  const btnAdvisors = document.getElementById("btn-advisors");
   const btnShareMenu = document.getElementById("btn-share-menu");
   const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
@@ -100,6 +102,7 @@ async function bootstrap(): Promise<void> {
   const searchModal = document.getElementById("search-modal");
   const explorerModal = document.getElementById("explorer-modal");
   const almanacModal = document.getElementById("almanac-modal");
+  const advisorsModal = document.getElementById("advisors-modal");
   const helpModal = document.getElementById("help-modal");
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
@@ -120,6 +123,7 @@ async function bootstrap(): Promise<void> {
     !btnPoints ||
     !btnExplorer ||
     !btnAlmanac ||
+    !btnAdvisors ||
     !btnShareMenu ||
     !sharePopover ||
     !btnShare ||
@@ -131,6 +135,7 @@ async function bootstrap(): Promise<void> {
     !searchModal ||
     !explorerModal ||
     !almanacModal ||
+    !advisorsModal ||
     !helpModal ||
     !(searchInput instanceof HTMLInputElement) ||
     !searchResults
@@ -875,12 +880,23 @@ async function bootstrap(): Promise<void> {
     sharePopover.classList.toggle("hidden", !isHidden);
     btnShareMenu.setAttribute("aria-expanded", String(isHidden));
   });
+  const closeLensPopover = (): void => {
+    const pop = lensButtons.querySelector<HTMLElement>('[data-testid="lens-popover"]');
+    const btn = lensButtons.querySelector<HTMLElement>('[data-testid="lens-more-btn"]');
+    if (pop && !pop.classList.contains("hidden")) {
+      pop.classList.add("hidden");
+      btn?.setAttribute("aria-expanded", "false");
+    }
+  };
   document.addEventListener("click", (e) => {
+    const target = e.target;
     if (!sharePopover.classList.contains("hidden")) {
-      const target = e.target;
       if (target instanceof Node && !sharePopover.contains(target) && target !== btnShareMenu) {
         closeSharePopover();
       }
+    }
+    if (target instanceof Node && !lensButtons.contains(target)) {
+      closeLensPopover();
     }
   });
 
@@ -1069,6 +1085,56 @@ async function bootstrap(): Promise<void> {
     if (e.target === explorerModal) closeExplorer();
   });
 
+  const closeAdvisors = (): void => {
+    advisorsModal.classList.add("hidden");
+  };
+  const openAdvisors = async (): Promise<void> => {
+    let targetRows: readonly ExplorerRow[] = [];
+    if (activeScope === "SP" && explorerData) {
+      targetRows = explorerData.municipios;
+    } else {
+      const loaded = await ensureBrExplorerLoaded();
+      const allRows = loaded.explorer?.municipios ?? [];
+      targetRows =
+        activeScope === "BR" ? allRows : allRows.filter((r) => r.uf === activeScope);
+    }
+    const scopeLabel =
+      activeScope === "BR" ? "Brasil (27 UFs)" : (BR_UF_NAMES[activeScope] ?? activeScope);
+    renderGlobalAdvisors(
+      advisorsModal,
+      scopeLabel,
+      targetRows,
+      (row) => {
+        if (activeScope === "SP") {
+          if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
+          camera.x = row.x;
+          camera.y = row.y;
+          camera.zoom = 2.8;
+          const profile =
+            cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
+          if (profile) openCityView(profile);
+          else syncUrl();
+          redraw();
+        } else if (activeScope === "BR" && row.uf && row.uf in BR_UF_NAMES) {
+          void loadScope(row.uf, activeLensMeta?.id ?? null).then(() => {
+            openBrMunView(row);
+          });
+        } else {
+          void inspectBrMun(activeScope, [row.nome], row.cd_mun);
+        }
+      },
+      closeAdvisors,
+    );
+    advisorsModal.classList.remove("hidden");
+  };
+
+  btnAdvisors.addEventListener("click", () => {
+    void openAdvisors();
+  });
+  advisorsModal.addEventListener("click", (e) => {
+    if (e.target === advisorsModal) closeAdvisors();
+  });
+
   const closeHelp = (): void => {
     helpModal.classList.add("hidden");
   };
@@ -1099,6 +1165,7 @@ async function bootstrap(): Promise<void> {
         searchModal.classList.add("hidden");
         closeExplorer();
         closeAlmanac();
+        closeAdvisors();
         closeHelp();
       }
       return;
@@ -1156,10 +1223,15 @@ async function bootstrap(): Promise<void> {
       syncUrl();
       redraw();
     } else if (e.key === "Escape") {
-      if (!sharePopover.classList.contains("hidden")) {
+      const lensPop = lensButtons.querySelector<HTMLElement>('[data-testid="lens-popover"]');
+      if (lensPop && !lensPop.classList.contains("hidden")) {
+        closeLensPopover();
+      } else if (!sharePopover.classList.contains("hidden")) {
         closeSharePopover();
       } else if (!helpModal.classList.contains("hidden")) {
         closeHelp();
+      } else if (!advisorsModal.classList.contains("hidden")) {
+        closeAdvisors();
       } else if (!almanacModal.classList.contains("hidden")) {
         closeAlmanac();
       } else if (!explorerModal.classList.contains("hidden")) {

@@ -56,6 +56,8 @@ export function renderYieldsBar(container: HTMLElement, grid: UfGridDataset): vo
   }
 }
 
+const QUICK_LENS_PRIORITY = ["terreno", "ouro", "producao", "cidadaos", "populacao", "educacao"];
+
 export function renderLensButtons(
   container: HTMLElement,
   lenses: readonly LensMetadata[],
@@ -63,15 +65,26 @@ export function renderLensButtons(
   onSelect: (id: string) => void,
 ): void {
   container.replaceChildren();
-  let lastGroup: string | undefined;
-  for (const lens of lenses) {
-    if (lens.group && lens.group !== lastGroup) {
-      const grp = document.createElement("span");
-      grp.className = "lens-group-sep";
-      grp.textContent = lens.group;
-      container.appendChild(grp);
-      lastGroup = lens.group;
+
+  const quickLenses: LensMetadata[] = [];
+  const usedIds = new Set<string>();
+  for (const pid of QUICK_LENS_PRIORITY) {
+    if (quickLenses.length >= 5) break;
+    const found = lenses.find((l) => l.id === pid);
+    if (found) {
+      quickLenses.push(found);
+      usedIds.add(found.id);
     }
+  }
+  for (const lens of lenses) {
+    if (quickLenses.length >= 5) break;
+    if (!usedIds.has(lens.id)) {
+      quickLenses.push(lens);
+      usedIds.add(lens.id);
+    }
+  }
+
+  for (const lens of quickLenses) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.role = "tab";
@@ -81,6 +94,80 @@ export function renderLensButtons(
     btn.dataset.lensId = lens.id;
     btn.addEventListener("click", () => onSelect(lens.id));
     container.appendChild(btn);
+  }
+
+  if (lenses.length > quickLenses.length) {
+    const activeMeta = lenses.find((l) => l.id === activeId);
+    const activeOutsideQuick = activeMeta && !usedIds.has(activeMeta.id);
+
+    const wrap = document.createElement("div");
+    wrap.className = "lens-more-wrap";
+
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = activeOutsideQuick ? "lens-more-btn active" : "lens-more-btn";
+    moreBtn.dataset.testid = "lens-more-btn";
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreBtn.textContent = activeOutsideQuick
+      ? `Lentes: ${activeMeta.civ_name} ▾`
+      : `Mais lentes (${lenses.length}) ▾`;
+
+    const popover = document.createElement("div");
+    popover.className = "lens-popover hidden";
+    popover.dataset.testid = "lens-popover";
+    popover.role = "menu";
+
+    const groups = new Map<string, LensMetadata[]>();
+    for (const lens of lenses) {
+      const grp = lens.group ?? "Indicadores";
+      const list = groups.get(grp);
+      if (list) list.push(lens);
+      else groups.set(grp, [lens]);
+    }
+
+    for (const [grpName, items] of groups.entries()) {
+      const grpBlock = document.createElement("div");
+      grpBlock.className = "lens-popover-group";
+      const grpTitle = document.createElement("div");
+      grpTitle.className = "lens-popover-group-title";
+      grpTitle.textContent = grpName;
+      grpBlock.appendChild(grpTitle);
+
+      for (const lens of items) {
+        const itemBtn = document.createElement("button");
+        itemBtn.type = "button";
+        itemBtn.role = "menuitem";
+        itemBtn.dataset.lensId = lens.id;
+        itemBtn.className = lens.id === activeId ? "lens-menu-item active" : "lens-menu-item";
+
+        const titleLine = document.createElement("div");
+        titleLine.className = "lens-menu-item-title";
+        titleLine.textContent = `${lens.civ_name} (${lens.br_name})`;
+
+        const descLine = document.createElement("div");
+        descLine.className = "lens-menu-item-desc";
+        descLine.textContent = lens.note;
+
+        itemBtn.append(titleLine, descLine);
+        itemBtn.addEventListener("click", () => {
+          popover.classList.add("hidden");
+          moreBtn.setAttribute("aria-expanded", "false");
+          onSelect(lens.id);
+        });
+        grpBlock.appendChild(itemBtn);
+      }
+      popover.appendChild(grpBlock);
+    }
+
+    moreBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const willOpen = popover.classList.contains("hidden");
+      popover.classList.toggle("hidden", !willOpen);
+      moreBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    wrap.append(moreBtn, popover);
+    container.appendChild(wrap);
   }
 }
 
