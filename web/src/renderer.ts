@@ -106,6 +106,14 @@ export function sortHubsForRender(grid: UfGridDataset): UfGridDataset["hubs"][nu
   });
 }
 
+export function shouldDrawSpPoints(
+  gridUf: string,
+  showPoints: boolean,
+  hasPoints: boolean,
+): boolean {
+  return gridUf === "SP" && showPoints && hasPoints;
+}
+
 export interface RenderOptions {
   readonly grid: UfGridDataset;
   readonly ufDom?: readonly string[];
@@ -453,7 +461,7 @@ export class HexMapRenderer {
       this.drawBrRivers(ctx, camera);
     }
 
-    if (showPoints && points) {
+    if (shouldDrawSpPoints(grid.uf, showPoints, points !== null) && points) {
       this.drawPoints(ctx, points, lensMeta.id, camera, mode, w, h);
     } else if (showPoints && grid.uf === "BR") {
       this.drawBrWonders(ctx, camera, w, h);

@@ -442,7 +442,7 @@ async function bootstrap(): Promise<void> {
       mode,
       showBanners,
       showPoints: shouldRenderPoints(),
-      points: pointsData,
+      points: activeScope === "SP" ? pointsData : null,
       camera,
       hoverIndex,
       selectedIndex,
@@ -864,6 +864,13 @@ async function bootstrap(): Promise<void> {
     const sy = e.clientY - rect.top;
 
     if (activeScope === "BR" && brOverview) {
+      if (shouldRenderPoints()) {
+        const wonder = renderer.pickBrWonderAtScreen(sx, sy, camera);
+        if (wonder && wonder.uf in BR_UF_NAMES) {
+          void loadScope(wonder.uf, activeLensMeta?.id ?? null);
+          return;
+        }
+      }
       if (showBanners) {
         const hub = renderer.pickHubAtScreen(sx, sy, grid, camera);
         if (hub && hub.cd_mun in BR_UF_NAMES) {
