@@ -1494,6 +1494,88 @@ body[data-mode="civ"] .legend-title {
   }
 }
 
+.tour-card {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: min(360px, calc(100vw - 28px));
+  z-index: 16;
+  background: rgba(15, 24, 38, 0.96);
+  border: 1px solid #355072;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.tour-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tour-kicker {
+  font-size: 0.7rem;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.tour-title {
+  margin: 2px 0 6px;
+  font-size: 0.92rem;
+  color: #f6e05e;
+}
+
+.tour-narrative {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.tour-source {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-bottom: 10px;
+}
+
+.tour-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tour-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.tour-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid #334e6f;
+  background: #0d1624;
+  color: #94a3b8;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.tour-dot.active {
+  border-color: #f6e05e;
+  color: #f6e05e;
+  background: #1d2f48;
+  font-weight: 700;
+}
+
+.tour-nav {
+  display: flex;
+  gap: 6px;
+}
+
 .hidden {
   display: none !important;
 }

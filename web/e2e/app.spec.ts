@@ -679,6 +679,34 @@ test("PR 20: displays City View ranking, compares Santos vs Praia Grande, and re
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 21: navigates Guided Tours (Histórias do Brasil) switching lens and UF scope", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/");
+  await page.locator("#btn-tours").click();
+  const tourCard = page.locator("#tour-card");
+  await expect(tourCard).toBeVisible();
+  await expect(tourCard).toContainText("O Abismo do Saneamento");
+  await expect(page.locator("#legend")).toContainText("Saneamento");
+
+  await tourCard.locator('[data-testid="tour-next-btn"]').click();
+  await expect(tourCard).toContainText("O Paradoxo do Ouro Fluminense");
+  await expect(page.locator("#brand-subtitle")).toContainText("Rio de Janeiro");
+  await expect(page.locator("#legend")).toContainText("Ouro");
+
+  await tourCard.locator('[data-testid="tour-close-btn"]').click();
+  await expect(tourCard).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 
