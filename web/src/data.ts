@@ -37,6 +37,7 @@ export interface UfGridDataset {
 
 export interface LensMetadata {
   readonly id: string;
+  readonly group?: string;
   readonly civ_name: string;
   readonly br_name: string;
   readonly source_id: string;
@@ -427,6 +428,7 @@ export function parseLensIndex(raw: unknown): LensIndex {
     }
     return {
       id: entry.id,
+      group: typeof entry.group === "string" ? entry.group : undefined,
       civ_name: entry.civ_name,
       br_name: entry.br_name,
       source_id: entry.source_id,
@@ -679,22 +681,27 @@ export function parseCitiesDataset(raw: unknown): CitiesDataset {
 
 export interface ExplorerRow {
   readonly cd_mun: string;
+  readonly uf?: string;
+  readonly regiao?: string;
   readonly nome: string;
   readonly x: number;
   readonly y: number;
   readonly hex_idx: number;
   readonly pop: number;
   readonly pib_mil: number;
-  readonly pib_pc: number;
-  readonly vinculos: number;
+  readonly pib_pc: number | null;
+  readonly vinculos: number | null;
   readonly ideb_medio: number | null;
-  readonly leitos: number;
+  readonly leitos: number | null;
   readonly idhm: number | null;
   readonly gini: number | null;
-  readonly participacao_pct: number;
-  readonly homicidio_100k: number;
-  readonly roubo_100k: number;
+  readonly participacao_pct: number | null;
+  readonly homicidio_100k: number | null;
+  readonly roubo_100k: number | null;
   readonly baixa_populacao: boolean;
+  readonly saneamento_pct?: number | null;
+  readonly bf_familias?: number | null;
+  readonly arranjo?: string | null;
 }
 
 export interface ExplorerDataset {
@@ -712,25 +719,101 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     }
     return {
       cd_mun: entry.cd_mun,
+      uf: typeof entry.uf === "string" ? entry.uf : undefined,
+      regiao: typeof entry.regiao === "string" ? entry.regiao : undefined,
       nome: entry.nome,
       x: Number(entry.x ?? 500),
       y: Number(entry.y ?? 350),
       hex_idx: Number(entry.hex_idx ?? -1),
       pop: Number(entry.pop ?? 0),
       pib_mil: Number(entry.pib_mil ?? 0),
-      pib_pc: Number(entry.pib_pc ?? 0),
-      vinculos: Number(entry.vinculos ?? 0),
+      pib_pc: nullableNumber(entry.pib_pc),
+      vinculos: nullableNumber(entry.vinculos),
       ideb_medio: nullableNumber(entry.ideb_medio),
-      leitos: Number(entry.leitos ?? 0),
+      leitos: nullableNumber(entry.leitos),
       idhm: nullableNumber(entry.idhm),
       gini: nullableNumber(entry.gini),
-      participacao_pct: Number(entry.participacao_pct ?? 0),
-      homicidio_100k: Number(entry.homicidio_100k ?? 0),
-      roubo_100k: Number(entry.roubo_100k ?? 0),
+      participacao_pct: nullableNumber(entry.participacao_pct),
+      homicidio_100k: nullableNumber(entry.homicidio_100k),
+      roubo_100k: nullableNumber(entry.roubo_100k),
       baixa_populacao: Boolean(entry.baixa_populacao),
+      saneamento_pct: nullableNumber(entry.saneamento_pct),
+      bf_familias: nullableNumber(entry.bf_familias),
+      arranjo: typeof entry.arranjo === "string" ? entry.arranjo : null,
     };
   });
   return { uf: raw.uf, municipios };
+}
+
+export interface ArranjoHighlight {
+  readonly id: string;
+  readonly label: string;
+  readonly valor: number;
+  readonly media_br: number;
+  readonly ratio: number;
+}
+
+export interface ArranjoMunicipio {
+  readonly cd_mun: string;
+  readonly nome: string;
+  readonly uf: string;
+  readonly pop: number;
+  readonly is_nucleo: boolean;
+}
+
+export interface ArranjoProfile {
+  readonly slug: string;
+  readonly nome: string;
+  readonly ufs: readonly string[];
+  readonly mun_count: number;
+  readonly pop: number;
+  readonly pib_mil: number;
+  readonly top_lenses: readonly ArranjoHighlight[];
+  readonly municipios: readonly ArranjoMunicipio[];
+}
+
+export interface ArranjosDataset {
+  readonly count: number;
+  readonly arranjos: readonly ArranjoProfile[];
+}
+
+export function parseArranjosDataset(raw: unknown): ArranjosDataset {
+  if (!isRecord(raw) || !Array.isArray(raw.arranjos)) {
+    throw new Error("arranjos.json inválido");
+  }
+  const arranjos: ArranjoProfile[] = raw.arranjos
+    .filter((entry): entry is Record<string, unknown> => isRecord(entry))
+    .map((entry) => ({
+      slug: String(entry.slug ?? ""),
+      nome: String(entry.nome ?? ""),
+      ufs: Array.isArray(entry.ufs) ? entry.ufs.map((u) => String(u)) : [],
+      mun_count: Number(entry.mun_count ?? 0),
+      pop: Number(entry.pop ?? 0),
+      pib_mil: Number(entry.pib_mil ?? 0),
+      top_lenses: Array.isArray(entry.top_lenses)
+        ? entry.top_lenses
+            .filter((h): h is Record<string, unknown> => isRecord(h))
+            .map((h) => ({
+              id: String(h.id ?? ""),
+              label: String(h.label ?? ""),
+              valor: Number(h.valor ?? 0),
+              media_br: Number(h.media_br ?? 0),
+              ratio: Number(h.ratio ?? 1),
+            }))
+        : [],
+      municipios: Array.isArray(entry.municipios)
+        ? entry.municipios
+            .filter((m): m is Record<string, unknown> => isRecord(m))
+            .map((m) => ({
+              cd_mun: String(m.cd_mun ?? ""),
+              nome: String(m.nome ?? ""),
+              uf: String(m.uf ?? ""),
+              pop: Number(m.pop ?? 0),
+              is_nucleo: Boolean(m.is_nucleo),
+            }))
+        : [],
+    }));
+  return { count: Number(raw.count ?? arranjos.length), arranjos };
 }
 
 export function tryParseOptional<T>(raw: unknown, parser: (value: unknown) => T): T | null {

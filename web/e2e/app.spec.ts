@@ -191,3 +191,49 @@ test("defaults to Civ 4X mode with Terreno biome lens and toggles cleanly to Atl
   expect(consoleErrors).toEqual([]);
 });
 
+test("opens BR Explorer (5570 municipalities) with UF/Region filters and Arranjo City Views", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=BR&lente=ouro");
+  await page.locator("#btn-explorer").click();
+  const explorerModal = page.locator("#explorer-modal");
+  await expect(explorerModal).toBeVisible();
+  await expect(explorerModal).toContainText("5570 Municípios (BR)");
+  await expect(page.locator('[data-testid="explorer-row"]')).toHaveCount(100);
+  const pointCount = await page
+    .locator('[data-testid="explorer-scatter"]')
+    .getAttribute("data-point-count");
+  expect(Number(pointCount)).toBeGreaterThanOrEqual(5500);
+
+  // Filter by Region N and verify Manaus (outside arranjo) appears cleanly
+  await page.locator('[data-testid="explorer-region-filter"]').selectOption("N");
+  await page.locator(".explorer-search").fill("manaus");
+  await expect(page.locator('[data-testid="explorer-row"]')).toHaveCount(1);
+  await expect(page.locator(".arranjo-pill")).toHaveCount(0);
+
+  // Open Arranjo City Views for São Paulo/SP, Recife/PE and Belém/PA while preserving active lens
+  for (const [slug, expectedName] of [
+    ["sao-paulo-sp", "São Paulo/SP"],
+    ["recife-pe", "Recife/PE"],
+    ["belem-pa", "Belém/PA"],
+  ] as const) {
+    await page.goto(`/?uf=BR&lente=ouro&arranjo=${slug}`);
+    const drawer = page.locator("#city-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toContainText(expectedName);
+    await expect(drawer).toContainText("Top 5 destaques");
+    await page.locator("#btn-close-arranjo").click();
+    await expect(drawer).toBeHidden();
+    await expect(page.locator("#legend")).toContainText("Ouro");
+  }
+
+  expect(consoleErrors).toEqual([]);
+});
+
+

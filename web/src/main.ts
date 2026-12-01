@@ -13,9 +13,11 @@ import {
   parseCompactBrLens,
   type BrOverviewDataset,
 } from "./br/brData";
+import { renderArranjoView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
 import {
   normalizeSearchText,
+  parseArranjosDataset,
   parseCitiesDataset,
   parseExplorerDataset,
   parseLensIndex,
@@ -24,6 +26,8 @@ import {
   parseUfGridDataset,
   searchMunicipalities,
   tryParseOptional,
+  type ArranjoProfile,
+  type ArranjosDataset,
   type CityProfile,
   type ExplorerDataset,
   type LensIndex,
@@ -51,6 +55,8 @@ const CITIES_URL = "/data/sp/cities.json";
 const EXPLORER_URL = "/data/sp/explorer.json";
 const SOURCES_URL = "/data/sp/sources.json";
 const BR_OVERVIEW_URL = "/data/br/br_res3.json";
+const BR_EXPLORER_URL = "/data/br/explorer_br.json";
+const BR_ARRANJOS_URL = "/data/br/arranjos.json";
 
 async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url);
@@ -135,9 +141,12 @@ async function bootstrap(): Promise<void> {
   let activeLensData: PositionalLensData;
   let pointsData: PointsDataset | null = null;
   let explorerData: ExplorerDataset | null = null;
+  let brExplorerData: ExplorerDataset | null = null;
+  let arranjosData: ArranjosDataset | null = null;
   let sourcesCatalog: SourcesCatalog | null = null;
-  let explorerMounted = false;
+  let mountedExplorerScope: string | null = null;
   let activeCityCd: string | null = null;
+  let activeArranjoSlug: string | null = null;
   const cityByCd = new Map<string, CityProfile>();
   const cityByNormName = new Map<string, CityProfile>();
 
@@ -171,6 +180,7 @@ async function bootstrap(): Promise<void> {
       mode,
       pointsMode,
       cityCd: activeScope === "SP" ? activeCityCd : null,
+      arranjoSlug: activeArranjoSlug,
       camX: camera.x,
       camY: camera.y,
       camZ: camera.zoom,
@@ -187,13 +197,45 @@ async function bootstrap(): Promise<void> {
 
   const closeCityView = (): void => {
     activeCityCd = null;
+    activeArranjoSlug = null;
     cityDrawer.classList.add("hidden");
     syncUrl();
   };
 
   const openCityView = (city: CityProfile): void => {
+    activeArranjoSlug = null;
     activeCityCd = city.cd_mun;
     renderCityView(cityDrawer, city, closeCityView);
+    cityDrawer.classList.remove("hidden");
+    syncUrl();
+  };
+
+  const ensureBrExplorerLoaded = async (): Promise<{
+    explorer: ExplorerDataset | null;
+    arranjos: ArranjosDataset | null;
+  }> => {
+    if (!brExplorerData) {
+      const raw = await fetchJson(BR_EXPLORER_URL);
+      brExplorerData = parseExplorerDataset(raw);
+    }
+    if (!arranjosData) {
+      const rawArr = await fetchJson(BR_ARRANJOS_URL).catch(() => null);
+      arranjosData = tryParseOptional(rawArr, parseArranjosDataset);
+    }
+    return { explorer: brExplorerData, arranjos: arranjosData };
+  };
+
+  const openArranjoView = (arranjo: ArranjoProfile): void => {
+    activeCityCd = null;
+    activeArranjoSlug = arranjo.slug;
+    renderArranjoView(
+      cityDrawer,
+      arranjo,
+      (ufTarget) => {
+        void loadScope(ufTarget, activeLensMeta?.id ?? null);
+      },
+      closeCityView,
+    );
     cityDrawer.classList.remove("hidden");
     syncUrl();
   };
@@ -351,11 +393,13 @@ async function bootstrap(): Promise<void> {
       filterBucket = null;
       if (normalized !== "SP") {
         activeCityCd = null;
-        cityDrawer.classList.add("hidden");
+        if (!activeArranjoSlug) {
+          cityDrawer.classList.add("hidden");
+        }
       }
       brandSubtitle.textContent = nextSubtitle;
       btnScopeBr.textContent = nextScopeBtnLabel;
-      btnExplorer.classList.toggle("hidden", normalized !== "SP");
+      btnExplorer.classList.remove("hidden");
 
       if (resetCamera) {
         camera.x = 500;
@@ -386,6 +430,14 @@ async function bootstrap(): Promise<void> {
         if (restoredCity.hex_idx >= 0) selectedIndex = restoredCity.hex_idx;
         openCityView(restoredCity);
         redraw();
+      }
+    } else if (initialUrlState.arranjoSlug) {
+      const loaded = await ensureBrExplorerLoaded();
+      const restoredArr = loaded.arranjos?.arranjos.find(
+        (a) => a.slug === initialUrlState.arranjoSlug,
+      );
+      if (restoredArr) {
+        openArranjoView(restoredArr);
       }
     }
   } catch (err) {
@@ -639,29 +691,50 @@ async function bootstrap(): Promise<void> {
     explorerModal.classList.add("hidden");
   };
 
-  const openExplorer = (): void => {
-    if (activeScope !== "SP" || !explorerData) return;
-    if (!explorerMounted) {
+  const openExplorer = async (): Promise<void> => {
+    const scopeKey = activeScope === "SP" ? "SP" : "BR";
+    let targetDataset: ExplorerDataset | null = null;
+    if (scopeKey === "SP") {
+      targetDataset = explorerData;
+    } else {
+      await ensureBrExplorerLoaded();
+      targetDataset = brExplorerData;
+    }
+    if (!targetDataset) return;
+
+    if (mountedExplorerScope !== scopeKey) {
       mountExplorer(
         explorerModal,
-        explorerData,
+        targetDataset,
         (row) => {
-          if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
-          camera.x = row.x;
-          camera.y = row.y;
-          camera.zoom = 2.8;
           closeExplorer();
-          const profile = cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
-          if (profile) {
-            openCityView(profile);
-          } else {
-            syncUrl();
+          if (scopeKey === "SP") {
+            if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
+            camera.x = row.x;
+            camera.y = row.y;
+            camera.zoom = 2.8;
+            const profile =
+              cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
+            if (profile) {
+              openCityView(profile);
+            } else {
+              syncUrl();
+            }
+            redraw();
+          } else if (row.uf && row.uf in BR_UF_NAMES) {
+            void loadScope(row.uf, activeLensMeta?.id ?? null);
           }
-          redraw();
         },
         closeExplorer,
+        (arranjoNome) => {
+          const found = arranjosData?.arranjos.find((a) => a.nome === arranjoNome);
+          if (found) {
+            closeExplorer();
+            openArranjoView(found);
+          }
+        },
       );
-      explorerMounted = true;
+      mountedExplorerScope = scopeKey;
     }
     explorerModal.classList.remove("hidden");
   };
@@ -680,7 +753,9 @@ async function bootstrap(): Promise<void> {
     if (e.target === almanacModal) closeAlmanac();
   });
 
-  btnExplorer.addEventListener("click", openExplorer);
+  btnExplorer.addEventListener("click", () => {
+    void openExplorer();
+  });
   explorerModal.addEventListener("click", (e) => {
     if (e.target === explorerModal) closeExplorer();
   });
