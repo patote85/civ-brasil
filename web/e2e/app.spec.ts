@@ -923,6 +923,44 @@ test("PR 31: displays TSE finalized executive election top 3 (Prefeito, Governad
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 34: displays exact inhabitants and population density in City View and Compare modal", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  const drawer = page.locator("#city-drawer");
+
+  // Top-80 (São Paulo)
+  await page.goto("/?uf=SP&cidade=3550308");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Habitantes (2022)");
+  await expect(drawer).toContainText("11.451.999 hab.");
+  await expect(drawer).toContainText("Densidade Pop.");
+  await expect(drawer).toContainText("hab/km²");
+
+  // Non-Top-80 (Mongaguá)
+  await page.goto("/?uf=SP&cidade=3531100");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Habitantes (2022)");
+  await expect(drawer).toContainText("61.951 hab.");
+  await expect(drawer).toContainText("Densidade Pop.");
+  await expect(drawer).toContainText("hab/km²");
+
+  // Compare modal (Mongaguá vs Praia Grande)
+  await drawer.locator('[data-testid="btn-city-compare"]').click();
+  const cmpModal = page.locator("#compare-modal");
+  await expect(cmpModal).toBeVisible();
+  await expect(cmpModal).toContainText("Habitantes (População 2022)");
+  await expect(cmpModal).toContainText("Densidade Populacional");
+  await expect(cmpModal).toContainText("hab/km²");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

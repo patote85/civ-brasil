@@ -491,6 +491,20 @@ def _round_opt(val: Any, digits: int = 2) -> float | None:
     return round(f, digits)
 
 
+def _load_mun_areas_km2(processed_dir: Path) -> dict[str, float]:
+    areas: dict[str, float] = {}
+    for p_path in sorted(processed_dir.glob("*_municipio_hex.parquet")):
+        tbl = pq.read_table(p_path, columns=["cd_mun", "area_km2"])
+        for cd_raw, area_raw in zip(
+            tbl["cd_mun"].to_pylist(),
+            tbl["area_km2"].to_pylist(),
+            strict=True,
+        ):
+            cd = str(cd_raw)
+            areas[cd] = areas.get(cd, 0.0) + float(area_raw or 0.0)
+    return areas
+
+
 def build_br_explorer_dataset(
     indicators_path: Path = Path("data/processed/br_municipios_indicators.parquet"),
     arranjos_path: Path = Path("data/processed/br_arranjos.parquet"),
@@ -498,12 +512,16 @@ def build_br_explorer_dataset(
     ind_rows = pq.read_table(indicators_path).to_pylist()
     arr_rows = pq.read_table(arranjos_path).to_pylist() if arranjos_path.is_file() else []
     arr_by_mun = {str(r["cd_mun"]): str(r["nome_arranjo"]) for r in arr_rows}
+    area_by_mun = _load_mun_areas_km2(indicators_path.parent)
 
     municipios: list[dict[str, Any]] = []
     for row in ind_rows:
         cd = str(row["cd_mun"])
         uf = str(row["uf"])
         pop = int(row["pop_2022"] or 0)
+        area_km2 = area_by_mun.get(cd, 0.0)
+        area_rounded = round(area_km2, 1) if area_km2 > 0 else None
+        densidade = round(pop / area_rounded, 1) if area_rounded and area_rounded > 0 else None
         pib_mil = float(row["pib_mil_2021"] or 0.0)
         pib_pc = round((pib_mil * 1000.0) / pop, 1) if pop > 0 else None
         aptos = row.get("tse_aptos")
@@ -519,6 +537,8 @@ def build_br_explorer_dataset(
             "regiao": region_for_uf(uf),
             "nome": str(row["nome"]),
             "pop": pop,
+            "area_km2": area_rounded,
+            "densidade_hab_km2": densidade,
             "pib_mil": round(pib_mil, 1),
             "pib_pc": pib_pc,
             "vinculos": int(row["vinculos_rais"]) if row.get("vinculos_rais") is not None else None,
@@ -732,6 +752,8 @@ def build_br_explorer_columnar(
             "regiao": [r["regiao"] for r in rows],
             "nome": [r["nome"] for r in rows],
             "pop": [r["pop"] for r in rows],
+            "area_km2": [r["area_km2"] for r in rows],
+            "densidade_hab_km2": [r["densidade_hab_km2"] for r in rows],
             "pib_mil": [r["pib_mil"] for r in rows],
             "pib_pc": [r["pib_pc"] for r in rows],
             "vinculos": [r["vinculos"] for r in rows],
@@ -987,6 +1009,8 @@ def sync_sp_explorer_from_br(
         "uf",
         "regiao",
         "pop",
+        "area_km2",
+        "densidade_hab_km2",
         "pib_mil",
         "pib_pc",
         "vinculos",

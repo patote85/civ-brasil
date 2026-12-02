@@ -123,8 +123,17 @@ export function renderBrMunView(
       <div class="city-stats-grid">${cards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
     </section>`;
 
+  const densVal =
+    row.densidade_hab_km2 ??
+    (row.area_km2 && row.area_km2 > 0 ? row.pop / row.area_km2 : null);
+  const densStr =
+    densVal !== null && Number.isFinite(densVal)
+      ? `${densVal.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} hab/km²`
+      : "—";
+
   const heroCards: readonly [string, string][] = [
-    ["População (2022)", fmt(row.pop, "habitantes")],
+    ["Habitantes (2022)", `${row.pop.toLocaleString("pt-BR")} hab.`],
+    ["Densidade Pop.", densStr],
     ["Ouro (PIB)", fmt(row.pib_mil, "R$ mil")],
     ["PIB per capita", fmt(row.pib_pc, "R$")],
     ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],

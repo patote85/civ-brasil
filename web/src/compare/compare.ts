@@ -123,7 +123,30 @@ function buildCompareResult<T>(
 }
 
 const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
-  { key: "pop", label: "Cidadãos (População)", unit: "habitantes", get: (r) => r.pop },
+  {
+    key: "pop",
+    label: "Habitantes (População 2022)",
+    unit: "hab.",
+    get: (r) => r.pop,
+    format: (v) => `${Math.round(v).toLocaleString("pt-BR")} hab.`,
+  },
+  {
+    key: "densidade_hab_km2",
+    label: "Densidade Populacional",
+    unit: "hab/km²",
+    get: (r) =>
+      r.densidade_hab_km2 ?? (r.area_km2 && r.area_km2 > 0 ? r.pop / r.area_km2 : null),
+    format: (v) =>
+      `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} hab/km²`,
+  },
+  {
+    key: "area_km2",
+    label: "Área Territorial",
+    unit: "km²",
+    get: (r) => r.area_km2 ?? null,
+    format: (v) =>
+      `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km²`,
+  },
   { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", get: (r) => r.pib_mil },
   { key: "pib_pc", label: "Ouro/hab (PIB per capita)", unit: "R$/hab", get: (r) => r.pib_pc },
   {
