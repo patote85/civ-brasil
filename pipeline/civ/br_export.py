@@ -542,6 +542,9 @@ def build_br_explorer_dataset(
             "pib_mil": round(pib_mil, 1),
             "pib_pc": pib_pc,
             "vinculos": int(row["vinculos_rais"]) if row.get("vinculos_rais") is not None else None,
+            "mat_superior": (
+                int(row["mat_superior"]) if row.get("mat_superior") is not None else None
+            ),
             "ideb_medio": _round_opt(row.get("ideb_af"), 2),
             "leitos": int(row["leitos_cnes"]) if row.get("leitos_cnes") is not None else None,
             "idhm": _round_opt(row.get("idhm_2010"), 3),
@@ -757,6 +760,7 @@ def build_br_explorer_columnar(
             "pib_mil": [r["pib_mil"] for r in rows],
             "pib_pc": [r["pib_pc"] for r in rows],
             "vinculos": [r["vinculos"] for r in rows],
+            "mat_superior": [r["mat_superior"] for r in rows],
             "ideb_medio": [r["ideb_medio"] for r in rows],
             "leitos": [r["leitos"] for r in rows],
             "idhm": [r["idhm"] for r in rows],
@@ -1014,6 +1018,7 @@ def sync_sp_explorer_from_br(
         "pib_mil",
         "pib_pc",
         "vinculos",
+        "mat_superior",
         "ideb_medio",
         "leitos",
         "idhm",
