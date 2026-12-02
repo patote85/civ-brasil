@@ -324,7 +324,19 @@ async function bootstrap(): Promise<void> {
     };
   };
 
+  const syncSelectedHex = (cdMun: string): number => {
+    if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
+      const idx = grid.cd_muns.indexOf(cdMun);
+      if (idx >= 0) {
+        selectedIndex = idx;
+        return idx;
+      }
+    }
+    return -1;
+  };
+
   const openCityView = (city: CityProfile, hexRows: ExplorerRow[] = []): void => {
+    syncSelectedHex(city.cd_mun);
     activeArranjoSlug = null;
     activeBrMunCd = null;
     activeCityCd = city.cd_mun;
@@ -414,6 +426,7 @@ async function bootstrap(): Promise<void> {
 
   const openBrMunView = (rawRow: ExplorerRow, hexRows: ExplorerRow[] = []): void => {
     const row = resolveFullMunRow(rawRow);
+    syncSelectedHex(row.cd_mun);
     activeCityCd = null;
     activeArranjoSlug = null;
     activeBrMunCd = row.cd_mun;
@@ -698,10 +711,24 @@ async function bootstrap(): Promise<void> {
       initialUrlState.camY !== null ||
       initialUrlState.camZ !== null;
     await loadScope(activeScope, initialUrlState.lensId, !hasExplicitCamera);
+    const resolveHexIdxForCd = (cdMun: string, fallbackIdx: number): number => {
+      if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
+        const idx = grid.cd_muns.indexOf(cdMun);
+        if (idx >= 0) return idx;
+      }
+      return fallbackIdx;
+    };
+    const selectAndFrameCityHex = (cdMun: string, fallbackIdx: number): void => {
+      const idx = resolveHexIdxForCd(cdMun, fallbackIdx);
+      if (idx >= 0) {
+        selectedIndex = idx;
+      }
+    };
+
     if (activeScope === "SP" && initialUrlState.cityCd) {
       const restoredCity = cityByCd.get(initialUrlState.cityCd);
       if (restoredCity) {
-        if (restoredCity.hex_idx >= 0) selectedIndex = restoredCity.hex_idx;
+        selectAndFrameCityHex(restoredCity.cd_mun, restoredCity.hex_idx);
         openCityView(restoredCity);
         redraw();
       } else {
@@ -710,7 +737,7 @@ async function bootstrap(): Promise<void> {
           (m) => m.cd_mun === initialUrlState.cityCd,
         );
         if (restoredRow) {
-          if (restoredRow.hex_idx >= 0) selectedIndex = restoredRow.hex_idx;
+          selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
           openBrMunView(restoredRow);
           redraw();
         }
@@ -721,7 +748,7 @@ async function bootstrap(): Promise<void> {
         (m) => m.cd_mun === initialUrlState.cityCd,
       );
       if (restoredRow) {
-        if (restoredRow.hex_idx >= 0) selectedIndex = restoredRow.hex_idx;
+        selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
         openBrMunView(restoredRow);
         redraw();
       }
@@ -1202,9 +1229,10 @@ async function bootstrap(): Promise<void> {
             const targetUf = row.uf;
             if (!targetUf || !(targetUf in BR_UF_NAMES)) return;
             void loadScope(targetUf, activeLensMeta?.id ?? null).then(() => {
-              if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
-              camera.x = row.x;
-              camera.y = row.y;
+              const cIdx = syncSelectedHex(row.cd_mun);
+              if (cIdx < 0 && row.hex_idx >= 0) selectedIndex = row.hex_idx;
+              camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
+              camera.y = cIdx >= 0 ? (grid.cy[cIdx] ?? row.y) : row.y;
               camera.zoom = 2.8;
               if (row.uf === "SP") {
                 const profile =
@@ -1311,29 +1339,31 @@ async function bootstrap(): Promise<void> {
         (row) => {
           closeExplorer();
           if (scopeKey === "SP") {
-            if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
-            camera.x = row.x;
-            camera.y = row.y;
+            const cIdx = syncSelectedHex(row.cd_mun);
+            if (cIdx < 0 && row.hex_idx >= 0) selectedIndex = row.hex_idx;
+            camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
+            camera.y = cIdx >= 0 ? (grid.cy[cIdx] ?? row.y) : row.y;
             camera.zoom = 2.8;
             const profile =
               cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
             if (profile) {
               openCityView(profile);
             } else {
-              syncUrl();
+              openBrMunView(row);
             }
             redraw();
           } else if (row.uf && row.uf in BR_UF_NAMES) {
             void loadScope(row.uf, activeLensMeta?.id ?? null).then(() => {
-              if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
-              camera.x = row.x;
-              camera.y = row.y;
+              const cIdx = syncSelectedHex(row.cd_mun);
+              if (cIdx < 0 && row.hex_idx >= 0) selectedIndex = row.hex_idx;
+              camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
+              camera.y = cIdx >= 0 ? (grid.cy[cIdx] ?? row.y) : row.y;
               camera.zoom = 2.8;
               if (row.uf === "SP") {
                 const profile =
                   cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));
                 if (profile) openCityView(profile);
-                else syncUrl();
+                else openBrMunView(row);
               } else {
                 openBrMunView(row);
               }
@@ -1426,9 +1456,10 @@ async function bootstrap(): Promise<void> {
       targetRows,
       (row) => {
         if (activeScope === "SP") {
-          if (row.hex_idx >= 0) selectedIndex = row.hex_idx;
-          camera.x = row.x;
-          camera.y = row.y;
+          const cIdx = syncSelectedHex(row.cd_mun);
+          if (cIdx < 0 && row.hex_idx >= 0) selectedIndex = row.hex_idx;
+          camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
+          camera.y = cIdx >= 0 ? (grid.cy[cIdx] ?? row.y) : row.y;
           camera.zoom = 2.8;
           const profile =
             cityByCd.get(row.cd_mun) ?? cityByNormName.get(normalizeSearchText(row.nome));

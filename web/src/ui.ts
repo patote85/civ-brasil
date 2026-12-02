@@ -421,11 +421,17 @@ export function buildTooltipHtml(
     formattedVal = formatPtBrCompact(rawValue, lensMeta.unit);
   }
 
+  const titleLine = h3Cell.startsWith("c1:")
+    ? `<div class="tooltip-title">${nomes || "Município"}</div>`
+    : `<div class="tooltip-title">H3 ${escapeHtml(h3Cell)}</div>`;
+  const subLine = h3Cell.startsWith("c1:")
+    ? `<div class="tooltip-muns">1 Hex = 1 Município · ${area.toFixed(1).replace(".", ",")} km²</div>`
+    : `<div class="tooltip-muns">${munIndices.length} ${munIndices.length === 1 ? "município" : "municípios"} · ${area.toFixed(1).replace(".", ",")} km²</div><div class="tooltip-muns">${nomes}</div>`;
+
   return [
-    `<div class="tooltip-title">H3 ${escapeHtml(h3Cell)}</div>`,
+    titleLine,
     `<div class="tooltip-val">${escapeHtml(lensMeta.civ_name)}: ${escapeHtml(formattedVal)}</div>`,
-    `<div class="tooltip-muns">${munIndices.length} ${munIndices.length === 1 ? "município" : "municípios"} · ${area.toFixed(1).replace(".", ",")} km²</div>`,
-    `<div class="tooltip-muns">${nomes}</div>`,
+    subLine,
   ].join("");
 }
 

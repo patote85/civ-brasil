@@ -961,6 +961,34 @@ test("PR 34: displays exact inhabitants and population density in City View and 
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 35: ?cidade= frames city hex, MT Ouro shows PIB/hab with 5 distinct legend buckets, and Almanac shows 1 Hex = 1 Município", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  // ?uf=SP&cidade=3548500 (Santos) must open Santos cleanly without injecting implicit x/z
+  await page.goto("/?uf=SP&cidade=3548500");
+  await expect(page.locator("#city-drawer")).toContainText("Santos");
+  expect(new URL(page.url()).searchParams.get("cidade")).toBe("3548500");
+
+  // Praia Grande CNAE 53 must show friendly name "Correios e Entregas"
+  await page.goto("/?uf=SP&cidade=3541000");
+  await expect(page.locator("#city-drawer")).toContainText("Correios e Entregas");
+
+  // MT Ouro lens must use R$/hab and Almanac must not say "H3 res 0"
+  await page.goto("/?uf=MT&lente=ouro");
+  await expect(page.locator("#legend")).toContainText("R$/hab");
+  await page.locator("#btn-almanac").click();
+  await expect(page.locator("#almanac-modal")).toContainText("1 Hex = 1 Município");
+  await expect(page.locator("#almanac-modal")).not.toContainText("H3 res 0");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

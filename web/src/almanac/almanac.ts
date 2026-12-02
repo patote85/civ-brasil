@@ -186,7 +186,11 @@ export function renderAlmanac(
   title.textContent = `Almanaque & Fontes · ${grid.uf}`;
   const sub = document.createElement("span");
   sub.className = "explorer-count";
-  sub.textContent = `${grid.hex_count} hexes H3 res ${grid.resolution} · ${grid.mun_count} municípios · ${grid.total_area_km2.toLocaleString("pt-BR")} km²`;
+  const gridDesc =
+    grid.mode === "cartogram-1to1" || grid.resolution === 0
+      ? "1 Hex = 1 Município"
+      : `H3 res ${grid.resolution}`;
+  sub.textContent = `${grid.hex_count} hexes (${gridDesc}) · ${grid.mun_count} municípios · ${grid.total_area_km2.toLocaleString("pt-BR")} km²`;
   titleWrap.append(title, sub);
 
   const closeBtn = document.createElement("button");

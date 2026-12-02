@@ -74,7 +74,7 @@ export const BRASIL_TOURS: readonly BrasilTour[] = [
     camY: 390,
     camZ: 1.35,
     narrative:
-      "Do Grande ABC a Campinas, São José dos Campos e Ribeirão Preto, a malha H3 res 5 revela o corredor industrial e tecnológico mais adensado do país.",
+      "Do Grande ABC a Campinas, São José dos Campos e Ribeirão Preto, a malha hexagonal revela o corredor industrial e tecnológico mais adensado do país.",
     sourceHint: "IBGE / SEADE · VAB Industrial",
   },
   {

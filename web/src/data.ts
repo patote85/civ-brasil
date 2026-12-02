@@ -759,6 +759,7 @@ export interface ExplorerRow {
   readonly pib_mil: number;
   readonly pib_pc: number | null;
   readonly vinculos: number | null;
+  readonly mat_superior?: number | null;
   readonly ideb_medio: number | null;
   readonly leitos: number | null;
   readonly idhm: number | null;
@@ -814,6 +815,7 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const pibCol = colArr("pib_mil");
     const pibPcCol = colArr("pib_pc");
     const vincCol = colArr("vinculos");
+    const matSupCol = colArr("mat_superior");
     const idebCol = colArr("ideb_medio");
     const leitosCol = colArr("leitos");
     const idhmCol = colArr("idhm");
@@ -857,6 +859,7 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         pib_mil: Number(pibCol[i] ?? 0),
         pib_pc: nullableNumber(pibPcCol[i]),
         vinculos: nullableNumber(vincCol[i]),
+        mat_superior: nullableNumber(matSupCol[i]),
         ideb_medio: nullableNumber(idebCol[i]),
         leitos: nullableNumber(leitosCol[i]),
         idhm: nullableNumber(idhmCol[i]),
@@ -904,6 +907,7 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       pib_mil: Number(entry.pib_mil ?? 0),
       pib_pc: nullableNumber(entry.pib_pc),
       vinculos: nullableNumber(entry.vinculos),
+      mat_superior: nullableNumber(entry.mat_superior),
       ideb_medio: nullableNumber(entry.ideb_medio),
       leitos: nullableNumber(entry.leitos),
       idhm: nullableNumber(entry.idhm),
