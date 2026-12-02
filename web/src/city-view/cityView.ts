@@ -86,10 +86,19 @@ export function renderCityView(
   header.append(titleWrap, actionsWrap);
   container.appendChild(header);
 
+  const densVal =
+    fullRow?.densidade_hab_km2 ??
+    (fullRow?.area_km2 && fullRow.area_km2 > 0 ? city.pop / fullRow.area_km2 : null);
+  const densStr =
+    densVal !== null && Number.isFinite(densVal)
+      ? `${densVal.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} hab/km²`
+      : "—";
+
   const yieldsGrid = document.createElement("div");
   yieldsGrid.className = "city-stats-grid";
   yieldsGrid.append(
-    makeStatCard("População", formatPtBrCompact(city.pop, "habitantes")),
+    makeStatCard("Habitantes (2022)", `${city.pop.toLocaleString("pt-BR")} hab.`),
+    makeStatCard("Densidade Pop.", densStr),
     makeStatCard("Ouro (PIB)", formatPtBrCompact(city.pib_mil, "R$ mil")),
     makeStatCard("Vínculos RAIS", formatPtBrCompact(city.vinculos, "vínculos")),
     makeStatCard("Estab. RAIS", formatPtBrCompact(city.estabelecimentos_rais, "estab")),

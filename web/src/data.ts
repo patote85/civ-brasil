@@ -754,6 +754,8 @@ export interface ExplorerRow {
   readonly y: number;
   readonly hex_idx: number;
   readonly pop: number;
+  readonly area_km2?: number | null;
+  readonly densidade_hab_km2?: number | null;
   readonly pib_mil: number;
   readonly pib_pc: number | null;
   readonly vinculos: number | null;
@@ -807,6 +809,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const yCol = colArr("y");
     const hexCol = colArr("hex_idx");
     const popCol = colArr("pop");
+    const areaCol = colArr("area_km2");
+    const densCol = colArr("densidade_hab_km2");
     const pibCol = colArr("pib_mil");
     const pibPcCol = colArr("pib_pc");
     const vincCol = colArr("vinculos");
@@ -848,6 +852,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         y: Number(yCol[i] ?? 350),
         hex_idx: Number(hexCol[i] ?? -1),
         pop: Number(popCol[i] ?? 0),
+        area_km2: nullableNumber(areaCol[i]),
+        densidade_hab_km2: nullableNumber(densCol[i]),
         pib_mil: Number(pibCol[i] ?? 0),
         pib_pc: nullableNumber(pibPcCol[i]),
         vinculos: nullableNumber(vincCol[i]),
@@ -893,6 +899,8 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       y: Number(entry.y ?? 350),
       hex_idx: Number(entry.hex_idx ?? -1),
       pop: Number(entry.pop ?? 0),
+      area_km2: nullableNumber(entry.area_km2),
+      densidade_hab_km2: nullableNumber(entry.densidade_hab_km2),
       pib_mil: Number(entry.pib_mil ?? 0),
       pib_pc: nullableNumber(entry.pib_pc),
       vinculos: nullableNumber(entry.vinculos),
