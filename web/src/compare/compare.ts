@@ -65,6 +65,7 @@ interface MetricSpec<T> {
   label: string;
   unit: string;
   lowerIsBetter?: boolean;
+  isSizeTotal?: boolean;
   get: (item: T) => number | null;
   format?: (val: number) => string;
 }
@@ -98,10 +99,10 @@ function buildCompareResult<T>(
         winner = "tie";
       } else if (lowerIsBetter ? valA < valB : valA > valB) {
         winner = "A";
-        winsA++;
+        if (!spec.isSizeTotal) winsA++;
       } else {
         winner = "B";
-        winsB++;
+        if (!spec.isSizeTotal) winsB++;
       }
     }
 
@@ -127,6 +128,7 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     key: "pop",
     label: "Habitantes (População 2022)",
     unit: "hab.",
+    isSizeTotal: true,
     get: (r) => r.pop,
     format: (v) => `${Math.round(v).toLocaleString("pt-BR")} hab.`,
   },
@@ -143,11 +145,12 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     key: "area_km2",
     label: "Área Territorial",
     unit: "km²",
+    isSizeTotal: true,
     get: (r) => r.area_km2 ?? null,
     format: (v) =>
       `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km²`,
   },
-  { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", get: (r) => r.pib_mil },
+  { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", isSizeTotal: true, get: (r) => r.pib_mil },
   { key: "pib_pc", label: "Ouro/hab (PIB per capita)", unit: "R$/hab", get: (r) => r.pib_pc },
   {
     key: "receita_pc",
@@ -169,7 +172,13 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     get: (r) => r.banda_larga_dens ?? null,
     format: (v) => `${v.toFixed(1).replace(".", ",")} /100`,
   },
-  { key: "vinculos", label: "Vínculos Formais (RAIS)", unit: "vínculos", get: (r) => r.vinculos },
+  {
+    key: "vinculos",
+    label: "Vínculos Formais (RAIS)",
+    unit: "vínculos",
+    isSizeTotal: true,
+    get: (r) => r.vinculos,
+  },
   {
     key: "ideb_medio",
     label: "Educação (IDEB)",
@@ -177,7 +186,7 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     get: (r) => r.ideb_medio,
     format: (v) => v.toFixed(1).replace(".", ","),
   },
-  { key: "leitos", label: "Saúde (Leitos CNES)", unit: "leitos", get: (r) => r.leitos },
+  { key: "leitos", label: "Saúde (Leitos CNES)", unit: "leitos", isSizeTotal: true, get: (r) => r.leitos },
   {
     key: "idhm",
     label: "Amenidades (IDHM 2010)",
@@ -214,6 +223,7 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     label: "Pressão Ambiental (Focos 2025 · menor melhor)",
     unit: "focos",
     lowerIsBetter: true,
+    isSizeTotal: true,
     get: (r) => r.focos_calor ?? null,
   },
   {
@@ -227,6 +237,7 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     key: "aerodromos_publicos",
     label: "Aeródromos Públicos (ANAC)",
     unit: "aeródromos",
+    isSizeTotal: true,
     get: (r) => r.aerodromos_publicos ?? null,
   },
   {
@@ -244,8 +255,8 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
 ];
 
 const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [
-  { key: "pop", label: "Cidadãos (População)", unit: "habitantes", get: (u) => u.pop },
-  { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", get: (u) => u.pib_mil },
+  { key: "pop", label: "Cidadãos (População)", unit: "habitantes", isSizeTotal: true, get: (u) => u.pop },
+  { key: "pib_mil", label: "Ouro Total (PIB)", unit: "R$ mil", isSizeTotal: true, get: (u) => u.pib_mil },
   {
     key: "pib_pc",
     label: "Ouro/hab (PIB per capita)",
@@ -256,6 +267,7 @@ const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [
     key: "mun_count",
     label: "Municípios",
     unit: "mun.",
+    isSizeTotal: true,
     get: (u) => u.mun_count,
     format: (v) => v.toLocaleString("pt-BR"),
   },
@@ -263,6 +275,7 @@ const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [
     key: "area_km2",
     label: "Área Territorial",
     unit: "km²",
+    isSizeTotal: true,
     get: (u) => u.area_km2,
     format: (v) => `${Math.round(v).toLocaleString("pt-BR")} km²`,
   },
@@ -274,6 +287,24 @@ const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [
     format: (v) => `${v.toFixed(1).replace(".", ",")} hab/km²`,
   },
 ];
+
+export function findSimilarCities(
+  target: ExplorerRow,
+  rows: readonly ExplorerRow[],
+  limit = 3,
+): ExplorerRow[] {
+  const targetPop = Math.max(1, target.pop);
+  return rows
+    .filter((r) => r.cd_mun !== target.cd_mun && r.pop > 0)
+    .map((r) => {
+      const sameUfFactor = target.uf && r.uf === target.uf ? 0.75 : 1;
+      const relDiff = (Math.abs(r.pop - targetPop) / targetPop) * sameUfFactor;
+      return { row: r, relDiff };
+    })
+    .sort((a, b) => a.relDiff - b.relDiff)
+    .slice(0, limit)
+    .map((entry) => entry.row);
+}
 
 export function compareMunicipalities(rowA: ExplorerRow, rowB: ExplorerRow): CompareResult {
   const labelA = rowA.uf ? `${rowA.nome} (${rowA.uf})` : rowA.nome;

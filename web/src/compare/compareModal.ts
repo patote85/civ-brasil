@@ -1,6 +1,6 @@
 import type { BrUfSummary } from "../br/brData";
 import { normalizeSearchText, type ExplorerRow } from "../data";
-import { compareMunicipalities, compareUfs, type CompareResult } from "./compare";
+import { compareMunicipalities, compareUfs, findSimilarCities, type CompareResult } from "./compare";
 
 export interface CompareModalOptions {
   readonly mode: "mun" | "uf";
@@ -50,6 +50,7 @@ function renderResultHtml(res: CompareResult): string {
         <span class="compare-score">${res.winsB} vitórias</span>
       </div>
     </div>
+    <p class="compare-fair-note" data-testid="compare-fair-note">Placar considera apenas indicadores per capita, proporcionais e de qualidade.</p>
     <div class="compare-metrics-list">${rowsHtml}</div>
   `;
 }
@@ -144,10 +145,27 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
           .join("");
 
     let bodyHtml = `<p class="city-empty">Dados insuficientes para comparação.</p>`;
+    let similarHtml = "";
     if (isMun) {
       const a = sortedMuns.find((m) => m.cd_mun === selMunA);
       const b = sortedMuns.find((m) => m.cd_mun === selMunB);
       if (a && b) bodyHtml = renderResultHtml(compareMunicipalities(a, b));
+      if (a) {
+        const similar = findSimilarCities(a, sortedMuns, 3);
+        if (similar.length > 0) {
+          similarHtml = `
+            <div class="compare-similar-bar" data-testid="compare-similar-bar">
+              <span class="compare-similar-label">Cidades com porte parecido:</span>
+              ${similar
+                .map(
+                  (m) =>
+                    `<button type="button" class="compare-similar-chip ${m.cd_mun === selMunB ? "active" : ""}" data-testid="compare-similar-chip" data-cd="${m.cd_mun}">${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</button>`,
+                )
+                .join("")}
+            </div>
+          `;
+        }
+      }
     } else {
       const a = sortedUfs.find((u) => u.uf === selUfA);
       const b = sortedUfs.find((u) => u.uf === selUfB);
@@ -180,9 +198,21 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
             <select class="compare-select" data-testid="compare-select-b">${optionsHtmlB}</select>
           </div>
         </div>
+        ${similarHtml}
         <div class="compare-body">${bodyHtml}</div>
       </div>
     `;
+
+    container.querySelectorAll<HTMLButtonElement>(".compare-similar-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cd = btn.dataset.cd;
+        if (!cd) return;
+        selMunB = cd;
+        filterB = "";
+        emitChange();
+        render();
+      });
+    });
 
     container.querySelector('[data-testid="compare-close-btn"]')?.addEventListener("click", options.onClose);
     container.querySelector('[data-testid="compare-mode-mun"]')?.addEventListener("click", () => {

@@ -1080,6 +1080,36 @@ test("PR 38: City View tabs filter sections cleanly and restore on Tudo", async 
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 39: fair per-capita compare shows fair note and jumps City B via similar cities", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&cidade=3531100");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+
+  await drawer.locator('[data-testid="btn-city-compare"]').click();
+  const cmpModal = page.locator("#compare-modal");
+  await expect(cmpModal).toBeVisible();
+  await expect(cmpModal.locator('[data-testid="compare-fair-note"]')).toBeVisible();
+
+  const similarBar = cmpModal.locator('[data-testid="compare-similar-bar"]');
+  await expect(similarBar).toContainText("Cidades com porte parecido:");
+  const firstChip = similarBar.locator('[data-testid="compare-similar-chip"]').first();
+  await expect(firstChip).toBeVisible();
+  const targetCd = await firstChip.getAttribute("data-cd");
+  expect(targetCd).toBeTruthy();
+
+  await firstChip.click();
+  await expect(cmpModal.locator('[data-testid="compare-select-b"]')).toHaveValue(targetCd ?? "");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
