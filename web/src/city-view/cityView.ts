@@ -7,6 +7,7 @@ import {
 } from "../data";
 import { mountTseElectionsSection } from "./eleicoesSection";
 import { attachCityTabs } from "./cityTabs";
+import { attachSheetHandle } from "./mobileSheet";
 
 function makeStatCard(label: string, value: string): HTMLElement {
   const card = document.createElement("div");
@@ -288,6 +289,7 @@ export function renderCityView(
   }
 
   attachCityTabs(container, yieldsGrid);
+  attachSheetHandle(container, onClose);
 
   const footer = document.createElement("footer");
   footer.className = "city-footer";

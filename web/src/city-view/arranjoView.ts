@@ -8,6 +8,7 @@ import {
 import { escapeHtml } from "../ui";
 import { attachCityTabs } from "./cityTabs";
 import { mountTseElectionsSection } from "./eleicoesSection";
+import { attachSheetHandle } from "./mobileSheet";
 
 export function renderArranjoView(
   container: HTMLElement,
@@ -88,6 +89,7 @@ export function renderArranjoView(
     </div>
   `;
 
+  attachSheetHandle(container, onClose);
   container.querySelector("#btn-close-arranjo")?.addEventListener("click", onClose);
   container.querySelector("#btn-arranjo-uf")?.addEventListener("click", () => {
     onSelectUf(primaryUf);
@@ -241,6 +243,7 @@ export function renderBrMunView(
     anchor.replaceWith(tseSection);
   }
   attachCityTabs(container, container.querySelector("#br-mun-hero-grid"));
+  attachSheetHandle(container, onClose);
 
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
   if (onCompare) {

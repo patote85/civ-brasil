@@ -1188,6 +1188,47 @@ test("PR 41: SP and all 27 UFs expose the exact same 22 lenses and Ouro = PIB pe
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 42: mobile bottom lens dock, 44px touch targets, and drag-to-close bottom sheet", async ({
+  page,
+}, testInfo) => {
+  if (testInfo.project.name !== "mobile-375x812") return;
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&cidade=3548500");
+  await expect(page.locator("#city-drawer")).toBeVisible();
+
+  const canvasBox = await page.locator("#map-canvas").boundingBox();
+  const lensbarBox = await page.locator(".lensbar").boundingBox();
+  if (!canvasBox || !lensbarBox) throw new Error("Missing canvas or lensbar box");
+  expect(lensbarBox.y).toBeGreaterThanOrEqual(canvasBox.y + canvasBox.height - 2);
+  expect(canvasBox.height).toBeGreaterThanOrEqual(520);
+
+  const searchBtnBox = await page.locator("#btn-search").boundingBox();
+  const moreLensBox = await page.locator('[data-testid="lens-more-btn"]').boundingBox();
+  const legendToggleBox = await page.locator(".legend-toggle-btn").boundingBox();
+  expect(searchBtnBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(moreLensBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(legendToggleBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  const handle = page.locator('[data-testid="city-sheet-handle"]');
+  await expect(handle).toBeVisible();
+  const hBox = await handle.boundingBox();
+  if (!hBox) throw new Error("Missing sheet handle box");
+
+  const startX = hBox.x + hBox.width / 2;
+  const startY = hBox.y + hBox.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX, startY + 120, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator("#city-drawer")).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
