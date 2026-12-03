@@ -1172,7 +1172,7 @@ test("PR 41: SP and all 27 UFs expose the exact same 22 lenses and Ouro = PIB pe
   await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Maior é melhor");
   await page.locator('[data-testid="lens-more-btn"]').click();
   const spCount = await page.locator('[data-testid="lens-popover"] [data-lens-id]').count();
-  expect(spCount).toBe(22);
+  expect(spCount).toBe(25);
 
   await page.goto("/?uf=MT&lente=ouro");
   await expect(legend).toContainText("PIB per capita");
@@ -1311,6 +1311,37 @@ test("PR 45: displays city seals, pins Minha Cidade shortcut, and runs Daily Cha
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 46 — lentes Censo 2022 no mapa e linha do tempo de turnos", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=BR&lente=crescimento");
+  await expect(page.locator("#legend")).toContainText("Crescimento");
+  await expect(page.locator("#legend")).toContainText("% a.a.");
+
+  await page.goto("/?uf=SP&lente=alfabetizacao");
+  await expect(page.locator("#legend")).toContainText("Alfabetização");
+  await expect(page.locator("#legend")).toContainText("%");
+
+  await page.goto("/?uf=SP&cidade=3509502");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  const timeline = drawer.locator('[data-testid="turn-timeline"]');
+  await expect(timeline).toBeVisible();
+  await expect(timeline).toContainText("2010");
+  await expect(timeline).toContainText("2022");
+  await expect(timeline).toContainText("2024–2026");
+
+  await drawer.locator('[data-testid="btn-timeline-growth"]').click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator("#legend")).toContainText("Crescimento");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

@@ -193,6 +193,12 @@ export function formatPtBrCompact(value: number, unit: string): string {
   if (unit === "%") {
     return `${value.toFixed(1).replace(".", ",")}%`;
   }
+  if (unit === "% a.a.") {
+    return `${value.toFixed(2).replace(".", ",")}% a.a.`;
+  }
+  if (unit === "anos") {
+    return `${value.toFixed(1).replace(".", ",")} anos`;
+  }
   if (unit === "índice") {
     return value.toFixed(3).replace(".", ",");
   }
@@ -257,6 +263,8 @@ export function getLensDirection(
     case "populacao":
     case "densidade":
     case "assistencia":
+    case "crescimento":
+    case "idade_mediana":
     case "maravilhas":
     case "producao":
     case "comida":
