@@ -989,6 +989,27 @@ test("PR 35: ?cidade= frames city hex, MT Ouro shows PIB/hab with 5 distinct leg
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 36: displays Legend v2 direction badge and distribution histogram bars", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  await page.goto("/?uf=SP&lente=ouro");
+  const legend = page.locator("#legend");
+  await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Maior é melhor");
+  await expect(legend.locator(".legend-hist-bar")).toHaveCount(5);
+
+  await page.goto("/?uf=SP&lente=descontentamento");
+  await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Menor é melhor");
+  await expect(legend.locator(".legend-hist-bar")).toHaveCount(5);
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

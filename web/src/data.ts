@@ -224,6 +224,51 @@ export function buildLegendBuckets(
   return stops;
 }
 
+export type LensDirectionKind = "higher" | "lower" | "neutral";
+
+export function getLensDirection(lensId: string): {
+  readonly kind: LensDirectionKind;
+  readonly label: string;
+} {
+  switch (lensId) {
+    case "descontentamento":
+    case "desigualdade":
+    case "saude_preventiva":
+    case "queimadas":
+    case "desmatamento":
+      return { kind: "lower", label: "▼ Menor é melhor" };
+    case "terreno":
+    case "clima":
+    case "cidadaos":
+    case "populacao":
+    case "densidade":
+    case "assistencia":
+    case "maravilhas":
+      return { kind: "neutral", label: "● Descritivo" };
+    default:
+      return { kind: "higher", label: "▲ Maior é melhor" };
+  }
+}
+
+export function computeLensHistogram(
+  lens: PositionalLensData,
+  bucketCount = 5,
+): { readonly counts: readonly number[]; readonly nullCount: number; readonly maxCount: number } {
+  const counts = new Array<number>(bucketCount).fill(0);
+  let nullCount = 0;
+  for (const val of lens.values) {
+    const idx = bucketIndexForValue(val, lens.breaks);
+    if (idx < 0) {
+      nullCount++;
+    } else {
+      const clamped = Math.min(idx, bucketCount - 1);
+      counts[clamped] = (counts[clamped] ?? 0) + 1;
+    }
+  }
+  const maxCount = Math.max(1, ...counts);
+  return { counts, nullCount, maxCount };
+}
+
 export function normalizeSearchText(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
