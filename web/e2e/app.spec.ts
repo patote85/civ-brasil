@@ -1255,6 +1255,28 @@ test("PR 43: unrest ramp ends in intense red and PNG export downloads with legen
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 44: displays fresh Censo 2022 indicators and Sem dado instead of false R$ 0 for Manaus C&T/hab", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=AM&cidade=1302603");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Manaus");
+  await expect(drawer).toContainText("Crescimento 2010–22");
+  await expect(drawer).toContainText("Idade Mediana");
+  await expect(drawer).toContainText("Alfabetização (15+)");
+  const cetCard = drawer.locator(".city-stat-card", { hasText: "C&T / hab (STN)" });
+  await expect(cetCard).toContainText("—");
+  await expect(cetCard).not.toContainText("R$ 0");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

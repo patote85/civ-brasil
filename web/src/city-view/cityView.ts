@@ -261,6 +261,24 @@ export function renderCityView(
       makeStatCard("Mort. Infantil", fmtOpt(fullRow.mortalidade_infantil, "/1k")),
       makeStatCard("Focos Calor (2025)", fmtOpt(fullRow.focos_calor, "focos")),
       makeStatCard("Bolsa Família", fmtOpt(fullRow.bf_familias, "famílias")),
+      makeStatCard(
+        "Crescimento 2010–22",
+        fullRow.crescimento_2010_2022_pct != null
+          ? `${fullRow.crescimento_2010_2022_pct.toFixed(2).replace(".", ",")}% a.a.`
+          : "Sem dado",
+      ),
+      makeStatCard(
+        "Idade Mediana",
+        fullRow.idade_mediana != null
+          ? `${fullRow.idade_mediana.toFixed(1).replace(".", ",")} anos`
+          : "Sem dado",
+      ),
+      makeStatCard(
+        "Alfabetização (15+)",
+        fullRow.alfabetizacao_pct != null
+          ? `${fullRow.alfabetizacao_pct.toFixed(1).replace(".", ",")}%`
+          : "Sem dado",
+      ),
     );
     natSection.appendChild(natGrid);
     container.appendChild(natSection);
