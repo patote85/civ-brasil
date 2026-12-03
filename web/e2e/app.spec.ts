@@ -1052,6 +1052,34 @@ test("PR 37: shows 3-step welcome card once, enables nationwide search from insi
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 38: City View tabs filter sections cleanly and restore on Tudo", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&cidade=3550308");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  const tabsBar = drawer.locator('[data-testid="city-tabs-bar"]');
+  await expect(tabsBar).toBeVisible();
+
+  const econSection = drawer.locator('.city-section[data-city-tab="econ"]').first();
+  const tseSection = drawer.locator('[data-testid="tse-elections-section"]');
+  await expect(econSection).toBeVisible();
+  await expect(tseSection).toBeVisible();
+
+  await drawer.locator('[data-testid="city-tab-civic"]').click();
+  await expect(tseSection).toBeVisible();
+  await expect(econSection).toBeHidden();
+
+  await drawer.locator('[data-testid="city-tab-all"]').click();
+  await expect(econSection).toBeVisible();
+  await expect(tseSection).toBeVisible();
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

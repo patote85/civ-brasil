@@ -6,6 +6,7 @@ import {
   type ExplorerRow,
 } from "../data";
 import { mountTseElectionsSection } from "./eleicoesSection";
+import { attachCityTabs } from "./cityTabs";
 
 function makeStatCard(label: string, value: string): HTMLElement {
   const card = document.createElement("div");
@@ -106,6 +107,7 @@ export function renderCityView(
   container.appendChild(yieldsGrid);
 
   const distSection = makeSection("Distritos Especializados (QL ≥ 2 · CNAE 2 dígitos)");
+  distSection.dataset.cityTab = "econ";
   if (city.districts.length === 0) {
     const empty = document.createElement("p");
     empty.className = "city-empty";
@@ -140,6 +142,7 @@ export function renderCityView(
   container.appendChild(distSection);
 
   const citSection = makeSection("Cidadãos por Setor (RAIS)");
+  citSection.dataset.cityTab = "econ";
   if (city.citizens.length === 0) {
     const empty = document.createElement("p");
     empty.className = "city-empty";
@@ -175,6 +178,7 @@ export function renderCityView(
   container.appendChild(citSection);
 
   const eduSection = makeSection("Ciência & Educação (INEP)");
+  eduSection.dataset.cityTab = "social";
   const eduGrid = document.createElement("div");
   eduGrid.className = "city-stats-grid";
   eduGrid.append(
@@ -191,6 +195,7 @@ export function renderCityView(
   container.appendChild(eduSection);
 
   const healthSection = makeSection("Saúde (CNES)");
+  healthSection.dataset.cityTab = "social";
   const healthGrid = document.createElement("div");
   healthGrid.className = "city-stats-grid";
   healthGrid.append(
@@ -202,6 +207,7 @@ export function renderCityView(
   container.appendChild(healthSection);
 
   const infraSection = makeSection("Infraestrutura & Energia");
+  infraSection.dataset.cityTab = "social";
   const infraGrid = document.createElement("div");
   infraGrid.className = "city-stats-grid";
   infraGrid.append(
@@ -214,6 +220,7 @@ export function renderCityView(
 
   if (city.sensitive) {
     const sensSection = makeSection("Indicadores Cívicos, IDHM (2010) & SSP-SP (2025)");
+    sensSection.dataset.cityTab = "social";
     const sensGrid = document.createElement("div");
     sensGrid.className = "city-stats-grid";
     const idhmStr =
@@ -233,6 +240,7 @@ export function renderCityView(
 
   if (fullRow) {
     const natSection = makeSection("Indicadores Nacionais (Fontes Oficiais)");
+    natSection.dataset.cityTab = "econ";
     const natGrid = document.createElement("div");
     natGrid.className = "city-stats-grid";
     const fmtOpt = (val: number | null | undefined, unit: string): string => {
@@ -261,6 +269,7 @@ export function renderCityView(
 
   if (conselheiros && conselheiros.length > 0) {
     const advSection = makeSection("Conselheiros do Civ");
+    advSection.dataset.cityTab = "civic";
     const advList = document.createElement("ul");
     advList.className = "city-list";
     advList.dataset.testid = "conselheiros-list";
@@ -277,6 +286,8 @@ export function renderCityView(
     advSection.appendChild(advList);
     container.appendChild(advSection);
   }
+
+  attachCityTabs(container, yieldsGrid);
 
   const footer = document.createElement("footer");
   footer.className = "city-footer";
