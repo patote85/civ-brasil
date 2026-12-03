@@ -13,6 +13,17 @@ const UNSUPPORTED_CARTOGRAM_LENSES = new Set([
   "maravilhas",
 ]);
 
+const LEGACY_LENS_ALIASES: Readonly<Record<string, string>> = {
+  ciencia_educacao: "ciencia",
+  desenvolvimento: "amenidades",
+  populacao: "cidadaos",
+};
+
+export function resolveLensAlias(lensId: string | null): string | null {
+  if (!lensId) return null;
+  return LEGACY_LENS_ALIASES[lensId] ?? lensId;
+}
+
 export function isCartogramLensSupported(lensId: string): boolean {
   return !UNSUPPORTED_CARTOGRAM_LENSES.has(lensId);
 }

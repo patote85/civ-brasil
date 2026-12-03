@@ -61,7 +61,11 @@ import {
   renderStatus,
   renderYieldsBar,
 } from "./ui";
-import { buildCartogramLens, isCartogramLensSupported } from "./cartogram/cartogramLens";
+import {
+  buildCartogramLens,
+  isCartogramLensSupported,
+  resolveLensAlias,
+} from "./cartogram/cartogramLens";
 import {
   markWelcomeDismissed,
   renderWelcomeCard,
@@ -634,10 +638,10 @@ async function bootstrap(): Promise<void> {
         nextSubtitle = "Brasil · 27 UFs · H3 res 3";
         nextScopeBtnLabel = "Explorar SP";
       } else if (normalized === "SP") {
-        await ensureSpLoaded();
-        if (mySeq !== loadSeq || !spGrid || !spLensIndex) return;
+        const [, idx] = await Promise.all([ensureSpLoaded(), ensureBrLensIndexLoaded()]);
+        if (mySeq !== loadSeq || !spGrid) return;
         nextGrid = spGrid;
-        nextLensIndex = spLensIndex;
+        nextLensIndex = { uf: "SP", lenses: idx.lenses };
         nextSubtitle = "São Paulo · 1 Hex = 1 Município";
         nextScopeBtnLabel = "Brasil (27 UFs)";
       } else if (normalized in BR_UF_NAMES) {
@@ -703,8 +707,7 @@ async function bootstrap(): Promise<void> {
       renderYieldsBar(yieldsBar, grid);
       renderer.resize();
 
-      const mappedLensId =
-        preferredLensId === "populacao" && normalized !== "SP" ? "cidadaos" : preferredLensId;
+      const mappedLensId = resolveLensAlias(preferredLensId);
       const nextLens =
         mappedLensId && lensIndex.lenses.some((l) => l.id === mappedLensId)
           ? mappedLensId

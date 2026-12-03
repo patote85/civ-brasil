@@ -44,11 +44,11 @@ test("renders SP hex map, switches all lenses with notes, opens City View and Ex
 
   // Verify sensitive lens mandatory notes
   await page.locator('[data-testid="lens-more-btn"]').click();
-  await page.locator('[data-testid="lens-popover"] [data-lens-id="desenvolvimento"]').click();
+  await page.locator('[data-testid="lens-popover"] [data-lens-id="amenidades"]').click();
   await expect(page.locator("#legend")).toContainText("2010");
   await page.locator('[data-testid="lens-more-btn"]').click();
   await page.locator('[data-testid="lens-popover"] [data-lens-id="descontentamento"]').click();
-  await expect(page.locator("#legend")).toContainText("subnotificação");
+  await expect(page.locator("#legend")).toContainText("flag < 20k hab");
 
   // Search for São José dos Campos and verify City View opens
   await page.locator("#btn-search").click();
@@ -116,9 +116,9 @@ test("restores shareable URL state (lens, Civ mode, and City View)", async ({ pa
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-  await page.goto("/?lente=distritos&modo=civ&cidade=3549904");
+  await page.goto("/?lente=amenidades&modo=civ&cidade=3549904");
   await expect(page.locator("#btn-mode")).toHaveText("Modo: Civ");
-  await expect(page.locator("#legend")).toContainText("Distritos");
+  await expect(page.locator("#legend")).toContainText("Amenidades");
   const cityDrawer = page.locator("#city-drawer");
   await expect(cityDrawer).toBeVisible();
   await expect(cityDrawer).toContainText("São José dos Campos");
@@ -1153,6 +1153,37 @@ test("PR 40: frames city links, hides empty SP Comida, formats Zero bucket, Desc
   await expect(legend).toContainText("Zero");
   await expect(legend).not.toContainText("0 – 0");
   await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Descritivo");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+test("PR 41: SP and all 27 UFs expose the exact same 22 lenses and Ouro = PIB per capita (R$/hab)", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&lente=ouro");
+  const legend = page.locator("#legend");
+  await expect(legend).toContainText("PIB per capita");
+  await expect(legend).toContainText("R$/hab");
+  await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Maior é melhor");
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  const spCount = await page.locator('[data-testid="lens-popover"] [data-lens-id]').count();
+  expect(spCount).toBe(22);
+
+  await page.goto("/?uf=MT&lente=ouro");
+  await expect(legend).toContainText("PIB per capita");
+  await expect(legend).toContainText("R$/hab");
+  await page.locator('[data-testid="lens-more-btn"]').click();
+  const mtCount = await page.locator('[data-testid="lens-popover"] [data-lens-id]').count();
+  expect(mtCount).toBe(spCount);
+
+  // Legacy SP lens alias (?lente=desenvolvimento -> amenidades)
+  await page.goto("/?uf=SP&lente=desenvolvimento");
+  await expect(legend).toContainText("Amenidades");
 
   expect(consoleErrors).toEqual([]);
 });
