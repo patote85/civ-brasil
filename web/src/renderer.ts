@@ -400,7 +400,7 @@ export class HexMapRenderer {
             if (!isTerrainLens) {
               this.traceHex(sctx, ox, oy, worldScale * 1.015, offsets);
               sctx.fillStyle = colorForValue(value, lensData.breaks, lensMeta.palette, mode);
-              sctx.globalAlpha = dimmed ? 0.14 : 0.56;
+              sctx.globalAlpha = dimmed ? 0.14 : 0.26;
               sctx.fill();
             }
 

@@ -1,7 +1,9 @@
 import { BIOME_ORDER, BIOME_STYLES } from "./art/terrain";
 import {
   buildLegendBuckets,
+  computeLensHistogram,
   formatPtBrCompact,
+  getLensDirection,
   NO_DATA_COLOR,
   type LensMetadata,
   type PositionalLensData,
@@ -292,16 +294,24 @@ export function renderLegend(
 
   header.append(title, headerControls);
 
+  const dirInfo = getLensDirection(lensMeta.id);
   const sub = document.createElement("div");
   sub.className = "legend-sub";
+  const dirBadge = document.createElement("span");
+  dirBadge.className = `legend-dir legend-dir-${dirInfo.kind}`;
+  dirBadge.dataset.testid = "legend-direction";
+  dirBadge.textContent = dirInfo.label;
+
+  const subText = document.createElement("span");
   if (lockedBucket !== null) {
-    sub.textContent = "Filtro ativo no mapa · clique na faixa para limpar";
+    subText.textContent = "Filtro ativo · clique na faixa para limpar";
   } else {
-    sub.textContent =
+    subText.textContent =
       lensMeta.id === "terreno"
-        ? "Clique em um bioma para filtrar no mapa"
-        : `Unidade: ${lensMeta.unit} · clique na faixa para filtrar`;
+        ? "Clique em um bioma para filtrar"
+        : `Unidade: ${lensMeta.unit} · clique para filtrar`;
   }
+  sub.append(dirBadge, subText);
 
   const list = document.createElement("ul");
   list.className = "legend-items";
@@ -334,8 +344,19 @@ export function renderLegend(
   };
 
   if (lensMeta.id === "terreno") {
+    const biomeCounts = new Array<number>(BIOME_ORDER.length).fill(0);
+    for (const v of lensData.values) {
+      if (v !== null) {
+        const bi = Math.round(v);
+        if (bi >= 0 && bi < biomeCounts.length) {
+          biomeCounts[bi] = (biomeCounts[bi] ?? 0) + 1;
+        }
+      }
+    }
+    const maxBiome = Math.max(1, ...biomeCounts);
     BIOME_ORDER.forEach((biomeId, idx) => {
       const style = BIOME_STYLES[biomeId];
+      const count = biomeCounts[idx] ?? 0;
       const item = document.createElement("li");
       bindBucketItem(item, idx);
 
@@ -344,14 +365,28 @@ export function renderLegend(
       swatch.style.backgroundColor = style.base;
 
       const label = document.createElement("span");
+      label.className = "legend-label";
       label.textContent = style.label;
 
-      item.append(swatch, label);
+      const histWrap = document.createElement("span");
+      histWrap.className = "legend-hist";
+      const bar = document.createElement("span");
+      bar.className = "legend-hist-bar";
+      bar.style.width = `${Math.round((count / maxBiome) * 100)}%`;
+      bar.style.backgroundColor = style.base;
+      const cnt = document.createElement("span");
+      cnt.className = "legend-hist-count";
+      cnt.textContent = String(count);
+      histWrap.append(bar, cnt);
+
+      item.append(swatch, label, histWrap);
       list.appendChild(item);
     });
   } else {
     const buckets = buildLegendBuckets(lensData, lensMeta.palette, mode);
+    const hist = computeLensHistogram(lensData, buckets.length);
     buckets.forEach((bucket, idx) => {
+      const count = hist.counts[idx] ?? 0;
       const item = document.createElement("li");
       bindBucketItem(item, idx);
 
@@ -360,21 +395,37 @@ export function renderLegend(
       swatch.style.backgroundColor = bucket.color;
 
       const label = document.createElement("span");
+      label.className = "legend-label";
       label.textContent = bucket.label;
 
-      item.append(swatch, label);
+      const histWrap = document.createElement("span");
+      histWrap.className = "legend-hist";
+      const bar = document.createElement("span");
+      bar.className = "legend-hist-bar";
+      bar.style.width = `${Math.round((count / hist.maxCount) * 100)}%`;
+      bar.style.backgroundColor = bucket.color;
+      const cnt = document.createElement("span");
+      cnt.className = "legend-hist-count";
+      cnt.textContent = String(count);
+      histWrap.append(bar, cnt);
+
+      item.append(swatch, label, histWrap);
       list.appendChild(item);
     });
 
-    if (lensData.values.some((v) => v === null)) {
+    if (hist.nullCount > 0) {
       const emptyItem = document.createElement("li");
       emptyItem.className = "legend-item";
       const swatch = document.createElement("span");
       swatch.className = "legend-swatch";
       swatch.style.backgroundColor = NO_DATA_COLOR;
       const label = document.createElement("span");
+      label.className = "legend-label";
       label.textContent = "Sem dado";
-      emptyItem.append(swatch, label);
+      const cnt = document.createElement("span");
+      cnt.className = "legend-hist-count";
+      cnt.textContent = String(hist.nullCount);
+      emptyItem.append(swatch, label, cnt);
       list.appendChild(emptyItem);
     }
   }
