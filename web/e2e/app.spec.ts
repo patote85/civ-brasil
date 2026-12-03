@@ -1229,6 +1229,32 @@ test("PR 42: mobile bottom lens dock, 44px touch targets, and drag-to-close bott
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 43: unrest ramp ends in intense red and PNG export downloads with legend", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=BR&lente=descontentamento");
+  const lastSwatch = page.locator("#legend .legend-swatch").nth(4);
+  await expect(lastSwatch).toBeAttached();
+  const bg = await lastSwatch.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).toBe("rgb(220, 38, 38)");
+
+  await page.goto("/?uf=MT&lente=ouro");
+  await expect(page.locator("#legend")).toContainText("PIB per capita");
+  await page.locator("#btn-share-menu").click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#btn-png").click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("civ-brasil-mt-ouro.png");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

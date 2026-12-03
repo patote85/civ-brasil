@@ -118,8 +118,8 @@ const PALETTES: Record<string, { atlas: readonly string[]; civ: readonly string[
     civ: ["#243635", "#296b62", "#17c78c", "#7aedc0", "#dcfff0"],
   },
   unrest: {
-    atlas: ["#1f1c26", "#5c2734", "#991b1b", "#ef4444", "#fecaca"],
-    civ: ["#292430", "#6b2e3d", "#ad2424", "#f55353", "#ffd6d6"],
+    atlas: ["#263240", "#4b5e73", "#d97706", "#ea580c", "#dc2626"],
+    civ: ["#293845", "#516478", "#d97706", "#ea580c", "#dc2626"],
   },
 };
 

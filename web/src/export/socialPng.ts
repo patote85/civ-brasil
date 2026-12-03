@@ -1,9 +1,13 @@
+import type { PaletteStop } from "../data";
+
 export interface SocialPngMeta {
   readonly scopeLabel: string;
   readonly lensCivName: string;
   readonly lensBrName: string;
   readonly sourceLabel: string;
   readonly anoRef: number;
+  readonly legendStops?: readonly PaletteStop[];
+  readonly directionLabel?: string;
 }
 
 export function composeSocialPng(
@@ -37,6 +41,45 @@ export function composeSocialPng(
   const dx = (W - drawW) / 2;
   const dy = mapTop + (mapH - drawH) / 2;
   ctx.drawImage(sourceCanvas, dx, dy, drawW, drawH);
+
+  // Legend overlay inside PNG
+  if (meta.legendStops && meta.legendStops.length > 0) {
+    const stops = meta.legendStops.slice(0, 8);
+    const hasDir = Boolean(meta.directionLabel);
+    const boxW = 320;
+    const rowH = 24;
+    const boxH = 38 + (hasDir ? 20 : 0) + stops.length * rowH + 12;
+    const bx = 24;
+    const by = H - FOOTER_H - boxH - 18;
+
+    ctx.fillStyle = "rgba(10, 16, 25, 0.90)";
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeStyle = "#263b54";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, by, boxW, boxH);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "700 14px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`${meta.lensCivName} · ${meta.lensBrName}`, bx + 14, by + 24);
+
+    let y = by + 44;
+    if (meta.directionLabel) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+      ctx.fillText(meta.directionLabel, bx + 14, y);
+      y += 20;
+    }
+
+    for (const stop of stops) {
+      ctx.fillStyle = stop.color;
+      ctx.fillRect(bx + 14, y - 12, 14, 14);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "500 13px system-ui, -apple-system, sans-serif";
+      ctx.fillText(stop.label, bx + 36, y);
+      y += rowH;
+    }
+  }
 
   // Editorial Header
   ctx.fillStyle = "#0f1826";

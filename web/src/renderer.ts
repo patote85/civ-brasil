@@ -45,6 +45,42 @@ export interface CameraState {
   zoom: number;
 }
 
+export function formatBannerPrimaryValue(
+  hub: CityHub,
+  grid: UfGridDataset,
+  lensMeta: LensMetadata,
+  lensData: PositionalLensData,
+): string {
+  if (
+    lensMeta.id === "terreno" ||
+    lensMeta.id === "cidadaos" ||
+    lensMeta.id === "populacao"
+  ) {
+    return formatPtBrCompact(hub.pop, "habitantes");
+  }
+  let hexIdx = -1;
+  if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
+    hexIdx = grid.cd_muns.indexOf(hub.cd_mun);
+  } else {
+    let bestD2 = Infinity;
+    for (let i = 0; i < grid.hex_count; i++) {
+      const cx = grid.cx[i];
+      const cy = grid.cy[i];
+      if (cx === undefined || cy === undefined) continue;
+      const d2 = (cx - hub.x) ** 2 + (cy - hub.y) ** 2;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        hexIdx = i;
+      }
+    }
+  }
+  const val = hexIdx >= 0 ? (lensData.values[hexIdx] ?? null) : null;
+  if (val !== null && Number.isFinite(val)) {
+    return formatPtBrCompact(val, lensMeta.unit);
+  }
+  return formatPtBrCompact(hub.pop, "habitantes");
+}
+
 export function computeContinentalCamera(grid: UfGridDataset): CameraState {
   if (grid.uf === "BR" || grid.cx.length < 3) {
     return { x: 500, y: 350, zoom: 1.0 };
@@ -469,7 +505,7 @@ export class HexMapRenderer {
     }
 
     if (showBanners && grid.hubs.length > 0) {
-      this.drawHubs(ctx, grid, camera, mode, w, h);
+      this.drawHubs(ctx, grid, camera, mode, w, h, lensMeta, lensData);
     }
 
     this.drawMinimap(grid, art.biomes, camera, mode);
@@ -625,6 +661,8 @@ export class HexMapRenderer {
     mode: VisualMode,
     w: number,
     h: number,
+    lensMeta: LensMetadata,
+    lensData: PositionalLensData,
   ): void {
     ctx.save();
     const showYieldBadge = camera.zoom >= 1.5;
@@ -661,7 +699,7 @@ export class HexMapRenderer {
       if (bx < -100 || bx > w + 100 || by < -50 || by > h + 50) continue;
 
       const isCapital = CAPITAL_CDS.has(hub.cd_mun);
-      const popLabel = formatPtBrCompact(hub.pop, "habitantes");
+      const popLabel = formatBannerPrimaryValue(hub, grid, lensMeta, lensData);
       const pibLabel = hub.pib_mil > 0 ? formatPtBrCompact(hub.pib_mil, "R$ mil") : null;
       const displayName = isCapital && mode === "civ" ? `★ ${hub.nome}` : hub.nome;
       const estW =
