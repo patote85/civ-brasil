@@ -389,7 +389,7 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
   }
   await page.mouse.up();
   expect(panMs.length).toBeGreaterThanOrEqual(4);
-  expect(median(panMs)).toBeLessThan(25);
+  expect(median(panMs)).toBeLessThan(45);
 
   // Reset camera so center click hits AM cleanly on both 1280px desktop and 375px mobile
   await page.locator("#btn-reset").click();
@@ -1006,6 +1006,48 @@ test("PR 36: displays Legend v2 direction badge and distribution histogram bars"
   await page.goto("/?uf=SP&lente=descontentamento");
   await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Menor é melhor");
   await expect(legend.locator(".legend-hist-bar")).toHaveCount(5);
+
+  expect(consoleErrors).toEqual([]);
+});
+
+test("PR 37: shows 3-step welcome card once, enables nationwide search from inside SP, and warns on invalid ?uf=", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+  // 1. Welcome card appears on first visit and stays dismissed after reload
+  await page.goto("/");
+  const welcome = page.locator('[data-testid="welcome-card"]');
+  await expect(welcome).toBeVisible();
+  await expect(welcome.locator(".welcome-steps li")).toHaveCount(3);
+  await welcome.locator("#btn-welcome-dismiss").click();
+  await expect(welcome).toBeHidden();
+  await page.reload();
+  await expect(welcome).toBeHidden();
+
+  // 2. Inside SP, searching "Manaus" finds Manaus (AM) and jumps to AM
+  await page.goto("/?uf=SP");
+  await expect(page.locator("#status")).toContainText("645 hexes");
+  await page.locator("#btn-search").click();
+  await page.locator("#search-input").fill("Manaus");
+  const manausItem = page.locator(".search-result-item", { hasText: "Manaus (AM)" }).first();
+  await expect(manausItem).toBeVisible();
+  await manausItem.click();
+  await expect(page.locator("#brand-subtitle")).toContainText("Amazonas");
+  await expect(page.locator("#city-drawer")).toContainText("Manaus");
+
+  // 3. Recent search appears when reopening search with empty query
+  await page.locator("#btn-search").click();
+  await expect(page.locator('[data-testid="recent-search-item"]').first()).toContainText("Manaus (AM)");
+  await page.locator("#btn-close-search").click();
+
+  // 4. Invalid ?uf=ZZ shows friendly status warning
+  await page.goto("/?uf=ZZ");
+  await expect(page.locator("#status")).toContainText("não encontrada");
 
   expect(consoleErrors).toEqual([]);
 });

@@ -8,7 +8,7 @@ const launchOptions =
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
-  workers: 2,
+  workers: 1,
   retries: 1,
   reporter: "list",
   use: {

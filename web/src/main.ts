@@ -62,6 +62,11 @@ import {
   renderYieldsBar,
 } from "./ui";
 import { buildCartogramLens } from "./cartogram/cartogramLens";
+import {
+  markWelcomeDismissed,
+  renderWelcomeCard,
+  shouldShowWelcome,
+} from "./onboarding/welcomeCard";
 import { parseUrlState, serializeUrlState, type PointsMode } from "./url-state/urlState";
 
 const GRID_URL = "/data/br/cartogram/sp.json";
@@ -648,6 +653,7 @@ async function bootstrap(): Promise<void> {
         nextSubtitle = `${BR_UF_NAMES[normalized] ?? normalized} · 1 Hex = 1 Município`;
         nextScopeBtnLabel = "← Brasil (Res 3)";
       } else {
+        renderStatus(status, `UF "${targetUf}" não encontrada. Exibindo Brasil.`, true);
         return;
       }
 
@@ -706,6 +712,7 @@ async function bootstrap(): Promise<void> {
   };
 
   try {
+    const initialRawUf = new URLSearchParams(window.location.search).get("uf");
     const hasExplicitCamera =
       initialUrlState.camX !== null ||
       initialUrlState.camY !== null ||
@@ -751,7 +758,18 @@ async function bootstrap(): Promise<void> {
         selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
         openBrMunView(restoredRow);
         redraw();
+      } else {
+        renderStatus(status, `Município "${initialUrlState.cityCd}" não encontrado.`, true);
       }
+    }
+    if (
+      initialRawUf &&
+      initialRawUf.toUpperCase() !== "BR" &&
+      !(initialRawUf.toUpperCase() in BR_UF_NAMES)
+    ) {
+      renderStatus(status, `UF "${initialRawUf}" não encontrada. Exibindo Brasil.`, true);
+    } else if (activeScope === "BR" && initialUrlState.cityCd) {
+      renderStatus(status, `Selecione uma UF ou busque o município "${initialUrlState.cityCd}".`, true);
     } else if (initialUrlState.arranjoSlug) {
       const loaded = await ensureBrExplorerLoaded();
       const restoredArr = loaded.arranjos?.arranjos.find(
@@ -760,6 +778,27 @@ async function bootstrap(): Promise<void> {
       if (restoredArr) {
         openArranjoView(restoredArr);
       }
+    }
+
+    const welcomeCard = document.getElementById("welcome-card");
+    if (welcomeCard && shouldShowWelcome(window.location.search, window.localStorage)) {
+      const dismissWelcome = (): void => {
+        welcomeCard.classList.add("hidden");
+        markWelcomeDismissed(window.localStorage);
+      };
+      renderWelcomeCard(welcomeCard, {
+        onExploreLenses: () => {
+          document.querySelector<HTMLButtonElement>('[data-testid="lens-more-btn"]')?.click();
+        },
+        onOpenSearch: () => {
+          btnSearch.click();
+        },
+        onOpenTours: () => {
+          btnTours.click();
+        },
+        onDismiss: dismissWelcome,
+      });
+      welcomeCard.classList.remove("hidden");
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -1201,26 +1240,65 @@ async function bootstrap(): Promise<void> {
     link.click();
   });
 
+  const RECENT_SEARCHES_KEY = "civbr_recent_searches";
+  const loadRecentSearches = (): { cd_mun: string; nome: string; uf: string }[] => {
+    try {
+      const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as unknown;
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (x): x is { cd_mun: string; nome: string; uf: string } =>
+          typeof x === "object" &&
+          x !== null &&
+          typeof (x as Record<string, unknown>).cd_mun === "string" &&
+          typeof (x as Record<string, unknown>).nome === "string" &&
+          typeof (x as Record<string, unknown>).uf === "string",
+      );
+    } catch {
+      return [];
+    }
+  };
+  const saveRecentSearch = (row: { cd_mun: string; nome: string; uf: string }): void => {
+    try {
+      const prev = loadRecentSearches().filter((r) => r.cd_mun !== row.cd_mun);
+      window.localStorage.setItem(
+        RECENT_SEARCHES_KEY,
+        JSON.stringify([{ cd_mun: row.cd_mun, nome: row.nome, uf: row.uf }, ...prev].slice(0, 5)),
+      );
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const renderSearchList = (query: string): void => {
-    if (activeScope === "BR" && query.trim().length > 0) {
+    if (query.trim().length > 0) {
       const targetQuery = query;
       void ensureBrExplorerLoaded().then((loaded) => {
-        if (activeScope !== "BR" || searchInput.value !== targetQuery) return;
-        const brMatches = loaded.explorer ? searchBrExplorer(loaded.explorer, targetQuery, 25) : [];
+        if (searchInput.value !== targetQuery) return;
+        const allMatches = loaded.explorer ? searchBrExplorer(loaded.explorer, targetQuery, 40) : [];
+        const prioritized =
+          activeScope !== "BR"
+            ? [
+                ...allMatches.filter((r) => r.uf === activeScope),
+                ...allMatches.filter((r) => r.uf !== activeScope),
+              ].slice(0, 25)
+            : allMatches.slice(0, 25);
+
         searchResults.replaceChildren();
-        if (brMatches.length === 0) {
+        if (prioritized.length === 0) {
           const empty = document.createElement("li");
           empty.className = "search-result-item";
           empty.textContent = "Nenhum município encontrado.";
           searchResults.appendChild(empty);
           return;
         }
-        for (const row of brMatches) {
+        for (const row of prioritized) {
           const li = document.createElement("li");
           li.className = "search-result-item";
           li.tabIndex = 0;
           const nameSpan = document.createElement("span");
-          nameSpan.textContent = `${row.nome} (${row.uf})`;
+          nameSpan.textContent = `${row.nome} (${row.uf ?? ""})`;
           const popSpan = document.createElement("span");
           popSpan.textContent = `${Math.round(row.pop).toLocaleString("pt-BR")} hab.`;
           li.append(nameSpan, popSpan);
@@ -1228,7 +1306,8 @@ async function bootstrap(): Promise<void> {
             searchModal.classList.add("hidden");
             const targetUf = row.uf;
             if (!targetUf || !(targetUf in BR_UF_NAMES)) return;
-            void loadScope(targetUf, activeLensMeta?.id ?? null).then(() => {
+            saveRecentSearch({ cd_mun: row.cd_mun, nome: row.nome, uf: targetUf });
+            const openSelected = (): void => {
               const cIdx = syncSelectedHex(row.cd_mun);
               if (cIdx < 0 && row.hex_idx >= 0) selectedIndex = row.hex_idx;
               camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
@@ -1243,7 +1322,12 @@ async function bootstrap(): Promise<void> {
                 openBrMunView(row);
               }
               redraw();
-            });
+            };
+            if (activeScope === targetUf) {
+              openSelected();
+            } else {
+              void loadScope(targetUf, activeLensMeta?.id ?? null).then(openSelected);
+            }
           };
           li.addEventListener("click", selectBrMatch);
           li.addEventListener("keydown", (ev) => {
@@ -1255,9 +1339,56 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    const matches = searchMunicipalities(grid, query, 25);
     searchResults.replaceChildren();
-    if (matches.length === 0) {
+    const recents = loadRecentSearches();
+    if (recents.length > 0) {
+      const recHeader = document.createElement("li");
+      recHeader.className = "search-section-label";
+      recHeader.textContent = "Buscas recentes";
+      searchResults.appendChild(recHeader);
+      for (const rec of recents) {
+        const li = document.createElement("li");
+        li.className = "search-result-item";
+        li.dataset.testid = "recent-search-item";
+        li.tabIndex = 0;
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = `${rec.nome} (${rec.uf})`;
+        const tagSpan = document.createElement("span");
+        tagSpan.textContent = "Recente";
+        li.append(nameSpan, tagSpan);
+        const jumpRecent = (): void => {
+          searchModal.classList.add("hidden");
+          void ensureBrExplorerLoaded().then((loaded) => {
+            const row = loaded.explorer?.municipios.find((m) => m.cd_mun === rec.cd_mun);
+            if (!row) return;
+            const runOpen = (): void => {
+              const cIdx = syncSelectedHex(row.cd_mun);
+              camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
+              camera.y = cIdx >= 0 ? (grid.cy[cIdx] ?? row.y) : row.y;
+              camera.zoom = 2.8;
+              if (rec.uf === "SP") {
+                const profile = cityByCd.get(row.cd_mun);
+                if (profile) openCityView(profile);
+                else openBrMunView(row);
+              } else {
+                openBrMunView(row);
+              }
+              redraw();
+            };
+            if (activeScope === rec.uf) runOpen();
+            else void loadScope(rec.uf, activeLensMeta?.id ?? null).then(runOpen);
+          });
+        };
+        li.addEventListener("click", jumpRecent);
+        li.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") jumpRecent();
+        });
+        searchResults.appendChild(li);
+      }
+    }
+
+    const matches = searchMunicipalities(grid, query, 20);
+    if (matches.length === 0 && recents.length === 0) {
       const empty = document.createElement("li");
       empty.className = "search-result-item";
       empty.textContent = "Nenhum município encontrado.";
@@ -1270,9 +1401,9 @@ async function bootstrap(): Promise<void> {
       li.tabIndex = 0;
       const nameSpan = document.createElement("span");
       nameSpan.textContent = match.nome;
-      const h3Span = document.createElement("span");
-      h3Span.textContent = grid.h3[match.hexIndex] ?? "";
-      li.append(nameSpan, h3Span);
+      const scopeSpan = document.createElement("span");
+      scopeSpan.textContent = activeScope === "BR" ? "Visão UF" : activeScope;
+      li.append(nameSpan, scopeSpan);
       const selectMatch = (): void => {
         selectedIndex = match.hexIndex;
         camera.x = match.x;
