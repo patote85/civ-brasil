@@ -347,3 +347,52 @@ export function renderDailyChallengeModal(
   };
   render();
 }
+
+export function attachTurnTimeline(
+  container: HTMLElement,
+  row: ExplorerRow,
+  onOpenGrowthLens?: () => void,
+): void {
+  if (container.querySelector('[data-testid="turn-timeline"]')) return;
+  const rate = row.crescimento_2010_2022_pct;
+  const pop2010 =
+    rate !== null && rate !== undefined && Number.isFinite(rate) && rate > -99
+      ? Math.round(row.pop / Math.pow(1 + rate / 100, 12))
+      : null;
+  const fmtPop = (v: number): string => Math.round(v).toLocaleString("pt-BR");
+  const rateTxt =
+    rate !== null && rate !== undefined && Number.isFinite(rate)
+      ? `${rate >= 0 ? "+" : ""}${rate.toFixed(2).replace(".", ",")}% a.a.`
+      : "—";
+
+  const sec = document.createElement("section");
+  sec.className = "turn-timeline";
+  sec.dataset.testid = "turn-timeline";
+  sec.innerHTML = `
+    <div class="turn-timeline-head">
+      <span>⏳ Linha do Tempo de Turnos</span>
+      ${
+        onOpenGrowthLens
+          ? `<button type="button" class="action-btn" data-testid="btn-timeline-growth">Ver Crescimento no mapa →</button>`
+          : ""
+      }
+    </div>
+    <div class="turn-timeline-steps">
+      <div class="turn-step"><strong>2010</strong><span>${pop2010 !== null ? `${fmtPop(pop2010)} hab (est.)` : "Censo anterior"}</span></div>
+      <div class="turn-step active"><strong>2022 · Censo</strong><span>${fmtPop(row.pop)} hab (${rateTxt})</span></div>
+      <div class="turn-step"><strong>2024–2026 · Turno atual</strong><span>${row.idade_mediana != null ? `Idade med. ${row.idade_mediana.toFixed(1).replace(".", ",")} anos` : "Dados recentes"}</span></div>
+    </div>
+  `;
+  const anchor = container.querySelector(".city-tabs-bar, .city-footer");
+  if (anchor?.parentNode) {
+    anchor.parentNode.insertBefore(sec, anchor);
+  } else {
+    container.appendChild(sec);
+  }
+  if (onOpenGrowthLens) {
+    sec
+      .querySelector('[data-testid="btn-timeline-growth"]')
+      ?.addEventListener("click", onOpenGrowthLens);
+  }
+}
+

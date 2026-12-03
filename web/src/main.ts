@@ -23,6 +23,7 @@ import { composeSocialPng } from "./export/socialPng";
 import { renderFeedbackModal } from "./feedback/feedbackModal";
 import {
   attachCitySealsAndHome,
+  attachTurnTimeline,
   loadHomeCity,
   renderDailyChallengeModal,
 } from "./game/cityGame";
@@ -406,6 +407,10 @@ async function bootstrap(): Promise<void> {
     const renderTop80 = (msgs = cached): void => {
       renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare, fullRow);
       attachCitySealsAndHome(cityDrawer, sealRow, "SP", syncHomeCityBtn);
+      attachTurnTimeline(cityDrawer, sealRow, () => {
+        closeCityView();
+        void loadLens("crescimento");
+      });
       attachHexMunSwitcher(city.cd_mun);
     };
     renderTop80(cached);
@@ -512,6 +517,10 @@ async function bootstrap(): Promise<void> {
         onCompare,
       );
       attachCitySealsAndHome(cityDrawer, row, ufCode.toUpperCase(), syncHomeCityBtn);
+      attachTurnTimeline(cityDrawer, row, () => {
+        closeCityView();
+        void loadLens("crescimento");
+      });
       attachHexMunSwitcher(row.cd_mun);
     };
     renderCurrent(cached);

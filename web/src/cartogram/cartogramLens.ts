@@ -97,6 +97,12 @@ export function extractMunMetric(
             ? row.pop / areaKm2
             : null)
       );
+    case "crescimento":
+      return row.crescimento_2010_2022_pct ?? null;
+    case "alfabetizacao":
+      return row.alfabetizacao_pct ?? null;
+    case "idade_mediana":
+      return row.idade_mediana ?? null;
     default:
       return null;
   }
