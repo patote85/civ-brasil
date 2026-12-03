@@ -5,6 +5,7 @@ import { attachSheetHandle } from "./city-view/mobileSheet";
 describe("PR 42: Mobile bottom sheet drag-to-close handle", () => {
   it("does not close on short drag (<80px) and closes on >=80px downward swipe", () => {
     const container = document.createElement("div");
+    document.body.appendChild(container);
     const onClose = vi.fn();
     attachSheetHandle(container, onClose);
 
@@ -21,5 +22,6 @@ describe("PR 42: Mobile bottom sheet drag-to-close handle", () => {
     handle?.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(container.style.transform).toBe("");
+    container.remove();
   });
 });
