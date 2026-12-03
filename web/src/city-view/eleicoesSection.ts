@@ -169,6 +169,7 @@ export function mountTseElectionsSection(container: HTMLElement, cdMun: string):
   const section = document.createElement("section");
   section.className = "city-section tse-elections-section";
   section.dataset.testid = "tse-elections-section";
+  section.dataset.cityTab = "civic";
   section.dataset.cdMun = cdMun;
 
   populateTseElectionsSection(section, cdMun, cachedDataset);

@@ -6,6 +6,7 @@ import {
   type ExplorerRow,
 } from "../data";
 import { escapeHtml } from "../ui";
+import { attachCityTabs } from "./cityTabs";
 import { mountTseElectionsSection } from "./eleicoesSection";
 
 export function renderArranjoView(
@@ -117,8 +118,12 @@ export function renderBrMunView(
       <strong class="city-stat-value">${escapeHtml(value)}</strong>
     </div>`;
 
-  const sectionHtml = (title: string, cards: readonly [string, string][]): string => `
-    <section class="city-section">
+  const sectionHtml = (
+    title: string,
+    cards: readonly [string, string][],
+    tab: string,
+  ): string => `
+    <section class="city-section" data-city-tab="${tab}">
       <h3 class="city-section-title">${escapeHtml(title)}</h3>
       <div class="city-stats-grid">${cards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
     </section>`;
@@ -171,7 +176,7 @@ export function renderBrMunView(
   const conselheirosHtml =
     conselheiros && conselheiros.length > 0
       ? `
-    <section class="city-section">
+    <section class="city-section" data-city-tab="civic">
       <h3 class="city-section-title">Conselheiros do Civ</h3>
       <ul class="city-list" data-testid="conselheiros-list">
         ${conselheiros
@@ -215,12 +220,12 @@ export function renderBrMunView(
       </div>
     </div>
 
-    <div class="city-stats-grid">${heroCards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
+    <div class="city-stats-grid" id="br-mun-hero-grid">${heroCards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
 
-    ${sectionHtml("Finanças Públicas & Dinamismo (SICONFI · CAGED · STN)", financesCards)}
-    ${sectionHtml("Ciência, Educação & Saúde (INEP · CNES · DATASUS)", eduHealthCards)}
-    ${sectionHtml("Infraestrutura, Conectividade & Ambiente (ANATEL · IBGE · ANAC · INPE)", infraCards)}
-    ${sectionHtml("Indicadores Cívicos, Sociais & Segurança (TSE · IPEA · Ipeadata)", civicCards)}
+    ${sectionHtml("Finanças Públicas & Dinamismo (SICONFI · CAGED · STN)", financesCards, "econ")}
+    ${sectionHtml("Ciência, Educação & Saúde (INEP · CNES · DATASUS)", eduHealthCards, "social")}
+    ${sectionHtml("Infraestrutura, Conectividade & Ambiente (ANATEL · IBGE · ANAC · INPE)", infraCards, "social")}
+    ${sectionHtml("Indicadores Cívicos, Sociais & Segurança (TSE · IPEA · Ipeadata)", civicCards, "social")}
     <div id="br-mun-tse-anchor"></div>
     ${conselheirosHtml}
     ${arranjoHtml}
@@ -235,6 +240,7 @@ export function renderBrMunView(
     const tseSection = mountTseElectionsSection(container, row.cd_mun);
     anchor.replaceWith(tseSection);
   }
+  attachCityTabs(container, container.querySelector("#br-mun-hero-grid"));
 
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
   if (onCompare) {
