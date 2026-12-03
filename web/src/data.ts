@@ -218,7 +218,14 @@ export function buildLegendBuckets(
   for (let i = 0; i < colors.length; i++) {
     const prev = i === 0 ? lens.min : (lens.breaks[i - 1] ?? lens.min);
     const next = i < lens.breaks.length ? (lens.breaks[i] ?? lens.max) : lens.max;
-    const label = `${formatPtBrCompact(prev, lens.unit)} – ${formatPtBrCompact(next, lens.unit)}`;
+    const prevLabel = formatPtBrCompact(prev, lens.unit);
+    const nextLabel = formatPtBrCompact(next, lens.unit);
+    const label =
+      Math.abs(prev - next) < 1e-9
+        ? prev === 0
+          ? "Zero"
+          : prevLabel
+        : `${prevLabel} – ${nextLabel}`;
     stops.push({ label, color: colors[i] ?? NO_DATA_COLOR });
   }
   return stops;
@@ -226,7 +233,10 @@ export function buildLegendBuckets(
 
 export type LensDirectionKind = "higher" | "lower" | "neutral";
 
-export function getLensDirection(lensId: string): {
+export function getLensDirection(
+  lensId: string,
+  kind?: "sum" | "rate",
+): {
   readonly kind: LensDirectionKind;
   readonly label: string;
 } {
@@ -237,6 +247,10 @@ export function getLensDirection(lensId: string): {
     case "queimadas":
     case "desmatamento":
       return { kind: "lower", label: "▼ Menor é melhor" };
+    case "ouro":
+      return kind === "sum"
+        ? { kind: "neutral", label: "● Descritivo" }
+        : { kind: "higher", label: "▲ Maior é melhor" };
     case "terreno":
     case "clima":
     case "cidadaos":
@@ -244,9 +258,23 @@ export function getLensDirection(lensId: string): {
     case "densidade":
     case "assistencia":
     case "maravilhas":
+    case "producao":
+    case "comida":
+    case "dinamismo":
+    case "ciencia":
+    case "ciencia_educacao":
+    case "trabalho_formal":
+    case "saude":
+    case "servicos":
+    case "infra":
+    case "porto_aerodromo":
+    case "mina_petroleo":
+    case "usinas":
       return { kind: "neutral", label: "● Descritivo" };
     default:
-      return { kind: "higher", label: "▲ Maior é melhor" };
+      return kind === "sum"
+        ? { kind: "neutral", label: "● Descritivo" }
+        : { kind: "higher", label: "▲ Maior é melhor" };
   }
 }
 

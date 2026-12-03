@@ -395,12 +395,13 @@ export class HexMapRenderer {
 
           if (mode === "civ") {
             const seed = art.seeds[i] ?? i;
+            sctx.globalAlpha = isTerrainLens ? 1 : 0.32;
             drawHexTerrain(sctx, ox, oy, worldScale, offsets, biome, seed, lod, art.hexRadius);
 
             if (!isTerrainLens) {
               this.traceHex(sctx, ox, oy, worldScale * 1.015, offsets);
               sctx.fillStyle = colorForValue(value, lensData.breaks, lensMeta.palette, mode);
-              sctx.globalAlpha = dimmed ? 0.14 : 0.26;
+              sctx.globalAlpha = dimmed ? 0.16 : 0.72;
               sctx.fill();
             }
 

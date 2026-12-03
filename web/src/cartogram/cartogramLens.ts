@@ -5,6 +5,18 @@ import type {
   UfGridDataset,
 } from "../data";
 
+const UNSUPPORTED_CARTOGRAM_LENSES = new Set([
+  "comida",
+  "servicos",
+  "mina_petroleo",
+  "usinas",
+  "maravilhas",
+]);
+
+export function isCartogramLensSupported(lensId: string): boolean {
+  return !UNSUPPORTED_CARTOGRAM_LENSES.has(lensId);
+}
+
 export function extractMunMetric(
   lensId: string,
   meta: Pick<LensMetadata, "unit">,
@@ -116,17 +128,36 @@ export function buildCartogramLens(
   }
 
   finite.sort((a, b) => a - b);
-  const pick = (q: number): number =>
-    finite[Math.min(finite.length - 1, Math.floor(q * (finite.length - 1)))] ?? 0;
+  const minVal = finite[0] ?? 0;
+  const maxVal = finite[finite.length - 1] ?? 0;
+  const pickFrom = (arr: readonly number[], q: number): number =>
+    arr[Math.min(arr.length - 1, Math.floor(q * (arr.length - 1)))] ?? minVal;
+
+  let breaks: [number, number, number, number];
+  const minCount = finite.filter((v) => v <= minVal).length;
+  if (minCount / finite.length > 0.2) {
+    const nonMin = finite.filter((v) => v > minVal);
+    breaks =
+      nonMin.length > 0
+        ? [minVal, pickFrom(nonMin, 0.25), pickFrom(nonMin, 0.5), pickFrom(nonMin, 0.75)]
+        : [minVal, minVal, minVal, minVal];
+  } else {
+    breaks = [
+      pickFrom(finite, 0.2),
+      pickFrom(finite, 0.4),
+      pickFrom(finite, 0.6),
+      pickFrom(finite, 0.8),
+    ];
+  }
 
   return {
     id: lensId,
     unit: meta.unit,
     kind: meta.kind,
     total: meta.kind === "sum" ? sum : null,
-    min: finite[0] ?? 0,
-    max: finite[finite.length - 1] ?? 0,
-    breaks: [pick(0.2), pick(0.4), pick(0.6), pick(0.8)],
+    min: minVal,
+    max: maxVal,
+    breaks,
     values,
   };
 }

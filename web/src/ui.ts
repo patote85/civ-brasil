@@ -294,7 +294,7 @@ export function renderLegend(
 
   header.append(title, headerControls);
 
-  const dirInfo = getLensDirection(lensMeta.id);
+  const dirInfo = getLensDirection(lensMeta.id, lensMeta.kind);
   const sub = document.createElement("div");
   sub.className = "legend-sub";
   const dirBadge = document.createElement("span");
