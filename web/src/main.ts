@@ -7,7 +7,7 @@ import {
   type AlmanacTab,
   type SourcesCatalog,
 } from "./almanac/almanac";
-import { buildTerrainLens, TERRAIN_LENS_META } from "./art/terrain";
+import { BIOME_ORDER, BIOME_STYLES, buildTerrainLens, TERRAIN_LENS_META } from "./art/terrain";
 import {
   BR_BASE_LENSES,
   BR_UF_NAMES,
@@ -25,6 +25,8 @@ import { computePinchZoom, renderHelpModal, zoomAtPoint } from "./help/helpModal
 import { renderTourCard } from "./tours/tourCard";
 import { BRASIL_TOURS } from "./tours/tours";
 import {
+  buildLegendBuckets,
+  getLensDirection,
   normalizeSearchText,
   parseArranjosDataset,
   parseCitiesDataset,
@@ -1246,12 +1248,19 @@ async function bootstrap(): Promise<void> {
   });
   btnPng.addEventListener("click", () => {
     closeSharePopover();
+    const legendStops =
+      activeLensMeta.id === TERRAIN_LENS_META.id
+        ? BIOME_ORDER.map((b) => ({ label: BIOME_STYLES[b].label, color: BIOME_STYLES[b].base }))
+        : buildLegendBuckets(activeLensData, activeLensMeta.palette, mode);
+    const directionLabel = getLensDirection(activeLensMeta.id, activeLensMeta.kind).label;
     const outCanvas = composeSocialPng(canvas, {
       scopeLabel: brandSubtitle.textContent ?? grid.uf,
       lensCivName: activeLensMeta.civ_name,
       lensBrName: activeLensMeta.br_name,
       sourceLabel: activeLensMeta.source_label,
       anoRef: activeLensMeta.ano_ref,
+      legendStops,
+      directionLabel,
     });
     const link = document.createElement("a");
     link.download = `civ-brasil-${grid.uf.toLowerCase()}-${activeLensMeta.id}.png`;
