@@ -252,6 +252,29 @@ const MUN_SPECS: readonly MetricSpec<ExplorerRow>[] = [
     unit: "R$/hab",
     get: (r) => r.ciencia_tec_pc ?? null,
   },
+  {
+    key: "crescimento_2010_2022_pct",
+    label: "Crescimento 2010–22 (% a.a.)",
+    unit: "%",
+    isSizeTotal: true,
+    get: (r) => r.crescimento_2010_2022_pct ?? null,
+    format: (v) => `${v.toFixed(2).replace(".", ",")}%`,
+  },
+  {
+    key: "idade_mediana",
+    label: "Idade Mediana (Censo 2022)",
+    unit: "anos",
+    isSizeTotal: true,
+    get: (r) => r.idade_mediana ?? null,
+    format: (v) => `${v.toFixed(1).replace(".", ",")} anos`,
+  },
+  {
+    key: "alfabetizacao_pct",
+    label: "Alfabetização 15+ (Censo 2022)",
+    unit: "%",
+    get: (r) => r.alfabetizacao_pct ?? null,
+    format: (v) => `${v.toFixed(1).replace(".", ",")}%`,
+  },
 ];
 
 const UF_SPECS: readonly MetricSpec<BrUfSummary>[] = [

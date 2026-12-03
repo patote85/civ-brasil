@@ -173,6 +173,20 @@ export function renderBrMunView(
     ["Gini (2010)", fmt(row.gini, "idx3")],
     ["Bolsa Família", fmt(row.bf_familias, "famílias")],
     ["Homicídios/100k", fmt(row.homicidio_100k, "/100k")],
+    [
+      "Crescimento 2010–22",
+      row.crescimento_2010_2022_pct != null
+        ? `${row.crescimento_2010_2022_pct.toFixed(2).replace(".", ",")}% a.a.`
+        : "Sem dado",
+    ],
+    [
+      "Idade Mediana",
+      row.idade_mediana != null ? `${row.idade_mediana.toFixed(1).replace(".", ",")} anos` : "Sem dado",
+    ],
+    [
+      "Alfabetização (15+)",
+      row.alfabetizacao_pct != null ? `${row.alfabetizacao_pct.toFixed(1).replace(".", ",")}%` : "Sem dado",
+    ],
   ];
 
   const conselheirosHtml =

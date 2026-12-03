@@ -854,6 +854,9 @@ export interface ExplorerRow {
   readonly caged_admissoes_12m?: number | null;
   readonly caged_saldo_12m?: number | null;
   readonly ciencia_tec_pc?: number | null;
+  readonly crescimento_2010_2022_pct?: number | null;
+  readonly idade_mediana?: number | null;
+  readonly alfabetizacao_pct?: number | null;
   readonly arranjo?: string | null;
 }
 
@@ -910,6 +913,9 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const cagedAdmCol = colArr("caged_admissoes_12m");
     const cagedSaldoCol = colArr("caged_saldo_12m");
     const cetPcCol = colArr("ciencia_tec_pc");
+    const crescCol = colArr("crescimento_2010_2022_pct");
+    const idadeCol = colArr("idade_mediana");
+    const alfabCol = colArr("alfabetizacao_pct");
     const arrIdxCol = colArr("arranjo_idx");
 
     const municipios: ExplorerRow[] = new Array(cdCol.length);
@@ -954,6 +960,9 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         caged_admissoes_12m: nullableNumber(cagedAdmCol[i]),
         caged_saldo_12m: nullableNumber(cagedSaldoCol[i]),
         ciencia_tec_pc: nullableNumber(cetPcCol[i]),
+        crescimento_2010_2022_pct: nullableNumber(crescCol[i]),
+        idade_mediana: nullableNumber(idadeCol[i]),
+        alfabetizacao_pct: nullableNumber(alfabCol[i]),
         arranjo: aIdx >= 0 && aIdx < arranjosDict.length ? (arranjosDict[aIdx] ?? null) : null,
       };
     }
@@ -1002,6 +1011,9 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       caged_admissoes_12m: nullableNumber(entry.caged_admissoes_12m),
       caged_saldo_12m: nullableNumber(entry.caged_saldo_12m),
       ciencia_tec_pc: nullableNumber(entry.ciencia_tec_pc),
+      crescimento_2010_2022_pct: nullableNumber(entry.crescimento_2010_2022_pct),
+      idade_mediana: nullableNumber(entry.idade_mediana),
+      alfabetizacao_pct: nullableNumber(entry.alfabetizacao_pct),
       arranjo: typeof entry.arranjo === "string" ? entry.arranjo : null,
     };
   });
