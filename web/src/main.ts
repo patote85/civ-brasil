@@ -21,6 +21,11 @@ import { computeCityRanks } from "./compare/compare";
 import { renderCompareModal } from "./compare/compareModal";
 import { composeSocialPng } from "./export/socialPng";
 import { renderFeedbackModal } from "./feedback/feedbackModal";
+import {
+  attachCitySealsAndHome,
+  loadHomeCity,
+  renderDailyChallengeModal,
+} from "./game/cityGame";
 import { computePinchZoom, renderHelpModal, zoomAtPoint } from "./help/helpModal";
 import { renderTourCard } from "./tours/tourCard";
 import { BRASIL_TOURS } from "./tours/tours";
@@ -114,6 +119,8 @@ async function bootstrap(): Promise<void> {
   const btnAdvisors = document.getElementById("btn-advisors");
   const btnCompare = document.getElementById("btn-compare");
   const btnTours = document.getElementById("btn-tours");
+  const btnDaily = document.getElementById("btn-daily");
+  const btnHomeCity = document.getElementById("btn-home-city");
   const btnShareMenu = document.getElementById("btn-share-menu");
   const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
@@ -130,6 +137,7 @@ async function bootstrap(): Promise<void> {
   const helpModal = document.getElementById("help-modal");
   const compareModal = document.getElementById("compare-modal");
   const feedbackModal = document.getElementById("feedback-modal");
+  const dailyModal = document.getElementById("daily-modal");
   const tourCard = document.getElementById("tour-card");
   const searchInput = document.getElementById("search-input");
   const searchResults = document.getElementById("search-results");
@@ -153,6 +161,8 @@ async function bootstrap(): Promise<void> {
     !btnAdvisors ||
     !btnCompare ||
     !btnTours ||
+    !btnDaily ||
+    !btnHomeCity ||
     !btnShareMenu ||
     !sharePopover ||
     !btnShare ||
@@ -169,6 +179,7 @@ async function bootstrap(): Promise<void> {
     !helpModal ||
     !compareModal ||
     !feedbackModal ||
+    !dailyModal ||
     !tourCard ||
     !(searchInput instanceof HTMLInputElement) ||
     !searchResults
@@ -348,6 +359,17 @@ async function bootstrap(): Promise<void> {
     return -1;
   };
 
+  const syncHomeCityBtn = (): void => {
+    const home = loadHomeCity();
+    if (home) {
+      btnHomeCity.textContent = `★ ${home.nome}`;
+      btnHomeCity.classList.remove("hidden");
+    } else {
+      btnHomeCity.classList.add("hidden");
+    }
+  };
+  syncHomeCityBtn();
+
   const openCityView = (city: CityProfile, hexRows: ExplorerRow[] = []): void => {
     syncSelectedHex(city.cd_mun);
     activeArranjoSlug = null;
@@ -360,19 +382,39 @@ async function bootstrap(): Promise<void> {
       brExplorerData?.municipios.find((r) => r.cd_mun === city.cd_mun) ??
       explorerData?.municipios.find((r) => r.cd_mun === city.cd_mun) ??
       null;
+    const sealRow =
+      fullRow ??
+      ({
+        cd_mun: city.cd_mun,
+        nome: city.nome,
+        uf: "SP",
+        pop: city.pop,
+        pib_mil: city.pib_mil,
+        pib_pc: city.pop > 0 ? (city.pib_mil * 1000) / city.pop : null,
+        vinculos: city.vinculos,
+        ideb_medio: null,
+        leitos: null,
+        idhm: null,
+        gini: null,
+        participacao_pct: null,
+        homicidio_100k: null,
+      } as unknown as ExplorerRow);
     const onCompare = (): void => {
       void openCompare("mun", city.cd_mun);
     };
     const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
-    renderCityView(cityDrawer, city, closeCityView, cached, ranks, onCompare, fullRow);
-    attachHexMunSwitcher(city.cd_mun);
+    const renderTop80 = (msgs = cached): void => {
+      renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare, fullRow);
+      attachCitySealsAndHome(cityDrawer, sealRow, "SP", syncHomeCityBtn);
+      attachHexMunSwitcher(city.cd_mun);
+    };
+    renderTop80(cached);
     cityDrawer.classList.remove("hidden");
     syncUrl();
     if (!cached) {
       void loadConselheirosForMun("sp", city.cd_mun).then((msgs) => {
         if (activeCityCd === city.cd_mun && msgs && msgs.length > 0) {
-          renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare, fullRow);
-          attachHexMunSwitcher(city.cd_mun);
+          renderTop80(msgs);
         }
       });
     }
@@ -469,6 +511,7 @@ async function bootstrap(): Promise<void> {
         ranks,
         onCompare,
       );
+      attachCitySealsAndHome(cityDrawer, row, ufCode.toUpperCase(), syncHomeCityBtn);
       attachHexMunSwitcher(row.cd_mun);
     };
     renderCurrent(cached);
@@ -1752,6 +1795,49 @@ async function bootstrap(): Promise<void> {
     if (e.target === feedbackModal) closeFeedback();
   });
 
+  const jumpToExplorerRow = (row: ExplorerRow): void => {
+    const targetUf = (row.uf ?? "BR").toUpperCase();
+    const openFound = (): void => {
+      const cIdx = syncSelectedHex(row.cd_mun);
+      camera.x = cIdx >= 0 ? (grid.cx[cIdx] ?? row.x) : row.x;
+      camera.y = cIdx >= 0 ? (grid.cy[cIdx] ?? row.y) : row.y;
+      camera.zoom = 2.8;
+      if (targetUf === "SP") {
+        const profile = cityByCd.get(row.cd_mun);
+        if (profile) openCityView(profile);
+        else openBrMunView(row);
+      } else {
+        openBrMunView(row);
+      }
+      redraw();
+    };
+    if (activeScope === targetUf) openFound();
+    else void loadScope(targetUf, activeLensMeta?.id ?? null).then(openFound);
+  };
+
+  btnHomeCity.addEventListener("click", () => {
+    const home = loadHomeCity();
+    if (!home) return;
+    void ensureBrExplorerLoaded().then((loaded) => {
+      const row = loaded.explorer?.municipios.find((m) => m.cd_mun === home.cd_mun);
+      if (row) jumpToExplorerRow(row);
+    });
+  });
+
+  const closeDaily = (): void => {
+    dailyModal.classList.add("hidden");
+  };
+  btnDaily.addEventListener("click", () => {
+    void ensureBrExplorerLoaded().then((loaded) => {
+      const rows = loaded.explorer?.municipios ?? explorerData?.municipios ?? [];
+      renderDailyChallengeModal(dailyModal, rows, jumpToExplorerRow, closeDaily);
+      dailyModal.classList.remove("hidden");
+    });
+  });
+  dailyModal.addEventListener("click", (e) => {
+    if (e.target === dailyModal) closeDaily();
+  });
+
   const closeHelp = (): void => {
     helpModal.classList.add("hidden");
   };
@@ -1785,6 +1871,7 @@ async function bootstrap(): Promise<void> {
         closeAdvisors();
         closeCompare();
         closeFeedback();
+        closeDaily();
         closeHelp();
       }
       return;
