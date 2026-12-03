@@ -2294,6 +2294,76 @@ body[data-mode="civ"] .legend-title {
   }
 }
 
+.city-seals-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.city-seal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(212, 162, 38, 0.14);
+  border: 1px solid rgba(212, 162, 38, 0.4);
+  color: #fde68a;
+}
+
+.daily-question {
+  margin: 10px 0 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.daily-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.daily-choice-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+}
+
+.daily-choice-btn:hover:not(:disabled) {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.daily-choice-btn.correct {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.18);
+}
+
+.daily-choice-btn.wrong {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.daily-result {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 
 
 

@@ -1277,6 +1277,41 @@ test("PR 44: displays fresh Censo 2022 indicators and Sem dado instead of false 
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 45: displays city seals, pins Minha Cidade shortcut, and runs Daily Challenge modal", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&cidade=3548500");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator('[data-testid="city-seals-bar"]')).toBeVisible();
+
+  await drawer.locator('[data-testid="btn-pin-home-city"]').click();
+  await expect(page.locator("#btn-home-city")).toBeVisible();
+  await expect(page.locator("#btn-home-city")).toContainText("Santos");
+
+  await page.goto("/?uf=BR");
+  await expect(page.locator("#btn-home-city")).toContainText("Santos");
+  await page.locator("#btn-home-city").click();
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText("Santos");
+
+  await page.locator("#btn-daily").click();
+  const dailyModal = page.locator("#daily-modal");
+  await expect(dailyModal).toBeVisible();
+  await dailyModal.locator('[data-testid="daily-choice-a"]').click();
+  await expect(dailyModal.locator('[data-testid="daily-result"]')).toBeVisible();
+  await dailyModal.locator('[data-testid="daily-open-winner"]').click();
+  await expect(dailyModal).toBeHidden();
+  await expect(drawer).toBeVisible();
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 
