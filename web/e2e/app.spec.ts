@@ -998,7 +998,7 @@ test("PR 36: displays Legend v2 direction badge and distribution histogram bars"
   });
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
-  await page.goto("/?uf=SP&lente=ouro");
+  await page.goto("/?uf=MT&lente=ouro");
   const legend = page.locator("#legend");
   await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Maior é melhor");
   await expect(legend.locator(".legend-hist-bar")).toHaveCount(5);
@@ -1106,6 +1106,53 @@ test("PR 39: fair per-capita compare shows fair note and jumps City B via simila
 
   await firstChip.click();
   await expect(cmpModal.locator('[data-testid="compare-select-b"]')).toHaveValue(targetCd ?? "");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+test("PR 40: frames city links, hides empty SP Comida, formats Zero bucket, Descritivo sums, and clean empty search", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  // 1. ?uf=SP&cidade=3548500 (Santos) frames camera at center, hides Comida
+  await page.goto("/?uf=SP&cidade=3548500");
+  await expect(page.locator("#city-drawer")).toBeVisible();
+  await expect(page.locator("#city-drawer")).toContainText("Santos");
+  await expect(page.locator("#lens-buttons")).not.toContainText("Comida");
+  await page.locator('#city-drawer [aria-label="Fechar City View"]').click();
+  const canvasBox = await page.locator("#map-canvas").boundingBox();
+  if (!canvasBox) throw new Error("Canvas boundingBox ausente");
+  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await expect(page.locator("#city-drawer")).toContainText("Santos");
+
+  // 1b. ?uf=SP&cidade=3541000 (Praia Grande) frames camera at center
+  await page.goto("/?uf=SP&cidade=3541000");
+  await expect(page.locator("#city-drawer")).toContainText("Praia Grande");
+  await page.locator('#city-drawer [aria-label="Fechar City View"]').click();
+  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await expect(page.locator("#city-drawer")).toContainText("Praia Grande");
+
+  // 2. Empty search in SP does not dump alphabetical list (Adamantina)
+  await page.locator("#btn-search").click();
+  await expect(page.locator("#search-results")).not.toContainText("Adamantina");
+  await page.keyboard.press("Escape");
+
+  // 3. Cidadãos note in SP no longer says "grade H3 res 5"
+  await page.goto("/?uf=SP&lente=cidadaos");
+  await expect(page.locator("#legend")).toContainText("Cidadãos");
+  await expect(page.locator("#legend")).not.toContainText("grade H3 res 5");
+  await expect(page.locator('#legend [data-testid="legend-direction"]')).toContainText("Descritivo");
+
+  // 4. MT Ciência shows Zero bucket (never "0 – 0") and Descritivo badge
+  await page.goto("/?uf=MT&lente=ciencia");
+  const legend = page.locator("#legend");
+  await expect(legend).toContainText("Zero");
+  await expect(legend).not.toContainText("0 – 0");
+  await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Descritivo");
 
   expect(consoleErrors).toEqual([]);
 });

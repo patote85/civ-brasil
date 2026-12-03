@@ -61,7 +61,7 @@ import {
   renderStatus,
   renderYieldsBar,
 } from "./ui";
-import { buildCartogramLens } from "./cartogram/cartogramLens";
+import { buildCartogramLens, isCartogramLensSupported } from "./cartogram/cartogramLens";
 import {
   markWelcomeDismissed,
   renderWelcomeCard,
@@ -228,6 +228,8 @@ async function bootstrap(): Promise<void> {
   btnPoints.textContent =
     pointsMode === "auto" ? "Pontos: AUTO" : pointsMode === "on" ? "Pontos: ON" : "Pontos: OFF";
 
+  let skipCameraInUrl = false;
+
   const syncUrl = (): void => {
     const nextHref = serializeUrlState(window.location.href, {
       uf: activeScope,
@@ -237,9 +239,9 @@ async function bootstrap(): Promise<void> {
       cityCd: activeScope === "SP" ? (activeCityCd ?? activeBrMunCd) : activeBrMunCd,
       arranjoSlug: activeArranjoSlug,
       compareIds: activeCompareIds,
-      camX: camera.x,
-      camY: camera.y,
-      camZ: camera.zoom,
+      camX: skipCameraInUrl ? null : camera.x,
+      camY: skipCameraInUrl ? null : camera.y,
+      camZ: skipCameraInUrl ? null : camera.zoom,
     });
     window.history.replaceState(null, "", nextHref);
   };
@@ -662,7 +664,11 @@ async function bootstrap(): Promise<void> {
       grid = nextGrid;
       const terrainEntry =
         nextLensIndex.lenses.find((l) => l.id === TERRAIN_LENS_META.id) ?? TERRAIN_LENS_META;
-      const otherLenses = nextLensIndex.lenses.filter((l) => l.id !== TERRAIN_LENS_META.id);
+      const otherLenses = nextLensIndex.lenses.filter(
+        (l) =>
+          l.id !== TERRAIN_LENS_META.id &&
+          (nextGrid.mode !== "cartogram-1to1" || isCartogramLensSupported(l.id)),
+      );
       lensIndex = { uf: nextLensIndex.uf, lenses: [terrainEntry, ...otherLenses] };
       selectedIndex = null;
       hoverIndex = null;
@@ -729,14 +735,24 @@ async function bootstrap(): Promise<void> {
       const idx = resolveHexIdxForCd(cdMun, fallbackIdx);
       if (idx >= 0) {
         selectedIndex = idx;
+        if (!hasExplicitCamera) {
+          const cx = grid.cx[idx];
+          const cy = grid.cy[idx];
+          if (cx !== undefined && cy !== undefined) {
+            camera.x = cx;
+            camera.y = cy;
+            camera.zoom = 2.8;
+            skipCameraInUrl = true;
+          }
+        }
       }
     };
 
     if (activeScope === "SP" && initialUrlState.cityCd) {
       const restoredCity = cityByCd.get(initialUrlState.cityCd);
       if (restoredCity) {
-        selectAndFrameCityHex(restoredCity.cd_mun, restoredCity.hex_idx);
         openCityView(restoredCity);
+        selectAndFrameCityHex(restoredCity.cd_mun, restoredCity.hex_idx);
         redraw();
       } else {
         const spExp = explorerData as ExplorerDataset | null;
@@ -744,8 +760,8 @@ async function bootstrap(): Promise<void> {
           (m) => m.cd_mun === initialUrlState.cityCd,
         );
         if (restoredRow) {
-          selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
           openBrMunView(restoredRow);
+          selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
           redraw();
         }
       }
@@ -755,8 +771,8 @@ async function bootstrap(): Promise<void> {
         (m) => m.cd_mun === initialUrlState.cityCd,
       );
       if (restoredRow) {
-        selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
         openBrMunView(restoredRow);
+        selectAndFrameCityHex(restoredRow.cd_mun, restoredRow.hex_idx);
         redraw();
       } else {
         renderStatus(status, `Município "${initialUrlState.cityCd}" não encontrado.`, true);
@@ -1385,6 +1401,16 @@ async function bootstrap(): Promise<void> {
         });
         searchResults.appendChild(li);
       }
+    }
+
+    if (!query.trim()) {
+      if (recents.length === 0) {
+        const hint = document.createElement("li");
+        hint.className = "search-result-item";
+        hint.textContent = "Digite o nome de qualquer município do Brasil…";
+        searchResults.appendChild(hint);
+      }
+      return;
     }
 
     const matches = searchMunicipalities(grid, query, 20);

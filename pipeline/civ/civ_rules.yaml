@@ -75,7 +75,7 @@ lenses:
     unit: habitantes
     scale: quantile
     palette: citizens
-    note: População residente do Censo 2022 distribuída na grade H3 res 5 pelos pesos dasimétricos da Grade 1 km.
+    note: População residente do Censo 2022 por município (IBGE), mapeada em cartograma 1 hex = 1 município.
 
   - id: distritos
     civ_name: Distritos
