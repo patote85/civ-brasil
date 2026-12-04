@@ -1,4 +1,4 @@
-export type CityTabId = "all" | "econ" | "social" | "civic";
+export type CityTabId = "resumo" | "all" | "econ" | "social" | "civic";
 
 export interface CityTabSpec {
   readonly id: CityTabId;
@@ -6,6 +6,7 @@ export interface CityTabSpec {
 }
 
 const CITY_TABS: readonly CityTabSpec[] = [
+  { id: "resumo", label: "Resumo" },
   { id: "all", label: "Tudo" },
   { id: "econ", label: "Economia" },
   { id: "social", label: "Social & Infra" },
@@ -31,10 +32,17 @@ export function attachCityTabs(
       btn.classList.toggle("active", isSelected);
       btn.setAttribute("aria-selected", String(isSelected));
     }
-    for (const sec of sections) {
+    sections.forEach((sec, idx) => {
       const secTab = (sec.dataset.cityTab as CityTabId | undefined) ?? "all";
-      sec.classList.toggle("hidden", tabId !== "all" && secTab !== tabId);
-    }
+      const show =
+        tabId === "all" ||
+        (tabId === "resumo"
+          ? idx === 0 ||
+            secTab === "resumo" ||
+            sec.querySelector('[data-testid="conselheiros-list"]') !== null
+          : secTab === tabId);
+      sec.classList.toggle("hidden", !show);
+    });
   };
 
   for (const tab of CITY_TABS) {
