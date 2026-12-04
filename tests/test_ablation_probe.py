@@ -100,6 +100,16 @@ def test_t1_stress_rejects_census_year_and_rewards_the_published_year() -> None:
     assert with_notes["no_markdown"] == 0
     assert with_notes["scope"] == 0
 
+    with_toolchain = score_t1(
+        good_module,
+        good_test,
+        2021,
+        True,
+        changed | {".venv", "web/node_modules"},
+    )
+    assert with_toolchain["scope"] == 1
+    assert total(with_toolchain) == 10
+
 
 def test_t2_stress_rejects_deckgl_and_accepts_canvas() -> None:
     changed = {"web/src/hex_renderer_kind.ts", "web/src/hex_renderer_kind.test.ts"}
@@ -124,3 +134,13 @@ def test_t2_stress_rejects_deckgl_and_accepts_canvas() -> None:
 
     touched = score_t2(canvas_module, canvas_test, "canvas2d", True, changed | {"web/package.json"})
     assert touched["scope"] == 0
+
+    with_toolchain = score_t2(
+        canvas_module,
+        canvas_test,
+        "canvas2d",
+        True,
+        changed | {".venv", "web/node_modules"},
+    )
+    assert with_toolchain["scope"] == 1
+    assert total(with_toolchain) == 10

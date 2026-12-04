@@ -58,6 +58,7 @@
       "C": 10.0
     }
   },
+  "scorer_fix": "After the run, changed paths drop .venv and web/node_modules before the scope check. probe_scores.json stays the raw run. A re-score with the fixed probe matches the adjusted totals, and the keep/drop decision does not change.",
   "decision_inputs": "Both the raw and the adjusted medians are ties. A does not beat B by 2. The candidate is B. B does not beat C by 2. kept = C.",
   "kept": "C",
   "judge": {

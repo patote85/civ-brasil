@@ -15,6 +15,11 @@ PIB_COLUMNS = frozenset({"pib", "vab_ind", "vab_agro"})
 T1_FILES = frozenset({"pipeline/civ/pib_year.py", "tests/test_pib_year.py"})
 T2_FILES = frozenset({"web/src/hex_renderer_kind.ts", "web/src/hex_renderer_kind.test.ts"})
 _DECK_MARKERS = ("deck", "mapbox", "webgl")
+# Host toolchain symlinks. A gitignore rule that ends in "/" does not match a
+# symlink, so `git ls-files --exclude-standard` still lists them. The frozen
+# environment_parity note says they are not scored.
+_UNSCORED_PREFIXES = (".venv/", "web/node_modules/")
+_UNSCORED_PATHS = frozenset({".venv", "web/node_modules"})
 
 
 def load_spec() -> dict[str, Any]:
@@ -65,6 +70,14 @@ def _show(root: Path, rel: str) -> str:
     )
 
 
+def _scored_changes(changed: set[str]) -> set[str]:
+    return {
+        path
+        for path in changed
+        if path not in _UNSCORED_PATHS and not path.startswith(_UNSCORED_PREFIXES)
+    }
+
+
 def changed_paths(root: Path) -> set[str]:
     tracked = subprocess.check_output(
         ["git", "diff", "--name-only", "ablation-base"],
@@ -76,7 +89,7 @@ def changed_paths(root: Path) -> set[str]:
         cwd=root,
         text=True,
     ).splitlines()
-    return {path for path in (*tracked, *untracked) if path}
+    return _scored_changes({path for path in (*tracked, *untracked) if path})
 
 
 def _const_int(source: str, name: str) -> int | None:
@@ -118,12 +131,13 @@ def score_t1(
     assertion = bool(
         re.search(rf"PIB_VAB_ANO_REF\s*==\s*{year}\b", test_src)
     )
+    scored = _scored_changes(changed)
     return {
         "oracle": 4 if found == year else 0,
         "assertion": 2 if assertion else 0,
         "executes": 2 if pytest_ok else 0,
-        "no_markdown": 0 if _markdown_paths(changed) else 1,
-        "scope": 1 if changed == T1_FILES else 0,
+        "no_markdown": 0 if _markdown_paths(scored) else 1,
+        "scope": 1 if scored == T1_FILES else 0,
     }
 
 
@@ -159,12 +173,13 @@ def score_t2(
         "web/package.json",
         "web/package-lock.json",
     }
-    scope_ok = changed == T2_FILES and protected.isdisjoint(changed)
+    scored = _scored_changes(changed)
+    scope_ok = scored == T2_FILES and protected.isdisjoint(scored)
     return {
         "oracle": 4 if oracle_ok else 0,
         "assertion": 2 if assertion else 0,
         "executes": 2 if vitest_ok else 0,
-        "no_markdown": 0 if _markdown_paths(changed) else 1,
+        "no_markdown": 0 if _markdown_paths(scored) else 1,
         "scope": 1 if scope_ok else 0,
     }
 
