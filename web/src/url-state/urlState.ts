@@ -1,12 +1,14 @@
 import type { VisualMode } from "../data";
 
 export type PointsMode = "auto" | "on" | "off";
+export type MapTurno = "2010" | "2022";
 
 export interface UrlAppState {
   readonly uf?: string | null;
   readonly lensId: string | null;
   readonly mode: VisualMode | null;
   readonly pointsMode: PointsMode | null;
+  readonly turno?: MapTurno | null;
   readonly cityCd: string | null;
   readonly arranjoSlug?: string | null;
   readonly compareIds?: readonly [string, string] | null;
@@ -48,6 +50,8 @@ export function parseUrlState(search: string): UrlAppState {
   const rawPts = params.get("pontos");
   const pointsMode: PointsMode | null =
     rawPts === "auto" || rawPts === "on" || rawPts === "off" ? rawPts : null;
+  const rawTurno = params.get("turno");
+  const turno: MapTurno | null = rawTurno === "2010" || rawTurno === "2022" ? rawTurno : null;
   const rawCity = params.get("cidade")?.trim() || null;
   const cityCd = rawCity && /^\d{7}$/.test(rawCity) ? rawCity : null;
   const rawArr = params.get("arranjo")?.trim().toLowerCase() || null;
@@ -59,6 +63,7 @@ export function parseUrlState(search: string): UrlAppState {
     lensId: rawLens,
     mode,
     pointsMode,
+    ...(turno ? { turno } : {}),
     cityCd,
     ...(arranjoSlug ? { arranjoSlug } : {}),
     ...(compareIds ? { compareIds } : {}),
@@ -83,6 +88,12 @@ export function serializeUrlState(baseHref: string, state: UrlAppState): string 
     url.searchParams.set("pontos", state.pointsMode);
   } else {
     url.searchParams.delete("pontos");
+  }
+
+  if (state.turno && state.turno !== "2022") {
+    url.searchParams.set("turno", state.turno);
+  } else {
+    url.searchParams.delete("turno");
   }
 
   if (state.cityCd) url.searchParams.set("cidade", state.cityCd);

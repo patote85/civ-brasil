@@ -73,13 +73,14 @@ import {
   buildCartogramLens,
   isCartogramLensSupported,
   resolveLensAlias,
+  scaleBrPopForTurno,
 } from "./cartogram/cartogramLens";
 import {
   markWelcomeDismissed,
   renderWelcomeCard,
   shouldShowWelcome,
 } from "./onboarding/welcomeCard";
-import { parseUrlState, serializeUrlState, type PointsMode } from "./url-state/urlState";
+import { parseUrlState, serializeUrlState, type MapTurno, type PointsMode } from "./url-state/urlState";
 
 const GRID_URL = "/data/br/cartogram/sp.json";
 const LENS_INDEX_URL = "/data/sp/lentes/index.json";
@@ -247,6 +248,12 @@ async function bootstrap(): Promise<void> {
     pointsMode === "auto" ? "Pontos: AUTO" : pointsMode === "on" ? "Pontos: ON" : "Pontos: OFF";
 
   let skipCameraInUrl = false;
+  let activeTurno: MapTurno = initialUrlState.turno ?? "2022";
+  const turnSliderWrap = document.getElementById("turn-slider-wrap");
+  const turnSlider = document.getElementById("turn-slider") as HTMLInputElement | null;
+  const turnLabel = document.getElementById("turn-label");
+  if (turnSlider) turnSlider.value = activeTurno === "2010" ? "0" : "1";
+  if (turnLabel) turnLabel.textContent = activeTurno;
 
   const syncUrl = (): void => {
     const nextHref = serializeUrlState(window.location.href, {
@@ -254,6 +261,7 @@ async function bootstrap(): Promise<void> {
       lensId: activeLensMeta?.id ?? null,
       mode,
       pointsMode,
+      turno: activeTurno,
       cityCd: activeScope === "SP" ? (activeCityCd ?? activeBrMunCd) : activeBrMunCd,
       arranjoSlug: activeArranjoSlug,
       compareIds: activeCompareIds,
@@ -595,13 +603,19 @@ async function bootstrap(): Promise<void> {
     const targetHexCount = grid.hex_count;
     const meta = lensIndex.lenses.find((item) => item.id === lensId);
     if (!meta) return;
-    const cacheKey = `${targetScope}:${lensId}`;
+    const isPopLens = lensId === "populacao" || lensId === "cidadaos";
+    turnSliderWrap?.classList.toggle("hidden", !isPopLens && lensId !== "crescimento");
+    const cacheKey = isPopLens ? `${targetScope}:${lensId}:${activeTurno}` : `${targetScope}:${lensId}`;
     let data = lensCache.get(cacheKey);
     if (!data) {
       if (lensId === TERRAIN_LENS_META.id) {
         data = buildTerrainLens(grid, targetScope === "BR" ? brOverview?.ufDom : undefined);
       } else if (targetScope === "BR" && brOverview) {
-        data = brOverview.lenses[lensId];
+        const baseBr = brOverview.lenses[lensId];
+        data =
+          baseBr && isPopLens
+            ? scaleBrPopForTurno(baseBr, brOverview.lenses["crescimento"], activeTurno)
+            : baseBr;
       } else if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
         await ensureBrExplorerLoaded();
         if (mySeq !== loadSeq) return;
@@ -609,7 +623,7 @@ async function bootstrap(): Promise<void> {
         for (const r of brExplorerData?.municipios ?? explorerData?.municipios ?? []) {
           rowsByCd.set(r.cd_mun, r);
         }
-        data = buildCartogramLens(lensId, meta, grid, rowsByCd);
+        data = buildCartogramLens(lensId, meta, grid, rowsByCd, activeTurno);
       } else if (targetScope === "SP") {
         const raw = await fetchJson(`/data/sp/lentes/${lensId}.json`);
         if (mySeq !== loadSeq) return;
@@ -1305,19 +1319,30 @@ async function bootstrap(): Promise<void> {
         ? BIOME_ORDER.map((b) => ({ label: BIOME_STYLES[b].label, color: BIOME_STYLES[b].base }))
         : buildLegendBuckets(activeLensData, activeLensMeta.palette, mode);
     const directionLabel = getLensDirection(activeLensMeta.id, activeLensMeta.kind).label;
+    const turnoAno =
+      activeTurno === "2010" &&
+      (activeLensMeta.id === "populacao" || activeLensMeta.id === "cidadaos")
+        ? 2010
+        : activeLensMeta.ano_ref;
     const outCanvas = composeSocialPng(canvas, {
       scopeLabel: brandSubtitle.textContent ?? grid.uf,
       lensCivName: activeLensMeta.civ_name,
       lensBrName: activeLensMeta.br_name,
       sourceLabel: activeLensMeta.source_label,
-      anoRef: activeLensMeta.ano_ref,
+      anoRef: turnoAno,
       legendStops,
       directionLabel,
     });
     const link = document.createElement("a");
-    link.download = `civ-brasil-${grid.uf.toLowerCase()}-${activeLensMeta.id}.png`;
+    link.download = `civ-brasil-${grid.uf.toLowerCase()}-${activeLensMeta.id}${activeTurno === "2010" ? "-2010" : ""}.png`;
     link.href = outCanvas.toDataURL("image/png");
     link.click();
+  });
+
+  turnSlider?.addEventListener("input", () => {
+    activeTurno = turnSlider.value === "0" ? "2010" : "2022";
+    if (turnLabel) turnLabel.textContent = activeTurno;
+    if (activeLensMeta) void loadLens(activeLensMeta.id);
   });
 
   const RECENT_SEARCHES_KEY = "civbr_recent_searches";

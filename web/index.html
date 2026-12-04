@@ -98,6 +98,11 @@
       <nav class="lensbar" aria-label="Seletor de lentes">
         <div id="lens-buttons" class="lens-buttons" role="tablist"></div>
         <div class="lensbar-right">
+          <div id="turn-slider-wrap" class="turn-slider-wrap hidden" data-testid="turn-slider-wrap">
+            <span>2010</span>
+            <input id="turn-slider" data-testid="turn-slider" type="range" min="0" max="1" step="1" value="1" aria-label="Turno do mapa (2010 ou 2022)" />
+            <strong id="turn-label" data-testid="turn-label">2022</strong>
+          </div>
           <div id="status" class="status" role="status" aria-live="polite">
             Carregando base…
           </div>

@@ -2454,6 +2454,29 @@ body[data-mode="civ"] .legend-title {
   background: rgba(56, 189, 248, 0.12);
 }
 
+.turn-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.turn-slider-wrap input[type="range"] {
+  width: 56px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.turn-slider-wrap strong {
+  color: #fde68a;
+  min-width: 30px;
+}
+
 @media (max-width: 600px) {
   .turn-timeline-steps {
     grid-template-columns: 1fr;
