@@ -159,61 +159,32 @@ export function colorForValue(
 }
 
 export function formatPtBrCompact(value: number, unit: string): string {
+  const f = (v: number, d = 1): string => v.toFixed(d).replace(".", ",");
   if (unit === "R$ mil") {
-    const reais = value * 1000;
-    if (reais >= 1e12) {
-      return `R$ ${(reais / 1e12).toFixed(2).replace(".", ",")} tri`;
-    }
-    if (reais >= 1e9) {
-      return `R$ ${(reais / 1e9).toFixed(1).replace(".", ",")} bi`;
-    }
-    if (reais >= 1e6) {
-      return `R$ ${(reais / 1e6).toFixed(1).replace(".", ",")} mi`;
-    }
-    return `R$ ${Math.round(reais).toLocaleString("pt-BR")}`;
+    const r = value * 1000;
+    if (r >= 1e12) return `R$ ${f(r / 1e12, 2)} tri`;
+    if (r >= 1e9) return `R$ ${f(r / 1e9)} bi`;
+    if (r >= 1e6) return `R$ ${f(r / 1e6)} mi`;
+    return `R$ ${Math.round(r).toLocaleString("pt-BR")}`;
   }
   if (unit === "R$/hab") {
-    if (value >= 1e6) {
-      return `R$ ${(value / 1e6).toFixed(2).replace(".", ",")}M`;
-    }
-    if (value >= 1e3) {
-      return `R$ ${(value / 1e3).toFixed(1).replace(".", ",")}k`;
-    }
+    if (value >= 1e6) return `R$ ${f(value / 1e6, 2)}M`;
+    if (value >= 1e3) return `R$ ${f(value / 1e3)}k`;
     return `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
   }
-  if (unit === "QL") {
-    return `${value.toFixed(1).replace(".", ",")}x QL`;
-  }
-  if (unit === "MW") {
-    if (value >= 1e3) {
-      return `${(value / 1e3).toFixed(2).replace(".", ",")} GW`;
-    }
-    return `${value.toFixed(1).replace(".", ",")} MW`;
-  }
-  if (unit === "%") {
-    return `${value.toFixed(1).replace(".", ",")}%`;
-  }
-  if (unit === "% a.a.") {
-    return `${value.toFixed(2).replace(".", ",")}% a.a.`;
-  }
+  if (unit === "QL") return `${f(value)}x QL`;
+  if (unit === "MW") return value >= 1e3 ? `${f(value / 1e3, 2)} GW` : `${f(value)} MW`;
+  if (unit === "%") return `${f(value)}%`;
+  if (unit === "% a.a.") return `${f(value, 2)}% a.a.`;
   if (unit === "anos") {
-    return `${value.toFixed(1).replace(".", ",")} anos`;
+    const r = Number(value.toFixed(1));
+    return `${Number.isInteger(r) ? String(r) : f(value)} anos`;
   }
-  if (unit === "km²") {
-    return `${value.toFixed(1).replace(".", ",")} km²`;
-  }
-  if (unit === "índice") {
-    return value.toFixed(3).replace(".", ",");
-  }
-  if (unit === "/100k") {
-    return `${value.toFixed(1).replace(".", ",")}/100k`;
-  }
-  if (value >= 1e6) {
-    return `${(value / 1e6).toFixed(2).replace(".", ",")}M`;
-  }
-  if (value >= 1e3) {
-    return `${(value / 1e3).toFixed(1).replace(".", ",")}k`;
-  }
+  if (unit === "km²") return `${f(value)} km²`;
+  if (unit === "índice") return f(value, 3);
+  if (unit === "/100k") return `${f(value)}/100k`;
+  if (value >= 1e6) return `${f(value / 1e6, 2)}M`;
+  if (value >= 1e3) return `${f(value / 1e3)}k`;
   return Math.round(value).toLocaleString("pt-BR");
 }
 
@@ -247,6 +218,37 @@ export function buildLegendBuckets(
 
 export type LensDirectionKind = "higher" | "lower" | "neutral";
 
+const LOWER_LENSES = new Set([
+  "descontentamento",
+  "desigualdade",
+  "saude_preventiva",
+  "queimadas",
+  "desmatamento",
+]);
+const NEUTRAL_LENSES = new Set([
+  "terreno",
+  "clima",
+  "cidadaos",
+  "populacao",
+  "densidade",
+  "assistencia",
+  "crescimento",
+  "idade_mediana",
+  "maravilhas",
+  "producao",
+  "comida",
+  "dinamismo",
+  "ciencia",
+  "ciencia_educacao",
+  "trabalho_formal",
+  "saude",
+  "servicos",
+  "infra",
+  "porto_aerodromo",
+  "mina_petroleo",
+  "usinas",
+]);
+
 export function getLensDirection(
   lensId: string,
   kind?: "sum" | "rate",
@@ -254,44 +256,11 @@ export function getLensDirection(
   readonly kind: LensDirectionKind;
   readonly label: string;
 } {
-  switch (lensId) {
-    case "descontentamento":
-    case "desigualdade":
-    case "saude_preventiva":
-    case "queimadas":
-    case "desmatamento":
-      return { kind: "lower", label: "▼ Menor é melhor" };
-    case "ouro":
-      return kind === "sum"
-        ? { kind: "neutral", label: "● Descritivo" }
-        : { kind: "higher", label: "▲ Maior é melhor" };
-    case "terreno":
-    case "clima":
-    case "cidadaos":
-    case "populacao":
-    case "densidade":
-    case "assistencia":
-    case "crescimento":
-    case "idade_mediana":
-    case "maravilhas":
-    case "producao":
-    case "comida":
-    case "dinamismo":
-    case "ciencia":
-    case "ciencia_educacao":
-    case "trabalho_formal":
-    case "saude":
-    case "servicos":
-    case "infra":
-    case "porto_aerodromo":
-    case "mina_petroleo":
-    case "usinas":
-      return { kind: "neutral", label: "● Descritivo" };
-    default:
-      return kind === "sum"
-        ? { kind: "neutral", label: "● Descritivo" }
-        : { kind: "higher", label: "▲ Maior é melhor" };
+  if (LOWER_LENSES.has(lensId)) return { kind: "lower", label: "▼ Menor é melhor" };
+  if (NEUTRAL_LENSES.has(lensId) || kind === "sum") {
+    return { kind: "neutral", label: "● Descritivo" };
   }
+  return { kind: "higher", label: "▲ Maior é melhor" };
 }
 
 export function computeLensHistogram(

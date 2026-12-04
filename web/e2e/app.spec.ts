@@ -383,9 +383,8 @@ test("PR 13 hardening: BR Almanac + 15 national lenses, DF hex picking, AM fast 
   await page.mouse.down();
   for (let step = 1; step <= 5; step++) {
     await page.mouse.move(cx + step * 18, cy + step * 10);
-    const statusText = (await page.locator("#status").textContent()) ?? "";
-    const match = statusText.match(/([\d.]+)\s*ms/);
-    if (match?.[1]) panMs.push(Number(match[1]));
+    const msAttr = await page.locator("#status").getAttribute("data-render-ms");
+    if (msAttr) panMs.push(Number(msAttr));
   }
   await page.mouse.up();
   expect(panMs.length).toBeGreaterThanOrEqual(4);
@@ -1455,6 +1454,33 @@ test("PR 50 — mortalidade infantil SIM+SINASC 2024 e desmatamento PRODES no ma
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 52 — turno 2010 atualiza totais/Ano, esconde slider em Crescimento, doca sem ms e Ver SP (1:1)", async ({
+  page,
+}, testInfo) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=BR&lente=populacao&turno=2010");
+  await expect(page.locator("#btn-scope-br")).toHaveText("Ver SP (1:1)");
+  await expect(page.locator("#legend")).toContainText("2010");
+  await expect(page.locator("#yields-bar")).not.toContainText("203,08M");
+  await expect(page.locator("#status")).not.toContainText(" ms");
+
+  if (testInfo.project.name === "mobile-375x812") {
+    const statusBox = await page.locator("#status").boundingBox();
+    const resetBox = await page.locator("#btn-reset").boundingBox();
+    expect(Math.abs((statusBox?.y ?? 0) - (resetBox?.y ?? 0))).toBeLessThan(20);
+  }
+
+  await page.goto("/?uf=BR&lente=crescimento");
+  await expect(page.locator('[data-testid="turn-slider-wrap"]')).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

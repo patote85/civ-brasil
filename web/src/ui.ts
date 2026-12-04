@@ -28,10 +28,14 @@ const YIELD_ICONS: Readonly<Record<string, string>> = {
   hex: `<svg class="yield-icon" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.8,4.8 13.8,11.2 8,14.5 2.2,11.2 2.2,4.8" fill="none" stroke="#d4a226" stroke-width="1.5"/></svg>`,
 };
 
-export function renderYieldsBar(container: HTMLElement, grid: UfGridDataset): void {
+export function renderYieldsBar(
+  container: HTMLElement,
+  grid: UfGridDataset,
+  popOverride?: number | null,
+): void {
   container.replaceChildren();
   const items: readonly [string, string, string][] = [
-    ["pop", "População", formatPtBrCompact(grid.yields.pop, "habitantes")],
+    ["pop", "População", formatPtBrCompact(popOverride ?? grid.yields.pop, "habitantes")],
     ["gold", "Ouro (PIB)", formatPtBrCompact(grid.yields.pib_mil, "R$ mil")],
     ["prod", "Produção (Ind.)", formatPtBrCompact(grid.yields.vab_ind_mil, "R$ mil")],
     ["food", "Comida (Agro)", formatPtBrCompact(grid.yields.vab_agro_mil, "R$ mil")],

@@ -156,7 +156,12 @@ export function renderBrMunView(
   const eduHealthCards: readonly [string, string][] = [
     ["IDEB Médio", fmt(row.ideb_medio, "nota")],
     ["Leitos CNES", fmt(row.leitos, "leitos")],
-    ["Mort. Infantil", fmt(row.mortalidade_infantil, "/1k")],
+    [
+      "Mort. Infantil",
+      row.mortalidade_infantil != null && row.pop < 5000
+        ? `${fmt(row.mortalidade_infantil, "/1k")} (base pequena)`
+        : fmt(row.mortalidade_infantil, "/1k"),
+    ],
   ];
 
   const infraCards: readonly [string, string][] = [

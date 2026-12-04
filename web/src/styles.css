@@ -2262,12 +2262,15 @@ body[data-mode="civ"] .legend-title {
   }
   .lensbar-right {
     display: flex;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
     width: 100%;
   }
   .lensbar-right .status {
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: 0.68rem;
     white-space: nowrap;
     overflow: hidden;

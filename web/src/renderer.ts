@@ -51,11 +51,7 @@ export function formatBannerPrimaryValue(
   lensMeta: LensMetadata,
   lensData: PositionalLensData,
 ): string {
-  if (
-    lensMeta.id === "terreno" ||
-    lensMeta.id === "cidadaos" ||
-    lensMeta.id === "populacao"
-  ) {
+  if (lensMeta.id === "terreno") {
     return formatPtBrCompact(hub.pop, "habitantes");
   }
   let hexIdx = -1;
@@ -73,6 +69,18 @@ export function formatBannerPrimaryValue(
         hexIdx = i;
       }
     }
+  }
+  if (lensMeta.id === "cidadaos" || lensMeta.id === "populacao") {
+    if (lensMeta.ano_ref === 2010) {
+      const v2010 = hexIdx >= 0 ? (lensData.values[hexIdx] ?? null) : null;
+      if (grid.mode === "cartogram-1to1" && v2010 !== null) {
+        return formatPtBrCompact(v2010, "habitantes");
+      }
+      if (lensData.total != null && grid.yields.pop > 0) {
+        return formatPtBrCompact(Math.round(hub.pop * (lensData.total / grid.yields.pop)), "habitantes");
+      }
+    }
+    return formatPtBrCompact(hub.pop, "habitantes");
   }
   const val = hexIdx >= 0 ? (lensData.values[hexIdx] ?? null) : null;
   if (val !== null && Number.isFinite(val)) {

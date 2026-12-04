@@ -558,9 +558,10 @@ async function bootstrap(): Promise<void> {
       selectedIndex,
       filterBucket,
     });
+    status.dataset.renderMs = ms.toFixed(1);
     renderStatus(
       status,
-      `${grid.hex_count} hexes · ${activeLensMeta.source_label} (${activeLensMeta.ano_ref}) · ${ms.toFixed(1)} ms`,
+      `${grid.hex_count} hexes · ${activeLensMeta.source_label} (${activeLensMeta.ano_ref})`,
     );
   };
 
@@ -604,7 +605,7 @@ async function bootstrap(): Promise<void> {
     const meta = lensIndex.lenses.find((item) => item.id === lensId);
     if (!meta) return;
     const isPopLens = lensId === "populacao" || lensId === "cidadaos";
-    turnSliderWrap?.classList.toggle("hidden", !isPopLens && lensId !== "crescimento");
+    turnSliderWrap?.classList.toggle("hidden", !isPopLens);
     const cacheKey = isPopLens ? `${targetScope}:${lensId}:${activeTurno}` : `${targetScope}:${lensId}`;
     let data = lensCache.get(cacheKey);
     if (!data) {
@@ -637,11 +638,12 @@ async function bootstrap(): Promise<void> {
       lensCache.set(cacheKey, data);
     }
     if (mySeq !== loadSeq) return;
-    activeLensMeta = meta;
+    activeLensMeta = activeTurno === "2010" && isPopLens ? { ...meta, ano_ref: 2010 } : meta;
     activeLensData = data;
     filterBucket = null;
     lockedBucket = null;
     lastTooltipKey = "";
+    renderYieldsBar(yieldsBar, grid, activeTurno === "2010" && isPopLens ? data.total : undefined);
     syncUrl();
     renderLensButtons(lensButtons, lensIndex.lenses, lensId, (nextId) => {
       void loadLens(nextId);
@@ -704,7 +706,7 @@ async function bootstrap(): Promise<void> {
         nextGrid = brOverview.grid;
         nextLensIndex = idx;
         nextSubtitle = "Brasil · 27 UFs · H3 res 3";
-        nextScopeBtnLabel = "Explorar SP";
+        nextScopeBtnLabel = "Ver SP (1:1)";
       } else if (normalized === "SP") {
         const [, idx] = await Promise.all([ensureSpLoaded(), ensureBrLensIndexLoaded()]);
         if (mySeq !== loadSeq || !spGrid) return;
