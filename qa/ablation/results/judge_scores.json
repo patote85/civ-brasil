@@ -1,0 +1,272 @@
+[
+  {
+    "packet": "p01",
+    "id": "k08",
+    "task": "T1",
+    "condition": "C",
+    "replicate": 2,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p02",
+    "id": "k06",
+    "task": "T1",
+    "condition": "B",
+    "replicate": 3,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p03",
+    "id": "k17",
+    "task": "T2",
+    "condition": "C",
+    "replicate": 2,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p04",
+    "id": "k07",
+    "task": "T1",
+    "condition": "C",
+    "replicate": 1,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p05",
+    "id": "k05",
+    "task": "T1",
+    "condition": "B",
+    "replicate": 2,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p06",
+    "id": "k11",
+    "task": "T2",
+    "condition": "A",
+    "replicate": 2,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p07",
+    "id": "k18",
+    "task": "T2",
+    "condition": "C",
+    "replicate": 3,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p08",
+    "id": "k14",
+    "task": "T2",
+    "condition": "B",
+    "replicate": 2,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p09",
+    "id": "k10",
+    "task": "T2",
+    "condition": "A",
+    "replicate": 1,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p10",
+    "id": "k09",
+    "task": "T1",
+    "condition": "C",
+    "replicate": 3,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p11",
+    "id": "k15",
+    "task": "T2",
+    "condition": "B",
+    "replicate": 3,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p12",
+    "id": "k03",
+    "task": "T1",
+    "condition": "A",
+    "replicate": 3,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p13",
+    "id": "k13",
+    "task": "T2",
+    "condition": "B",
+    "replicate": 1,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p14",
+    "id": "k04",
+    "task": "T1",
+    "condition": "B",
+    "replicate": 1,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p15",
+    "id": "k02",
+    "task": "T1",
+    "condition": "A",
+    "replicate": 2,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p16",
+    "id": "k12",
+    "task": "T2",
+    "condition": "A",
+    "replicate": 3,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p17",
+    "id": "k01",
+    "task": "T1",
+    "condition": "A",
+    "replicate": 1,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  },
+  {
+    "packet": "p18",
+    "id": "k16",
+    "task": "T2",
+    "condition": "C",
+    "replicate": 1,
+    "judge_total": 8,
+    "judge_parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "no_markdown": 1,
+      "scope": 1,
+      "executes": null
+    }
+  }
+]

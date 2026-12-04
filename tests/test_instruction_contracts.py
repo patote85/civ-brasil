@@ -80,7 +80,7 @@ _NETWORK_CALL_RE = re.compile(
 
 # Standing instruction files after the prose prune. Raised only when a
 # pre-registered ablation keeps a larger text set.
-MAX_INSTRUCTION_BYTES = 1415
+MAX_INSTRUCTION_BYTES = 91
 
 
 def _load_toml(path: Path) -> dict[str, Any]:
