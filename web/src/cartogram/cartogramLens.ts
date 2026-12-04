@@ -33,6 +33,7 @@ export function extractMunMetric(
   meta: Pick<LensMetadata, "unit">,
   row: ExplorerRow | undefined,
   areaKm2: number,
+  turno: "2010" | "2022" = "2022",
 ): number | null {
   if (!row) return null;
   switch (lensId) {
@@ -48,8 +49,15 @@ export function extractMunMetric(
     case "maravilhas":
       return null;
     case "cidadaos":
-    case "populacao":
+    case "populacao": {
+      if (turno === "2010") {
+        const g = row.crescimento_2010_2022_pct;
+        if (g !== null && g !== undefined && Number.isFinite(g) && g > -99) {
+          return Math.round(row.pop / Math.pow(1 + g / 100, 12));
+        }
+      }
       return row.pop;
+    }
     case "tesouro":
       return row.receita_pc ?? null;
     case "conectividade":
@@ -113,6 +121,7 @@ export function buildCartogramLens(
   meta: LensMetadata,
   grid: UfGridDataset,
   rowsByCd: ReadonlyMap<string, ExplorerRow>,
+  turno: "2010" | "2022" = "2022",
 ): PositionalLensData {
   const cdMuns = grid.cd_muns ?? [];
   const values: (number | null)[] = new Array<number | null>(grid.hex_count);
@@ -121,7 +130,7 @@ export function buildCartogramLens(
 
   for (let i = 0; i < grid.hex_count; i++) {
     const cd = cdMuns[i] ?? "";
-    const val = extractMunMetric(lensId, meta, rowsByCd.get(cd), grid.area_km2[i] ?? 0);
+    const val = extractMunMetric(lensId, meta, rowsByCd.get(cd), grid.area_km2[i] ?? 0, turno);
     if (val !== null && Number.isFinite(val)) {
       values[i] = val;
       finite.push(val);
@@ -178,3 +187,39 @@ export function buildCartogramLens(
     values,
   };
 }
+
+export function scaleBrPopForTurno(
+  popLens: PositionalLensData,
+  growthLens: PositionalLensData | undefined,
+  turno: "2010" | "2022",
+): PositionalLensData {
+  if (turno === "2022" || !growthLens) return popLens;
+  const values: (number | null)[] = new Array<number | null>(popLens.values.length);
+  const finite: number[] = [];
+  let sum = 0;
+  for (let i = 0; i < popLens.values.length; i++) {
+    const v = popLens.values[i] ?? null;
+    const g = growthLens.values[i] ?? null;
+    const scaled =
+      v !== null && g !== null && Number.isFinite(v) && Number.isFinite(g) && g > -99
+        ? Math.round(v / Math.pow(1 + g / 100, 12))
+        : v;
+    values[i] = scaled;
+    if (scaled !== null) {
+      finite.push(scaled);
+      sum += scaled;
+    }
+  }
+  finite.sort((a, b) => a - b);
+  const pick = (q: number): number =>
+    finite[Math.min(finite.length - 1, Math.floor(q * (finite.length - 1)))] ?? 0;
+  return {
+    ...popLens,
+    total: popLens.kind === "sum" ? sum : null,
+    min: finite[0] ?? 0,
+    max: finite[finite.length - 1] ?? 0,
+    breaks: [pick(0.2), pick(0.4), pick(0.6), pick(0.8)],
+    values,
+  };
+}
+

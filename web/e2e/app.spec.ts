@@ -1409,6 +1409,31 @@ test("PR 48 — topo em 3 grupos, cabeçalho do City View empilhado, aba Resumo 
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 49 — slider de turno 2010 ↔ 2022 no mapa e URL ?turno=2010", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&lente=populacao");
+  const wrap = page.locator('[data-testid="turn-slider-wrap"]');
+  await expect(wrap).toBeVisible();
+  await expect(page.locator('[data-testid="turn-label"]')).toHaveText("2022");
+
+  const slider = page.locator('[data-testid="turn-slider"]');
+  await slider.fill("0");
+  await slider.dispatchEvent("input");
+  await expect(page.locator('[data-testid="turn-label"]')).toHaveText("2010");
+  await expect(page).toHaveURL(/turno=2010/);
+
+  await page.goto("/?uf=BR&lente=populacao&turno=2010");
+  await expect(wrap).toBeVisible();
+  await expect(page.locator('[data-testid="turn-label"]')).toHaveText("2010");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 
