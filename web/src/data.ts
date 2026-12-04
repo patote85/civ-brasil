@@ -224,7 +224,12 @@ export function buildLegendBuckets(
   for (let i = 0; i < colors.length; i++) {
     const prev = i === 0 ? lens.min : (lens.breaks[i - 1] ?? lens.min);
     const next = i < lens.breaks.length ? (lens.breaks[i] ?? lens.max) : lens.max;
-    const prevLabel = formatPtBrCompact(prev, lens.unit);
+    const afterZero = i > 0 && stops[i - 1]?.label === "Zero" && prev === 0 && next > 0;
+    const prevLabel = afterZero
+      ? next >= 2
+        ? formatPtBrCompact(1, lens.unit)
+        : "> 0"
+      : formatPtBrCompact(prev, lens.unit);
     const nextLabel = formatPtBrCompact(next, lens.unit);
     const label =
       Math.abs(prev - next) < 1e-9

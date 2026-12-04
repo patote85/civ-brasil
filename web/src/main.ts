@@ -1837,6 +1837,7 @@ async function bootstrap(): Promise<void> {
     dailyModal.classList.add("hidden");
   };
   btnDaily.addEventListener("click", () => {
+    document.getElementById("welcome-card")?.classList.add("hidden");
     void ensureBrExplorerLoaded().then((loaded) => {
       const rows = loaded.explorer?.municipios ?? explorerData?.municipios ?? [];
       renderDailyChallengeModal(dailyModal, rows, jumpToExplorerRow, closeDaily);

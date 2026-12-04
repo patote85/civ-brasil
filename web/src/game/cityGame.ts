@@ -40,16 +40,16 @@ export function computeCitySeals(row: ExplorerRow): CitySeal[] {
     seals.push({
       id: "edu_ref",
       icon: "📚",
-      label: "Referência em Educação",
-      title: "IDEB médio >= 6,0",
+      label: "Educação · IDEB 2023",
+      title: "IDEB médio >= 6,0 (INEP 2023)",
     });
   }
   if (row.alfabetizacao_pct !== null && row.alfabetizacao_pct !== undefined && row.alfabetizacao_pct >= 96.5) {
     seals.push({
       id: "literacy",
       icon: "🎓",
-      label: "Alta Alfabetização",
-      title: "Taxa de alfabetização (15+) >= 96,5%",
+      label: "Alfabetização · Censo 2022",
+      title: "Taxa de alfabetização (15+) >= 96,5% (IBGE 2022)",
     });
   }
   if (row.banda_larga_dens !== null && row.banda_larga_dens !== undefined && row.banda_larga_dens >= 40) {
@@ -57,15 +57,15 @@ export function computeCitySeals(row: ExplorerRow): CitySeal[] {
       id: "broadband",
       icon: "📡",
       label: "Conectividade Alta",
-      title: "Banda larga >= 40 acessos/100 hab",
+      title: "Banda larga >= 40 acessos/100 hab (Anatel)",
     });
   }
   if (row.gini !== null && row.gini <= 0.42) {
     seals.push({
       id: "low_gini",
       icon: "⚖️",
-      label: "Baixa Desigualdade",
-      title: "Índice de Gini <= 0,420",
+      label: "Gini 2010 · Baixa Desigualdade",
+      title: "Índice de Gini <= 0,420 (Censo 2010)",
     });
   }
   if (
@@ -76,8 +76,8 @@ export function computeCitySeals(row: ExplorerRow): CitySeal[] {
     seals.push({
       id: "fast_growth",
       icon: "📈",
-      label: "Crescimento Acelerado",
-      title: "Crescimento populacional >= 1,5% a.a. (2010–2022)",
+      label: "Crescimento 2010–2022",
+      title: "Crescimento populacional >= 1,5% a.a. (Censo 2022)",
     });
   }
   if (row.agua_rede_pct !== null && row.agua_rede_pct !== undefined && row.agua_rede_pct >= 95) {
@@ -181,8 +181,13 @@ function hashDate(dateStr: string): number {
   return h >>> 0;
 }
 
-export function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+export function todayIsoDate(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 export function pickDailyChallenge(
@@ -324,7 +329,10 @@ export function renderDailyChallengeModal(
           picked
             ? `<div class="daily-result" data-testid="daily-result">
                 <p>${isCorrect ? "🎉 Acertou!" : "Quase!"} <strong>${winnerRow.nome} (${winnerRow.uf ?? ""})</strong> lidera com <strong>${challenge.winner === "A" ? challenge.formattedA : challenge.formattedB}</strong>.</p>
-                <button type="button" class="action-btn" data-testid="daily-open-winner">Ver ${winnerRow.nome} no mapa →</button>
+                <div class="daily-result-actions">
+                  <button type="button" class="action-btn" data-testid="daily-share-btn">Compartilhar resultado</button>
+                  <button type="button" class="action-btn" data-testid="daily-open-winner">Ver ${winnerRow.nome} no mapa →</button>
+                </div>
               </div>`
             : ""
         }
@@ -339,6 +347,12 @@ export function renderDailyChallengeModal(
     container.querySelector('[data-testid="daily-choice-b"]')?.addEventListener("click", () => {
       picked = "B";
       render();
+    });
+    const shareBtn = container.querySelector<HTMLButtonElement>('[data-testid="daily-share-btn"]');
+    shareBtn?.addEventListener("click", () => {
+      const msg = `Civ-Brasil · Desafio ${challenge.dateStr}: ${isCorrect ? "Acertei!" : "Participei!"} ${winnerRow.nome} (${winnerRow.uf ?? ""}) lidera em ${challenge.metricLabel} (${challenge.winner === "A" ? challenge.formattedA : challenge.formattedB}) — ${window.location.origin}/?uf=${winnerRow.uf ?? "BR"}&cidade=${winnerRow.cd_mun}`;
+      void navigator.clipboard?.writeText(msg).catch(() => undefined);
+      shareBtn.textContent = "Resultado copiado!";
     });
     container.querySelector('[data-testid="daily-open-winner"]')?.addEventListener("click", () => {
       onClose();
@@ -379,8 +393,8 @@ export function attachTurnTimeline(
     </div>
     <div class="turn-timeline-steps">
       <div class="turn-step"><strong>2010</strong><span>${pop2010 !== null ? `${fmtPop(pop2010)} hab (est.)` : "Censo anterior"}</span></div>
-      <div class="turn-step active"><strong>2022 · Censo</strong><span>${fmtPop(row.pop)} hab (${rateTxt})</span></div>
-      <div class="turn-step"><strong>2024–2026 · Turno atual</strong><span>${row.idade_mediana != null ? `Idade med. ${row.idade_mediana.toFixed(1).replace(".", ",")} anos` : "Dados recentes"}</span></div>
+      <div class="turn-step active"><strong>2022 · Censo</strong><span>${fmtPop(row.pop)} hab (${rateTxt})${row.idade_mediana != null ? ` · Idade med. ${row.idade_mediana.toFixed(1).replace(".", ",")} anos` : ""}</span></div>
+      <div class="turn-step"><strong>2024–2026 · Turno atual</strong><span>${row.caged_saldo_12m != null ? `Saldo CAGED 12m: ${row.caged_saldo_12m >= 0 ? "+" : ""}${Math.round(row.caged_saldo_12m).toLocaleString("pt-BR")}` : "Eleições 2024 · CAGED"}</span></div>
     </div>
   `;
   const anchor = container.querySelector(".city-tabs-bar, .city-footer");
