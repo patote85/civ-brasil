@@ -258,7 +258,12 @@ export function renderCityView(
       makeStatCard("Saneamento", fmtOpt(fullRow.saneamento_pct, "%")),
       makeStatCard("Água (Rede 2022)", fmtOpt(fullRow.agua_rede_pct, "%")),
       makeStatCard("Aeródromos (ANAC)", fmtOpt(fullRow.aerodromos_publicos, "aeródromos")),
-      makeStatCard("Mort. Infantil", fmtOpt(fullRow.mortalidade_infantil, "/1k")),
+      makeStatCard(
+        "Mort. Infantil",
+        fullRow.mortalidade_infantil != null && fullRow.pop < 5000
+          ? `${fmtOpt(fullRow.mortalidade_infantil, "/1k")} (base pequena)`
+          : fmtOpt(fullRow.mortalidade_infantil, "/1k"),
+      ),
       makeStatCard("Focos Calor (2025)", fmtOpt(fullRow.focos_calor, "focos")),
       makeStatCard("Bolsa Família", fmtOpt(fullRow.bf_familias, "famílias")),
       makeStatCard(
