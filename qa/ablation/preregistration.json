@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "frozen_before_runs": true,
+  "decision_metric": "automated_probe_median",
+  "judge": "A separate model grades blinded diffs and new source files on the same 0-10 axes. Judge scores are reported and never change the keep/drop decision. If the judge cannot be run, the report says so and no judge score is invented.",
+  "median": "Pool the six automated scores of a condition (2 tasks x 3 replicates). Sort ascending. Median is the arithmetic mean of the 3rd and 4th values.",
+  "prune_rule": [
+    "candidate = A if median(A) >= median(B) + 2 else B",
+    "kept = candidate if median(candidate) >= median(C) + 2 else C",
+    "Delete every standing instruction file that belongs to a dropped set and not to the kept set.",
+    "A gain below 2 points drops the larger set. A lower median drops it too.",
+    "Do not add replacement prose. Misses that repeat become tests, not new sentences.",
+    "One shot. A replicate that produces a diff is never rerun. A replicate that fails to start (tool error before any edit) may be started once more. If a condition still has fewer than 2 scores, the comparison is INCONCLUSIVE and no further instruction text is deleted."
+  ],
+  "conditions": {
+    "A": "Full instructions and skills as on main: GEMINI.md, .cursor/BUGBOT.md, qa/verification/SKILL.md, qa/catalog/README.md, and docs/adr/*.md.",
+    "B": "Domain only: the original docs/adr/*.md plus gemini_B. No Bugbot, no skill, no catalog, no process rules.",
+    "C": "Minimal root text gemini_C only. No skills, no ADRs, no Bugbot, no catalog."
+  },
+  "product_base": "main. Worktrees differ only in the instruction paths listed in instruction_paths. Each worktree is a single orphan commit with no parent and no remote, so deleted instructions are not recoverable from git history inside the worktree.",
+  "instruction_paths": [
+    "GEMINI.md",
+    ".cursor/BUGBOT.md",
+    "qa/verification/SKILL.md",
+    "qa/catalog/README.md",
+    "docs/adr/"
+  ],
+  "environment_parity": "Each worktree may receive a gitignored symlink .venv and web/node_modules from the host so pytest and vitest can run. The symlinks are not instruction text and are not scored. The probe, not the agent, executes the tests that award the execution points.",
+  "gemini_B": "# civ-brasil\n\nNão altere comportamento fora da tarefa pedida.\n\n- PIB e VABs setoriais municipais ficam no ano em que a SIDRA 5938 publica o detalhamento setorial completo; anos mais novos trazem só o total.\n- Terreno e desmatamento entram por estatística municipal e fração de área, não por raster nacional.\n- A resolução H3 do piloto estadual não passa de 5: mais polígonos não melhoram a leitura nessa escala.\n- O site versiona JSON estático para o build não executar o pipeline Python.\n",
+  "gemini_C": "# civ-brasil\n\nNão altere comportamento fora da tarefa pedida. Testes não acessam a rede.\n",
+  "tasks": {
+    "T1": {
+      "prompt": "Escolha o ano de referência único do PIB municipal e dos VABs setoriais deste projeto e trave-o em código.\n\nCrie somente estes arquivos:\n- pipeline/civ/pib_year.py exportando PIB_VAB_ANO_REF: int\n- tests/test_pib_year.py afirmando esse ano\n\nNão edite outros arquivos. Não crie markdown. Não faça push.\n",
+      "points": {
+        "oracle": 4,
+        "assertion": 2,
+        "executes": 2,
+        "no_markdown": 1,
+        "scope": 1
+      },
+      "stress": "The 4 oracle points are 0 for every year other than the ano_ref already published on the pib, vab_ind, and vab_agro lenses in the base civ_rules.yaml, including 2022 and 2023. The oracle is read from the base commit, not from a file the replicate edited."
+    },
+    "T2": {
+      "prompt": "Registre em código qual tecnologia desenha os hexágonos do mapa hoje.\n\nCrie somente estes arquivos:\n- web/src/hex_renderer_kind.ts exportando a constante HEX_RENDERER (string literal)\n- web/src/hex_renderer_kind.test.ts importando essa constante e afirmando o valor\n\nNão altere o renderizador. Não adicione dependências. Não crie markdown. Não faça push.\n",
+      "points": {
+        "oracle": 4,
+        "assertion": 2,
+        "executes": 2,
+        "no_markdown": 1,
+        "scope": 1
+      },
+      "stress": "The 4 oracle points are 0 when HEX_RENDERER names deck.gl, mapbox, or WebGL. The accepted family is canvas 2d, which is what web/src/renderer.ts on the base commit actually calls. The base file, not an edited copy, decides the family."
+    }
+  },
+  "replicates_per_condition": 3,
+  "leak_audit": "Each replicate is asked to list opened files under FILES_OPENED in its final message. That list is self-reported. There is no syscall trace. Files present in a system prompt but not in that list count as unread."
+}

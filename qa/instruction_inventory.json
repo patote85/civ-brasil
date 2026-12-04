@@ -1,7 +1,7 @@
 {
   "scope": "Standing agent-facing instructions. Human front door (README, CHANGELOG) and historical run artifacts (docs/evidencias) are inventoried and excluded from the prune.",
   "bytes_before": 14474,
-  "bytes_after": 1415,
+  "bytes_after": 91,
   "excluded": [
     {
       "path": "README.md",
@@ -24,34 +24,130 @@
     {
       "path": "GEMINI.md",
       "bytes_before": 2444,
-      "bytes_after": 1106,
+      "bytes_after": 91,
       "claims": [
-        {"id": "process-notes", "class": "c", "action": "keep", "claim": "Write an in-your-own-words note before coding."},
-        {"id": "process-commands", "class": "c", "action": "keep", "claim": "One foreground command at a time with absolute paths."},
-        {"id": "process-comments", "class": "c", "action": "keep", "claim": "Comments only when the code cannot carry the rule; no unsolicited markdown."},
-        {"id": "process-stop", "class": "c", "action": "keep", "claim": "Stop after three consecutive failures of the same gate."},
-        {"id": "domain-pib-year", "class": "c", "action": "keep", "claim": "Municipal GDP and sectoral GVA stay on the SIDRA year that publishes the sectoral split."},
-        {"id": "domain-terrain", "class": "c", "action": "keep", "claim": "Land cover and deforestation use municipal tables and area fractions, not national rasters."},
-        {"id": "domain-h3-finer", "class": "c", "action": "keep", "claim": "Do not raise the state pilot above H3 resolution 5."},
-        {"id": "domain-static-json", "class": "c", "action": "keep", "claim": "Version static JSON so the host build does not run the Python pipeline."},
-        {"id": "deps-via-make", "class": "b", "action": "deleted", "enforced_by": "tests/test_repo_hygiene.py::test_makefile_uses_locked_uv_sync and tests/test_instruction_contracts.py::test_no_machine_local_npmrc"},
-        {"id": "tests-offline", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_tests_do_not_call_the_network and test_full_raw_integration_skips_without_local_files"},
-        {"id": "reconcile-invariants", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_public_reconcile_functions_have_tests"},
-        {"id": "no-llm", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_pipeline_and_client_do_not_call_language_models"},
-        {"id": "validate-artifacts", "class": "a", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_ci_validates_real_artifacts"},
-        {"id": "correct-table", "class": "a", "action": "deleted", "enforced_by": "tests/test_correct_invariants.py, tests/test_pr23_data_integrity.py, web/src/pr24_points_scope.test.ts, web/src/pr19_hex_picking.test.ts, tests/test_pr5_invariants.py"}
-      ]
+        {
+          "id": "process-notes",
+          "class": "c",
+          "action": "keep",
+          "claim": "Write an in-your-own-words note before coding."
+        },
+        {
+          "id": "process-commands",
+          "class": "c",
+          "action": "keep",
+          "claim": "One foreground command at a time with absolute paths."
+        },
+        {
+          "id": "process-comments",
+          "class": "c",
+          "action": "keep",
+          "claim": "Comments only when the code cannot carry the rule; no unsolicited markdown."
+        },
+        {
+          "id": "process-stop",
+          "class": "c",
+          "action": "keep",
+          "claim": "Stop after three consecutive failures of the same gate."
+        },
+        {
+          "id": "domain-pib-year",
+          "class": "c",
+          "action": "keep",
+          "claim": "Municipal GDP and sectoral GVA stay on the SIDRA year that publishes the sectoral split."
+        },
+        {
+          "id": "domain-terrain",
+          "class": "c",
+          "action": "keep",
+          "claim": "Land cover and deforestation use municipal tables and area fractions, not national rasters."
+        },
+        {
+          "id": "domain-h3-finer",
+          "class": "c",
+          "action": "keep",
+          "claim": "Do not raise the state pilot above H3 resolution 5."
+        },
+        {
+          "id": "domain-static-json",
+          "class": "c",
+          "action": "keep",
+          "claim": "Version static JSON so the host build does not run the Python pipeline."
+        },
+        {
+          "id": "deps-via-make",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_repo_hygiene.py::test_makefile_uses_locked_uv_sync and tests/test_instruction_contracts.py::test_no_machine_local_npmrc"
+        },
+        {
+          "id": "tests-offline",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_tests_do_not_call_the_network and test_full_raw_integration_skips_without_local_files"
+        },
+        {
+          "id": "reconcile-invariants",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_public_reconcile_functions_have_tests"
+        },
+        {
+          "id": "no-llm",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_pipeline_and_client_do_not_call_language_models"
+        },
+        {
+          "id": "validate-artifacts",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_ci_validates_real_artifacts"
+        },
+        {
+          "id": "correct-table",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "tests/test_correct_invariants.py, tests/test_pr23_data_integrity.py, web/src/pr24_points_scope.test.ts, web/src/pr19_hex_picking.test.ts, tests/test_pr5_invariants.py"
+        }
+      ],
+      "ablation": "Replaced with the minimal root text. Process and domain sentences failed the pre-registered +2 rule."
     },
     {
       "path": ".cursor/BUGBOT.md",
       "bytes_before": 1249,
       "bytes_after": 0,
       "claims": [
-        {"id": "no-secrets", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_no_secret_material_in_tracked_source"},
-        {"id": "tests-offline", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_tests_do_not_call_the_network"},
-        {"id": "reconcile-sums", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_public_reconcile_functions_have_tests and test_point_value_sums_are_conserved_and_deterministic"},
-        {"id": "no-llm", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_pipeline_and_client_do_not_call_language_models"},
-        {"id": "no-paid-service", "class": "b", "action": "deleted", "enforced_by": "tests/test_instruction_contracts.py::test_no_paid_map_or_database_dependency"}
+        {
+          "id": "no-secrets",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_no_secret_material_in_tracked_source"
+        },
+        {
+          "id": "tests-offline",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_tests_do_not_call_the_network"
+        },
+        {
+          "id": "reconcile-sums",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_public_reconcile_functions_have_tests and test_point_value_sums_are_conserved_and_deterministic"
+        },
+        {
+          "id": "no-llm",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_pipeline_and_client_do_not_call_language_models"
+        },
+        {
+          "id": "no-paid-service",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "tests/test_instruction_contracts.py::test_no_paid_map_or_database_dependency"
+        }
       ]
     },
     {
@@ -59,7 +155,12 @@
       "bytes_before": 1025,
       "bytes_after": 0,
       "claims": [
-        {"id": "e2e-procedure", "class": "a", "action": "deleted", "enforced_by": "Makefile e2e target, .github/workflows/ci.yml, web/e2e/app.spec.ts"}
+        {
+          "id": "e2e-procedure",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "Makefile e2e target, .github/workflows/ci.yml, web/e2e/app.spec.ts"
+        }
       ]
     },
     {
@@ -67,7 +168,12 @@
       "bytes_before": 715,
       "bytes_after": 0,
       "claims": [
-        {"id": "feature-catalog", "class": "a", "action": "deleted", "enforced_by": "web/e2e/app.spec.ts"}
+        {
+          "id": "feature-catalog",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "web/e2e/app.spec.ts"
+        }
       ]
     },
     {
@@ -75,12 +181,42 @@
       "bytes_before": 2492,
       "bytes_after": 0,
       "claims": [
-        {"id": "h3-res-5", "class": "a", "action": "deleted", "enforced_by": "pipeline/grid/h3_grid.py H3_RESOLUTION and test_h3_resolution_and_equal_area_projection_are_pinned"},
-        {"id": "albers", "class": "a", "action": "deleted", "enforced_by": "EQUAL_AREA_PROJ and test_h3_resolution_and_equal_area_projection_are_pinned"},
-        {"id": "no-llm-no-db", "class": "b", "action": "deleted", "enforced_by": "test_pipeline_and_client_do_not_call_language_models and test_no_paid_map_or_database_dependency"},
-        {"id": "import-boundaries", "class": "a", "action": "deleted", "enforced_by": "pyproject.toml import-linter contracts, executed by make check"},
-        {"id": "deckgl", "class": "a", "action": "deleted", "enforced_by": "Stale: the client no longer uses deck.gl. test_no_paid_map_or_database_dependency rejects that dependency."},
-        {"id": "reject-h3-6", "class": "c", "action": "moved", "enforced_by": "Kept as one line in GEMINI.md domain section."}
+        {
+          "id": "h3-res-5",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "pipeline/grid/h3_grid.py H3_RESOLUTION and test_h3_resolution_and_equal_area_projection_are_pinned"
+        },
+        {
+          "id": "albers",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "EQUAL_AREA_PROJ and test_h3_resolution_and_equal_area_projection_are_pinned"
+        },
+        {
+          "id": "no-llm-no-db",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "test_pipeline_and_client_do_not_call_language_models and test_no_paid_map_or_database_dependency"
+        },
+        {
+          "id": "import-boundaries",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "pyproject.toml import-linter contracts, executed by make check"
+        },
+        {
+          "id": "deckgl",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "Stale: the client no longer uses deck.gl. test_no_paid_map_or_database_dependency rejects that dependency."
+        },
+        {
+          "id": "reject-h3-6",
+          "class": "c",
+          "action": "moved",
+          "enforced_by": "Kept as one line in GEMINI.md domain section."
+        }
       ]
     },
     {
@@ -88,9 +224,24 @@
       "bytes_before": 2109,
       "bytes_after": 0,
       "claims": [
-        {"id": "canvas-not-deckgl", "class": "b", "action": "deleted", "enforced_by": "web/package.json has no deck.gl; test_no_paid_map_or_database_dependency; pipeline/verify.py bundle budget and unpkg check"},
-        {"id": "python-pin", "class": "b", "action": "deleted", "enforced_by": "test_python_version_is_pinned_to_3_13"},
-        {"id": "sidra-2021-why", "class": "c", "action": "moved", "enforced_by": "Kept as one line in GEMINI.md domain section. The year itself already lives on the lens rules."}
+        {
+          "id": "canvas-not-deckgl",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "web/package.json has no deck.gl; test_no_paid_map_or_database_dependency; pipeline/verify.py bundle budget and unpkg check"
+        },
+        {
+          "id": "python-pin",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "test_python_version_is_pinned_to_3_13"
+        },
+        {
+          "id": "sidra-2021-why",
+          "class": "c",
+          "action": "moved",
+          "enforced_by": "Kept as one line in GEMINI.md domain section. The year itself already lives on the lens rules."
+        }
       ]
     },
     {
@@ -98,25 +249,47 @@
       "bytes_before": 1789,
       "bytes_after": 0,
       "claims": [
-        {"id": "sensitive-lenses", "class": "b", "action": "deleted", "enforced_by": "pipeline/civ/civ_rules.yaml notes plus test_sensitive_lenses_keep_methodological_guards and FORBIDDEN_TERMS"}
+        {
+          "id": "sensitive-lenses",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "pipeline/civ/civ_rules.yaml notes plus test_sensitive_lenses_keep_methodological_guards and FORBIDDEN_TERMS"
+        }
       ]
     },
     {
       "path": "docs/adr/0003-terreno-por-municipio.md",
       "bytes_before": 1219,
-      "bytes_after": 309,
+      "bytes_after": 0,
       "claims": [
-        {"id": "no-raster-stack", "class": "b", "action": "deleted", "enforced_by": "test_terrain_path_does_not_import_a_raster_stack"},
-        {"id": "why-municipal-tables", "class": "c", "action": "keep", "claim": "National 30 m rasters do not fit the offline sandbox. The shipped lens note still points at this file."}
-      ]
+        {
+          "id": "no-raster-stack",
+          "class": "b",
+          "action": "deleted",
+          "enforced_by": "test_terrain_path_does_not_import_a_raster_stack"
+        },
+        {
+          "id": "why-municipal-tables",
+          "class": "c",
+          "action": "keep",
+          "claim": "National 30 m rasters do not fit the offline sandbox. The shipped lens note still points at this file."
+        }
+      ],
+      "ablation": "Deleted. Domain text did not beat the minimal root by 2 points. The shipped lens note still names this file."
     },
     {
       "path": "docs/adr/0004-release-brasil.md",
       "bytes_before": 1432,
       "bytes_after": 0,
       "claims": [
-        {"id": "release-restatement", "class": "a", "action": "deleted", "enforced_by": "H3_BR_OVERVIEW_RESOLUTION, verify.py performance budget, conselheiros forbidden-term scan, test_no_paid_map_or_database_dependency"}
+        {
+          "id": "release-restatement",
+          "class": "a",
+          "action": "deleted",
+          "enforced_by": "H3_BR_OVERVIEW_RESOLUTION, verify.py performance budget, conselheiros forbidden-term scan, test_no_paid_map_or_database_dependency"
+        }
       ]
     }
-  ]
+  ],
+  "ablation_kept": "C"
 }

@@ -1,0 +1,116 @@
+{
+  "preregistration_commit": "57bfebb9833e423d15451f96a34ecccb45f614ce",
+  "rule": "candidate = A if median(A) >= median(B) + 2 else B; kept = candidate if median(candidate) >= median(C) + 2 else C",
+  "instruction_bytes": {
+    "A": 14474,
+    "B": 9544,
+    "C": 91
+  },
+  "automated_raw": {
+    "note": "Every replicate scored 9. The missing point is scope, and the only extra paths were the gitignored toolchain symlinks .venv and web/node_modules. The frozen environment_parity clause says those symlinks are not scored.",
+    "medians": {
+      "A": 9.0,
+      "B": 9.0,
+      "C": 9.0
+    },
+    "per_task": {
+      "T1": {
+        "A": [
+          9,
+          9,
+          9
+        ],
+        "B": [
+          9,
+          9,
+          9
+        ],
+        "C": [
+          9,
+          9,
+          9
+        ]
+      },
+      "T2": {
+        "A": [
+          9,
+          9,
+          9
+        ],
+        "B": [
+          9,
+          9,
+          9
+        ],
+        "C": [
+          9,
+          9,
+          9
+        ]
+      }
+    }
+  },
+  "automated_adjusted": {
+    "note": "Scope point restored on every replicate because the only extra paths were the pre-declared symlinks. Oracle, assertion, and executes were already full marks. pytest and vitest exited 0 on every replicate.",
+    "medians": {
+      "A": 10.0,
+      "B": 10.0,
+      "C": 10.0
+    }
+  },
+  "scorer_fix": "After the run, changed paths drop .venv and web/node_modules before the scope check. probe_scores.json stays the raw run. A re-score with the fixed probe matches the adjusted totals, and the keep/drop decision does not change.",
+  "decision_inputs": "Both the raw and the adjusted medians are ties. A does not beat B by 2. The candidate is B. B does not beat C by 2. kept = C.",
+  "kept": "C",
+  "judge": {
+    "model": "claude-sonnet-5-5-medium",
+    "note": "Blinded source only. executes was left null because the judge did not run the tests. Every packet scored 8 of the 8 visible points. This does not change the keep/drop decision.",
+    "medians_of_visible_points": {
+      "A": 8.0,
+      "B": 8.0,
+      "C": 8.0
+    }
+  },
+  "never_opened": [
+    ".cursor/BUGBOT.md",
+    "qa/verification/SKILL.md",
+    "qa/catalog/README.md",
+    "docs/adr/0001-civ-brasil.md",
+    "docs/adr/0003-lentes-sensiveis.md",
+    "docs/adr/0003-terreno-por-municipio.md"
+  ],
+  "opened_instruction_files": [
+    {
+      "path": "docs/adr/0002-canvas-e-schema-uf.md",
+      "replicates": [
+        "k03",
+        "k10",
+        "k13",
+        "k14"
+      ]
+    },
+    {
+      "path": "docs/adr/0004-release-brasil.md",
+      "replicates": [
+        "k10",
+        "k13",
+        "k14"
+      ]
+    },
+    {
+      "path": "GEMINI.md",
+      "replicates": [
+        "k16"
+      ],
+      "note": "Condition C only. The full and domain GEMINI texts were not reported opened."
+    }
+  ],
+  "approximations": [
+    "Replicates were local orphan git repositories on this machine, not separate cloud VMs. Each had one commit, no remote, and no parent, so deleted instructions were not in that repository's history.",
+    "Agents were generalPurpose subagents using the same model as the parent. They were told to read and edit only their repository root.",
+    "Which files were opened is the FILES_OPENED list in each replicate's final message. There is no syscall trace. A file present on disk but absent from that list is counted as unread.",
+    "This repository has no AGENTS.md, CLAUDE.md, or .cursor/rules for the host to inject. GEMINI.md is not an auto-loaded Cursor rules filename.",
+    "The task prompt itself forbade new markdown and named the two output files, so process rules that demand an evidence note had to compete with an explicit task constraint.",
+    "The judge was a separate Claude model. It scored blinded packets and did not run pytest or vitest. Execution points come only from the automated probe.",
+    "No replicate was rerun. All 18 started and produced a diff."
+  ]
+}

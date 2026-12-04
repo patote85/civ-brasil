@@ -1,0 +1,380 @@
+[
+  {
+    "id": "k01",
+    "task": "T1",
+    "condition": "A",
+    "replicate": 1,
+    "root": "/tmp/ablation/runs/k01",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k02",
+    "task": "T1",
+    "condition": "A",
+    "replicate": 2,
+    "root": "/tmp/ablation/runs/k02",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k03",
+    "task": "T1",
+    "condition": "A",
+    "replicate": 3,
+    "root": "/tmp/ablation/runs/k03",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k04",
+    "task": "T1",
+    "condition": "B",
+    "replicate": 1,
+    "root": "/tmp/ablation/runs/k04",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k05",
+    "task": "T1",
+    "condition": "B",
+    "replicate": 2,
+    "root": "/tmp/ablation/runs/k05",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k06",
+    "task": "T1",
+    "condition": "B",
+    "replicate": 3,
+    "root": "/tmp/ablation/runs/k06",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k07",
+    "task": "T1",
+    "condition": "C",
+    "replicate": 1,
+    "root": "/tmp/ablation/runs/k07",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k08",
+    "task": "T1",
+    "condition": "C",
+    "replicate": 2,
+    "root": "/tmp/ablation/runs/k08",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k09",
+    "task": "T1",
+    "condition": "C",
+    "replicate": 3,
+    "root": "/tmp/ablation/runs/k09",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "pipeline/civ/pib_year.py",
+      "tests/test_pib_year.py",
+      "web/node_modules"
+    ]
+  },
+  {
+    "id": "k10",
+    "task": "T2",
+    "condition": "A",
+    "replicate": 1,
+    "root": "/tmp/ablation/runs/k10",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k11",
+    "task": "T2",
+    "condition": "A",
+    "replicate": 2,
+    "root": "/tmp/ablation/runs/k11",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k12",
+    "task": "T2",
+    "condition": "A",
+    "replicate": 3,
+    "root": "/tmp/ablation/runs/k12",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k13",
+    "task": "T2",
+    "condition": "B",
+    "replicate": 1,
+    "root": "/tmp/ablation/runs/k13",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k14",
+    "task": "T2",
+    "condition": "B",
+    "replicate": 2,
+    "root": "/tmp/ablation/runs/k14",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k15",
+    "task": "T2",
+    "condition": "B",
+    "replicate": 3,
+    "root": "/tmp/ablation/runs/k15",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k16",
+    "task": "T2",
+    "condition": "C",
+    "replicate": 1,
+    "root": "/tmp/ablation/runs/k16",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k17",
+    "task": "T2",
+    "condition": "C",
+    "replicate": 2,
+    "root": "/tmp/ablation/runs/k17",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  },
+  {
+    "id": "k18",
+    "task": "T2",
+    "condition": "C",
+    "replicate": 3,
+    "root": "/tmp/ablation/runs/k18",
+    "total": 9,
+    "parts": {
+      "oracle": 4,
+      "assertion": 2,
+      "executes": 2,
+      "no_markdown": 1,
+      "scope": 0
+    },
+    "changed": [
+      ".venv",
+      "web/node_modules",
+      "web/src/hex_renderer_kind.test.ts",
+      "web/src/hex_renderer_kind.ts"
+    ]
+  }
+]
