@@ -1342,6 +1342,38 @@ test("PR 46 — lentes Censo 2022 no mapa e linha do tempo de turnos", async ({ 
   expect(consoleErrors).toEqual([]);
 });
 
+test("PR 47 — faixa não-zero após Zero, ano nos selos, Turno atual honesto e compartilhar desafio", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=MT&lente=ciencia");
+  const legend = page.locator("#legend");
+  await expect(legend).toContainText("Zero");
+  await expect(legend).not.toContainText("0 –");
+
+  await page.goto("/?uf=SP&cidade=3548500");
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator('[data-testid="city-seals-bar"]')).toContainText("Censo 2022");
+  await expect(drawer.locator('[data-testid="turn-timeline"]')).toContainText("Saldo CAGED 12m");
+
+  await page.locator("#btn-daily").click();
+  const dailyModal = page.locator("#daily-modal");
+  await expect(dailyModal).toBeVisible();
+  await dailyModal.locator('[data-testid="daily-choice-a"]').click();
+  const shareBtn = dailyModal.locator('[data-testid="daily-share-btn"]');
+  await expect(shareBtn).toBeVisible();
+  await shareBtn.click();
+  await expect(shareBtn).toContainText("Resultado copiado!");
+
+  expect(consoleErrors).toEqual([]);
+});
+
+
 
 
 

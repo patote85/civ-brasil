@@ -131,13 +131,19 @@ def enrich_br_lenses_censo2022(
     br_res3_path: Path,
     lenses_index_path: Path,
     explorer_path: Path,
+    processed_dir: Path = Path("data/processed"),
 ) -> dict[str, int]:
     """Adiciona lentes crescimento, alfabetizacao e idade_mediana ao BR e índice nacional."""
+    import h3
+    import pyarrow.parquet as pq
+
     exp = json.loads(explorer_path.read_text(encoding="utf-8"))
     cols = exp["cols"]
     br = json.loads(br_res3_path.read_text(encoding="utf-8"))
+    res3_cells: list[str] = br["h3"]
     uf_dom: list[str] = br["uf_dom"]
-    hex_count = len(uf_dom)
+    hex_count = len(res3_cells)
+    cds: list[str] = cols["cd_mun"]
     ufs: list[str] = cols["uf"]
     pops: list[float] = cols["pop"]
 
@@ -146,6 +152,31 @@ def enrich_br_lenses_censo2022(
         ("alfabetizacao", "alfabetizacao_pct", 1),
         ("idade_mediana", "idade_mediana", 1),
     ]
+    mun_by_cd: dict[str, tuple[float, dict[str, float | None]]] = {}
+    for m_i, cd in enumerate(cds):
+        pop_val = max(1.0, float(pops[m_i] or 1.0))
+        metrics = {lid: cols[col_key][m_i] for lid, col_key, _ in specs}
+        mun_by_cd[str(cd)] = (pop_val, metrics)
+
+    res3_num: dict[str, dict[str, float]] = {lid: {} for lid, _, _ in specs}
+    res3_den: dict[str, dict[str, float]] = {lid: {} for lid, _, _ in specs}
+
+    for w_path in sorted(processed_dir.glob("*_dasymetric_weights.parquet")):
+        table = pq.read_table(w_path, columns=["cd_mun", "h3", "weight"])
+        for row in table.to_pylist():
+            cd = str(row["cd_mun"])
+            w = float(row["weight"])
+            if w <= 0.0 or cd not in mun_by_cd:
+                continue
+            parent3 = str(h3.cell_to_parent(str(row["h3"]), 3))
+            mun_pop, metrics = mun_by_cd[cd]
+            pw = mun_pop * w
+            for lid, _, _ in specs:
+                v = metrics[lid]
+                if v is not None:
+                    res3_num[lid][parent3] = res3_num[lid].get(parent3, 0.0) + float(v) * pw
+                    res3_den[lid][parent3] = res3_den[lid].get(parent3, 0.0) + pw
+
     lenses_dict: dict[str, Any] = br["lenses"]
     for lens_id, col_key, digits in specs:
         col_vals: list[float | None] = cols[col_key]
@@ -163,7 +194,14 @@ def enrich_br_lenses_censo2022(
             for uf in uf_den
             if uf_den[uf] > 0
         }
-        out_vals: list[float | None] = [uf_avg.get(uf) for uf in uf_dom]
+        num_map = res3_num[lens_id]
+        den_map = res3_den[lens_id]
+        out_vals: list[float | None] = [
+            round(num_map[c] / den_map[c], digits)
+            if den_map.get(c, 0.0) > 0.0
+            else uf_avg.get(uf_dom[i])
+            for i, c in enumerate(res3_cells)
+        ]
         finite = [v for v in out_vals if v is not None]
         lenses_dict[lens_id] = {
             "id": lens_id,
