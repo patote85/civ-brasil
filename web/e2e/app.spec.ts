@@ -1179,7 +1179,7 @@ test("PR 41: SP and all 27 UFs expose the exact same 22 lenses and Ouro = PIB pe
   await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Maior é melhor");
   await page.locator('[data-testid="lens-more-btn"]').click();
   const spCount = await page.locator('[data-testid="lens-popover"] [data-lens-id]').count();
-  expect(spCount).toBe(25);
+  expect(spCount).toBe(26);
 
   await page.goto("/?uf=MT&lente=ouro");
   await expect(legend).toContainText("PIB per capita");
@@ -1432,6 +1432,30 @@ test("PR 49 — slider de turno 2010 ↔ 2022 no mapa e URL ?turno=2010", async 
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 50 — mortalidade infantil SIM+SINASC 2024 e desmatamento PRODES no mapa", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=BR&lente=saude_preventiva");
+  await expect(page.locator("#legend")).toContainText("SIM + SINASC 2024");
+  await expect(page.locator("#legend")).toContainText("2024");
+
+  await page.goto("/?uf=BR&lente=desmatamento");
+  await expect(page.locator("#legend")).toContainText("Desmatamento");
+  await expect(page.locator("#legend")).toContainText("km²");
+
+  await page.goto("/?uf=PA&lente=desmatamento");
+  await expect(page.locator("#legend")).toContainText("Desmatamento");
+  await expect(page.locator("#legend")).toContainText("km²");
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

@@ -4,8 +4,10 @@ from pipeline.sources.inpe_prodes.loader import (
     PRODES_URL,
     PRODES_YEAR,
     MunicipioProdes,
+    enrich_prodes_desmatamento,
     ensure_inpe_prodes_raw_file,
     load_prodes_from_file,
+    load_prodes_municipal,
 )
 
 __all__ = [
@@ -14,6 +16,8 @@ __all__ = [
     "PRODES_URL",
     "PRODES_YEAR",
     "MunicipioProdes",
+    "enrich_prodes_desmatamento",
     "ensure_inpe_prodes_raw_file",
     "load_prodes_from_file",
+    "load_prodes_municipal",
 ]

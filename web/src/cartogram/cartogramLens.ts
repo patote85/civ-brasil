@@ -111,6 +111,8 @@ export function extractMunMetric(
       return row.alfabetizacao_pct ?? null;
     case "idade_mediana":
       return row.idade_mediana ?? null;
+    case "desmatamento":
+      return row.desmatamento_prodes_km2 ?? null;
     default:
       return null;
   }
