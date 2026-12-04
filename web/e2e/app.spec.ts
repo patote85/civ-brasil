@@ -896,6 +896,7 @@ test("PR 31: displays TSE finalized executive election top 3 (Prefeito, Governad
 
   // São Paulo (top-80 City View): Prefeito 2024 2º turno, Governador 2026 1º turno (top 3), Presidente 2026 2º turno
   await page.goto("/?uf=SP&cidade=3550308");
+  await page.locator('[data-testid="city-tab-civic"]').click();
   const tseSection = page.locator('[data-testid="tse-elections-section"]');
   await expect(tseSection).toBeVisible();
   await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("Prefeito (2024)");
@@ -915,6 +916,7 @@ test("PR 31: displays TSE finalized executive election top 3 (Prefeito, Governad
 
   // Mongaguá (BR/SP City View): Prefeito 2024 1º turno com 3 candidatos
   await page.goto("/?uf=SP&cidade=3531100");
+  await page.locator('[data-testid="city-tab-civic"]').click();
   await expect(tseSection).toBeVisible();
   await expect(tseSection.locator('[data-testid="tse-race-pf"]')).toContainText("1º turno");
   await expect(tseSection.locator('[data-testid="tse-race-pf"] .tse-cand-item')).toHaveCount(3);
@@ -1066,6 +1068,11 @@ test("PR 38: City View tabs filter sections cleanly and restore on Tudo", async 
 
   const econSection = drawer.locator('.city-section[data-city-tab="econ"]').first();
   const tseSection = drawer.locator('[data-testid="tse-elections-section"]');
+  await expect(drawer.locator('[data-testid="city-tab-resumo"]')).toHaveClass(/active/);
+  await expect(econSection).toBeVisible();
+  await expect(tseSection).toBeHidden();
+
+  await drawer.locator('[data-testid="city-tab-all"]').click();
   await expect(econSection).toBeVisible();
   await expect(tseSection).toBeVisible();
 
@@ -1372,6 +1379,36 @@ test("PR 47 — faixa não-zero após Zero, ano nos selos, Turno atual honesto e
 
   expect(consoleErrors).toEqual([]);
 });
+
+test("PR 48 — topo em 3 grupos, cabeçalho do City View empilhado, aba Resumo e doca compacta", async ({
+  page,
+}, testInfo) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+
+  await page.goto("/?uf=SP&cidade=3550308");
+  await expect(page.locator(".top-group")).toHaveCount(3);
+  const helpBox = await page.locator("#btn-help").boundingBox();
+  expect(helpBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+
+  const drawer = page.locator("#city-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator('[data-testid="city-tab-resumo"]')).toHaveClass(/active/);
+
+  const titleBox = await drawer.locator(".city-title").boundingBox();
+  const actionsBox = await drawer.locator(".city-header-actions").boundingBox();
+  expect(actionsBox?.y ?? 0).toBeGreaterThan(titleBox?.y ?? 0);
+
+  if (testInfo.project.name === "mobile-375x812") {
+    const dockBox = await page.locator(".lensbar").boundingBox();
+    expect(dockBox?.height ?? 999).toBeLessThan(130);
+  }
+
+  expect(consoleErrors).toEqual([]);
+});
+
 
 
 

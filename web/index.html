@@ -31,61 +31,67 @@
         </div>
         <div id="yields-bar" class="yields-bar" aria-label="Totais do escopo ativo"></div>
         <div class="top-actions">
-          <button id="btn-scope-br" class="action-btn" type="button" title="Alternar entre Brasil e mapa estadual (1 Hex = 1 Município)">
-            Brasil (27 UFs)
-          </button>
-          <button id="btn-search" class="action-btn" type="button" title="Buscar município (/)">
-            Buscar <kbd>/</kbd>
-          </button>
-          <button id="btn-explorer" class="action-btn" type="button" title="Abrir Explorer de municípios (E)">
-            Explorer <kbd>E</kbd>
-          </button>
-          <button id="btn-almanac" class="action-btn" type="button" title="Almanaque, metodologia e fontes oficiais">
-            Almanaque
-          </button>
-          <button id="btn-advisors" class="action-btn" type="button" title="Conselheiros globais do escopo ativo">
-            Conselheiros
-          </button>
-          <button id="btn-compare" class="action-btn" type="button" title="Comparador Versus (C)">
-            Comparar
-          </button>
-          <button id="btn-tours" class="action-btn" type="button" title="Histórias guiadas do Brasil">
-            Histórias
-          </button>
-          <button id="btn-daily" class="action-btn" type="button" title="Desafio do Dia entre municípios">
-            Desafio
-          </button>
-          <button id="btn-home-city" class="action-btn hidden" type="button" title="Ir para Minha Cidade">
-            ★ Minha Cidade
-          </button>
-          <button id="btn-mode" class="action-btn" type="button" title="Alternar modo visual (M)">
-            Modo: Civ
-          </button>
-          <button id="btn-banners" class="action-btn" type="button" title="Mostrar ou ocultar cidades">
-            Cidades: ON
-          </button>
-          <button id="btn-points" class="action-btn" type="button" title="Camada de pontos e recursos (R)">
-            Pontos: AUTO
-          </button>
-          <div class="share-menu-wrap">
-            <button id="btn-share-menu" class="action-btn" type="button" aria-expanded="false" title="Compartilhar link ou baixar PNG">
-              Compartilhar ▾
+          <div class="top-group" data-top-group="explorar" aria-label="Explorar">
+            <button id="btn-scope-br" class="action-btn" type="button" title="Alternar entre Brasil e mapa estadual (1 Hex = 1 Município)">
+              Brasil (27 UFs)
             </button>
-            <div id="share-popover" class="share-popover hidden" role="menu">
-              <button id="btn-share" class="share-item" type="button" role="menuitem">
-                Copiar link desta visão
-              </button>
-              <button id="btn-png" class="share-item" type="button" role="menuitem">
-                Baixar imagem 1600×900 PNG
-              </button>
-            </div>
+            <button id="btn-search" class="action-btn" type="button" title="Buscar município (/)">
+              Buscar <kbd>/</kbd>
+            </button>
+            <button id="btn-explorer" class="action-btn" type="button" title="Abrir Explorer de municípios (E)">
+              Explorer <kbd>E</kbd>
+            </button>
+            <button id="btn-almanac" class="action-btn" type="button" title="Almanaque, metodologia e fontes oficiais">
+              Almanaque
+            </button>
+            <button id="btn-advisors" class="action-btn" type="button" title="Conselheiros globais do escopo ativo">
+              Conselheiros
+            </button>
+            <button id="btn-compare" class="action-btn" type="button" title="Comparador Versus (C)">
+              Comparar
+            </button>
           </div>
-          <button id="btn-feedback" class="action-btn" type="button" title="Avaliar o civ-brasil e enviar sugestões">
-            Avaliar ★
-          </button>
-          <button id="btn-help" class="action-btn" type="button" title="Controles e ajuda (?)">
-            ?
-          </button>
+          <div class="top-group" data-top-group="jogar" aria-label="Jogar e Camadas">
+            <button id="btn-tours" class="action-btn" type="button" title="Histórias guiadas do Brasil">
+              Histórias
+            </button>
+            <button id="btn-daily" class="action-btn" type="button" title="Desafio do Dia entre municípios">
+              Desafio
+            </button>
+            <button id="btn-home-city" class="action-btn hidden" type="button" title="Ir para Minha Cidade">
+              ★ Minha Cidade
+            </button>
+            <button id="btn-mode" class="action-btn" type="button" title="Alternar modo visual (M)">
+              Modo: Civ
+            </button>
+            <button id="btn-banners" class="action-btn" type="button" title="Mostrar ou ocultar cidades">
+              Cidades: ON
+            </button>
+            <button id="btn-points" class="action-btn" type="button" title="Camada de pontos e recursos (R)">
+              Pontos: AUTO
+            </button>
+          </div>
+          <div class="top-group" data-top-group="compartilhar" aria-label="Compartilhar e Ajuda">
+            <div class="share-menu-wrap">
+              <button id="btn-share-menu" class="action-btn" type="button" aria-expanded="false" title="Compartilhar link ou baixar PNG">
+                Compartilhar ▾
+              </button>
+              <div id="share-popover" class="share-popover hidden" role="menu">
+                <button id="btn-share" class="share-item" type="button" role="menuitem">
+                  Copiar link desta visão
+                </button>
+                <button id="btn-png" class="share-item" type="button" role="menuitem">
+                  Baixar imagem 1600×900 PNG
+                </button>
+              </div>
+            </div>
+            <button id="btn-feedback" class="action-btn" type="button" title="Avaliar o civ-brasil e enviar sugestões">
+              Avaliar ★
+            </button>
+            <button id="btn-help" class="action-btn" type="button" title="Controles e ajuda (?)">
+              ?
+            </button>
+          </div>
         </div>
       </header>
 

@@ -306,7 +306,7 @@ export function renderCityView(
     container.appendChild(advSection);
   }
 
-  attachCityTabs(container, yieldsGrid);
+  attachCityTabs(container, yieldsGrid, "resumo");
   attachSheetHandle(container, onClose);
 
   const footer = document.createElement("footer");
