@@ -45,15 +45,17 @@ export interface CameraState {
   zoom: number;
 }
 
-export function formatBannerPrimaryValue(
-  hub: CityHub,
-  grid: UfGridDataset,
-  lensMeta: LensMetadata,
-  lensData: PositionalLensData,
-): string {
-  if (lensMeta.id === "terreno") {
-    return formatPtBrCompact(hub.pop, "habitantes");
+const HUB_HEX_CACHE = new WeakMap<UfGridDataset, Map<string, number>>();
+
+function resolveHubHexIdx(hub: CityHub, grid: UfGridDataset): number {
+  let cache = HUB_HEX_CACHE.get(grid);
+  if (!cache) {
+    cache = new Map<string, number>();
+    HUB_HEX_CACHE.set(grid, cache);
   }
+  const hit = cache.get(hub.cd_mun);
+  if (hit !== undefined) return hit;
+
   let hexIdx = -1;
   if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
     hexIdx = grid.cd_muns.indexOf(hub.cd_mun);
@@ -70,6 +72,20 @@ export function formatBannerPrimaryValue(
       }
     }
   }
+  cache.set(hub.cd_mun, hexIdx);
+  return hexIdx;
+}
+
+export function formatBannerPrimaryValue(
+  hub: CityHub,
+  grid: UfGridDataset,
+  lensMeta: LensMetadata,
+  lensData: PositionalLensData,
+): string {
+  if (lensMeta.id === "terreno") {
+    return formatPtBrCompact(hub.pop, "habitantes");
+  }
+  const hexIdx = resolveHubHexIdx(hub, grid);
   if (lensMeta.id === "cidadaos" || lensMeta.id === "populacao") {
     if (lensMeta.ano_ref === 2010) {
       const v2010 = hexIdx >= 0 ? (lensData.values[hexIdx] ?? null) : null;
