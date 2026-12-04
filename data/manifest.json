@@ -56,6 +56,26 @@
       "sha256": "20dd062fb0391f229a518c2f204b4d586ba9aa7028f65b19851aa80fe553b41a",
       "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/saes/drac/CNES_Leito/csv/cnes_leitos_cadastrados_2025_csv.zip"
     },
+    "datasus_mortalidade/DO24OPEN_csv.zip": {
+      "ano_ref": 2024,
+      "cobertura": "BR",
+      "descricao": "Óbitos infantis (<1 ano) por município de residência (SIM 2024)",
+      "fetched_at": "2026-12-04T10:44:31.594078Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "Ministério da Saúde · DATASUS (SIM)",
+      "sha256": "13db250c90908e85d1ef9fb9cd7caa08583fb1912108b0f3260605aca0e9b787",
+      "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SIM/csv/DO24OPEN_csv.zip"
+    },
+    "datasus_mortalidade/SINASC_2024_csv.zip": {
+      "ano_ref": 2024,
+      "cobertura": "BR",
+      "descricao": "Nascidos vivos por município de residência (SINASC 2024)",
+      "fetched_at": "2026-12-04T10:44:31.594078Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "Ministério da Saúde · DATASUS (SINASC)",
+      "sha256": "27e55de6359e1b1914301dc1d752d78e9535a7a52cc0640931dd94876aca6027",
+      "url": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/SINASC/csv/SINASC_2024_csv.zip"
+    },
     "datasus_mortalidade/adh_mort1.json": {
       "ano_ref": 2010,
       "cobertura": "BR",
@@ -843,6 +863,16 @@
       "orgao": "INEP / MEC",
       "sha256": "c362533104a56eb80a1e2843207d774d39feb07a0c27c5f3e6d8c265bac5191c",
       "url": "https://download.inep.gov.br/microdados/microdados_censo_educacao_superior_2025.zip"
+    },
+    "inpe_prodes/prodes_biomes_json": {
+      "ano_ref": 2025,
+      "cobertura": "BR",
+      "descricao": "Incremento anual PRODES por município nos 6 biomas (km²)",
+      "fetched_at": "2026-12-04T10:44:33.414079Z",
+      "licenca": "Dados Abertos Gov.br",
+      "orgao": "INPE · TerraBrasilis (PRODES)",
+      "sha256": "78829a6c847464481e1360a9c373003a0fd9e4f6e6c16c7e51309e4aa6062dea",
+      "url": "https://terrabrasilis.dpi.inpe.br/app/prodes/dashboard/deforestation/files/data/prodes_amazon.json"
     },
     "inpe_queimadas/focos_br_ref_2025.zip": {
       "ano_ref": 2025,

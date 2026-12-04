@@ -199,6 +199,9 @@ export function formatPtBrCompact(value: number, unit: string): string {
   if (unit === "anos") {
     return `${value.toFixed(1).replace(".", ",")} anos`;
   }
+  if (unit === "km²") {
+    return `${value.toFixed(1).replace(".", ",")} km²`;
+  }
   if (unit === "índice") {
     return value.toFixed(3).replace(".", ",");
   }
@@ -870,6 +873,7 @@ export interface ExplorerRow {
   readonly crescimento_2010_2022_pct?: number | null;
   readonly idade_mediana?: number | null;
   readonly alfabetizacao_pct?: number | null;
+  readonly desmatamento_prodes_km2?: number | null;
   readonly arranjo?: string | null;
 }
 
@@ -929,6 +933,7 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
     const crescCol = colArr("crescimento_2010_2022_pct");
     const idadeCol = colArr("idade_mediana");
     const alfabCol = colArr("alfabetizacao_pct");
+    const prodesCol = colArr("desmatamento_prodes_km2");
     const arrIdxCol = colArr("arranjo_idx");
 
     const municipios: ExplorerRow[] = new Array(cdCol.length);
@@ -976,6 +981,7 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
         crescimento_2010_2022_pct: nullableNumber(crescCol[i]),
         idade_mediana: nullableNumber(idadeCol[i]),
         alfabetizacao_pct: nullableNumber(alfabCol[i]),
+        desmatamento_prodes_km2: nullableNumber(prodesCol[i]),
         arranjo: aIdx >= 0 && aIdx < arranjosDict.length ? (arranjosDict[aIdx] ?? null) : null,
       };
     }
@@ -1027,6 +1033,7 @@ export function parseExplorerDataset(raw: unknown): ExplorerDataset {
       crescimento_2010_2022_pct: nullableNumber(entry.crescimento_2010_2022_pct),
       idade_mediana: nullableNumber(entry.idade_mediana),
       alfabetizacao_pct: nullableNumber(entry.alfabetizacao_pct),
+      desmatamento_prodes_km2: nullableNumber(entry.desmatamento_prodes_km2),
       arranjo: typeof entry.arranjo === "string" ? entry.arranjo : null,
     };
   });

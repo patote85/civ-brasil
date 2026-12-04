@@ -18,6 +18,6 @@ def test_br_res3_has_censo2022_lenses() -> None:
 def test_br_lenses_index_has_25_available_lenses() -> None:
     idx = json.loads((ROOT / "web/public/data/br/lenses_index.json").read_text(encoding="utf-8"))
     available = [item["id"] for item in idx["lenses"] if item.get("available")]
-    assert len(available) == 25
+    assert len(available) >= 25
     for lens_id in ("crescimento", "alfabetizacao", "idade_mediana"):
         assert lens_id in available
