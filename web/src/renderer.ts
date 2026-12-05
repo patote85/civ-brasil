@@ -741,7 +741,7 @@ export class HexMapRenderer {
       const collides = placed.some(
         (p) => rect.x0 < p.x1 && rect.x1 > p.x0 && rect.y0 < p.y1 && rect.y1 > p.y0,
       );
-      if (collides && camera.zoom < 2.2) {
+      if (collides) {
         continue;
       }
 
@@ -768,7 +768,7 @@ export class HexMapRenderer {
     }
 
     const bgCtx = this.minimapBgCtx;
-    if (this.minimapBgCanvas && bgCtx && this.minimapBgCanvas !== this.staticCanvas) {
+    if (this.minimapBgCanvas && bgCtx) {
       if (this.minimapBgKey !== nextMinimapKey) {
         this.minimapBgCanvas.width = mw;
         this.minimapBgCanvas.height = mh;
@@ -781,29 +781,12 @@ export class HexMapRenderer {
           const cx = grid.cx[i];
           const cy = grid.cy[i];
           if (cx === undefined || cy === undefined) continue;
-          if (mode === "civ") {
-            const biome = biomes[i] ?? "cerrado";
-            bgCtx.fillStyle = BIOME_STYLES[biome].base;
-          } else {
-            bgCtx.fillStyle = "#38bdf8";
-          }
+          bgCtx.fillStyle = mode === "civ" ? BIOME_STYLES[biomes[i] ?? "cerrado"].base : "#38bdf8";
           bgCtx.fillRect(cx * sx, cy * sy, 1.9, 1.9);
         }
         this.minimapBgKey = nextMinimapKey;
       }
       mctx.drawImage(this.minimapBgCanvas, 0, 0, mw, mh);
-    } else {
-      mctx.fillStyle = mode === "civ" ? "#081928" : "#0b1422";
-      mctx.fillRect(0, 0, mw, mh);
-      const sx = mw / 1000;
-      const sy = mh / 700;
-      for (let i = 0; i < grid.hex_count; i++) {
-        const cx = grid.cx[i];
-        const cy = grid.cy[i];
-        if (cx === undefined || cy === undefined) continue;
-        mctx.fillStyle = mode === "civ" ? BIOME_STYLES[biomes[i] ?? "cerrado"].base : "#38bdf8";
-        mctx.fillRect(cx * sx, cy * sy, 1.9, 1.9);
-      }
     }
 
     const [wx0, wy0] = this.screenToWorld(0, 0, camera);

@@ -180,6 +180,7 @@ export function formatPtBrCompact(value: number, unit: string): string {
     const r = Number(value.toFixed(1));
     return `${Number.isInteger(r) ? String(r) : f(value)} anos`;
   }
+  if (unit === "nota" || unit === "/100 hab" || unit === "/1k nasc.") return f(value, 1);
   if (unit === "km²") return `${f(value)} km²`;
   if (unit === "índice") return f(value, 3);
   if (unit === "/100k") return `${f(value)}/100k`;
@@ -199,12 +200,17 @@ export function buildLegendBuckets(
     const prev = i === 0 ? lens.min : (lens.breaks[i - 1] ?? lens.min);
     const next = i < lens.breaks.length ? (lens.breaks[i] ?? lens.max) : lens.max;
     const afterZero = i > 0 && stops[i - 1]?.label === "Zero" && prev === 0 && next > 0;
-    const prevLabel = afterZero
+    let prevLabel = afterZero
       ? next >= 2
         ? formatPtBrCompact(1, lens.unit)
         : "> 0"
       : formatPtBrCompact(prev, lens.unit);
-    const nextLabel = formatPtBrCompact(next, lens.unit);
+    let nextLabel = formatPtBrCompact(next, lens.unit);
+    if (Math.abs(prev - next) >= 1e-9 && prevLabel === nextLabel) {
+      const f2 = (v: number): string => v.toFixed(2).replace(".", ",");
+      if (!afterZero) prevLabel = f2(prev);
+      nextLabel = f2(next);
+    }
     const label =
       Math.abs(prev - next) < 1e-9
         ? prev === 0

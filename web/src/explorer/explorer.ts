@@ -196,11 +196,16 @@ export function mountExplorer(
   scatterCanvas.className = "explorer-scatter";
   scatterCanvas.dataset.testid = "explorer-scatter";
   scatterCanvas.ariaLabel = "Gráfico de dispersão municipal";
+  const scatterLegend = document.createElement("div");
+  scatterLegend.className = "explorer-scatter-legend";
+  scatterLegend.dataset.testid = "explorer-scatter-legend";
+  scatterLegend.innerHTML =
+    '<span class="scatter-dot scatter-dot-lg"></span> ≥ 20 mil hab. &nbsp;·&nbsp; <span class="scatter-dot scatter-dot-sm"></span> &lt; 20 mil hab.';
   const scatterHint = document.createElement("div");
   scatterHint.className = "explorer-scatter-hint";
   scatterHint.textContent =
-    "Clique em qualquer ponto ou linha da tabela para destacar o município no mapa. Notas: IDHM/Gini referem-se a 2010; municípios < 20k hab marcados com flag.";
-  scatterWrap.append(scatterCanvas, scatterHint);
+    "Clique em qualquer ponto ou linha da tabela para destacar o município no mapa. Notas: IDHM/Gini referem-se a 2010; role a tabela horizontalmente para ver todas as colunas.";
+  scatterWrap.append(scatterCanvas, scatterLegend, scatterHint);
 
   const tableWrap = document.createElement("div");
   tableWrap.className = "explorer-table-wrap";
