@@ -718,6 +718,29 @@ body {
   cursor: crosshair;
 }
 
+.explorer-scatter-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.scatter-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.scatter-dot-lg {
+  background: #38bdf8;
+}
+
+.scatter-dot-sm {
+  background: #f59e0b;
+}
+
 .explorer-scatter-hint {
   font-size: 0.68rem;
   line-height: 1.35;

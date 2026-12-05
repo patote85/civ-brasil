@@ -212,6 +212,7 @@ async function bootstrap(): Promise<void> {
   let pointsData: PointsDataset | null = null;
   let explorerData: ExplorerDataset | null = null;
   let brExplorerData: ExplorerDataset | null = null;
+  let brRowsByCdCache: Map<string, ExplorerRow> | null = null;
   let arranjosData: ArranjosDataset | null = null;
   let sourcesCatalog: SourcesCatalog | null = null;
   let mountedExplorerScope: string | null = null;
@@ -252,8 +253,17 @@ async function bootstrap(): Promise<void> {
   const turnSliderWrap = document.getElementById("turn-slider-wrap");
   const turnSlider = document.getElementById("turn-slider") as HTMLInputElement | null;
   const turnLabel = document.getElementById("turn-label");
+  const turnBadge = document.querySelector<HTMLElement>(".turn-badge");
   if (turnSlider) turnSlider.value = activeTurno === "2010" ? "0" : "1";
   if (turnLabel) turnLabel.textContent = activeTurno;
+  const syncTurnBadge = (isPopLens: boolean): void => {
+    if (!turnBadge) return;
+    const is2010 = isPopLens && activeTurno === "2010";
+    turnBadge.textContent = is2010 ? "Turno 2010" : "Turno 2022–2026";
+    turnBadge.title = is2010
+      ? "Exibindo dados históricos do Censo 2010"
+      : "Ano de referência dos dados oficiais";
+  };
 
   const syncUrl = (): void => {
     const nextHref = serializeUrlState(window.location.href, {
@@ -606,6 +616,7 @@ async function bootstrap(): Promise<void> {
     if (!meta) return;
     const isPopLens = lensId === "populacao" || lensId === "cidadaos";
     turnSliderWrap?.classList.toggle("hidden", !isPopLens);
+    syncTurnBadge(isPopLens);
     const cacheKey = isPopLens ? `${targetScope}:${lensId}:${activeTurno}` : `${targetScope}:${lensId}`;
     let data = lensCache.get(cacheKey);
     if (!data) {
@@ -620,11 +631,13 @@ async function bootstrap(): Promise<void> {
       } else if (grid.mode === "cartogram-1to1" && grid.cd_muns) {
         await ensureBrExplorerLoaded();
         if (mySeq !== loadSeq) return;
-        const rowsByCd = new Map<string, ExplorerRow>();
-        for (const r of brExplorerData?.municipios ?? explorerData?.municipios ?? []) {
-          rowsByCd.set(r.cd_mun, r);
+        if (!brRowsByCdCache) {
+          brRowsByCdCache = new Map<string, ExplorerRow>();
+          for (const r of brExplorerData?.municipios ?? explorerData?.municipios ?? []) {
+            brRowsByCdCache.set(r.cd_mun, r);
+          }
         }
-        data = buildCartogramLens(lensId, meta, grid, rowsByCd, activeTurno);
+        data = buildCartogramLens(lensId, meta, grid, brRowsByCdCache, activeTurno);
       } else if (targetScope === "SP") {
         const raw = await fetchJson(`/data/sp/lentes/${lensId}.json`);
         if (mySeq !== loadSeq) return;
