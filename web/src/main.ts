@@ -123,6 +123,8 @@ async function bootstrap(): Promise<void> {
   const btnTours = document.getElementById("btn-tours");
   const btnDaily = document.getElementById("btn-daily");
   const btnHomeCity = document.getElementById("btn-home-city");
+  const btnDisplayMenu = document.getElementById("btn-display-menu");
+  const displayPopover = document.getElementById("display-popover");
   const btnShareMenu = document.getElementById("btn-share-menu");
   const sharePopover = document.getElementById("share-popover");
   const btnShare = document.getElementById("btn-share");
@@ -330,12 +332,52 @@ async function bootstrap(): Promise<void> {
     header.insertAdjacentElement("afterend", bar);
   };
 
+  const syncBreadcrumb = (cityName?: string): void => {
+    brandSubtitle.replaceChildren();
+    if (activeScope === "BR" && !cityName) {
+      brandSubtitle.textContent = "Brasil · 27 UFs · H3 res 3";
+      return;
+    }
+    const brBtn = document.createElement("button");
+    brBtn.type = "button";
+    brBtn.className = "crumb-btn";
+    brBtn.dataset.testid = "crumb-br";
+    brBtn.textContent = "Brasil";
+    brBtn.addEventListener("click", () => {
+      void loadScope("BR", activeLensMeta?.id ?? null, true);
+    });
+    brandSubtitle.append(brBtn, document.createTextNode(" › "));
+
+    const ufLabel = BR_UF_NAMES[activeScope] ?? activeScope;
+    if (!cityName) {
+      const ufSpan = document.createElement("span");
+      ufSpan.textContent = activeScope === "SP" ? `${ufLabel} · 1 Hex = 1 Mun.` : ufLabel;
+      brandSubtitle.appendChild(ufSpan);
+      return;
+    }
+
+    if (activeScope !== "BR") {
+      const ufBtn = document.createElement("button");
+      ufBtn.type = "button";
+      ufBtn.className = "crumb-btn";
+      ufBtn.dataset.testid = "crumb-uf";
+      ufBtn.textContent = activeScope;
+      ufBtn.addEventListener("click", () => closeCityView());
+      brandSubtitle.append(ufBtn, document.createTextNode(" › "));
+    }
+
+    const citySpan = document.createElement("span");
+    citySpan.textContent = cityName;
+    brandSubtitle.appendChild(citySpan);
+  };
+
   const closeCityView = (): void => {
     activeCityCd = null;
     activeBrMunCd = null;
     activeArranjoSlug = null;
     activeHexRows = [];
     cityDrawer.classList.add("hidden");
+    syncBreadcrumb();
     syncUrl();
   };
 
@@ -430,6 +472,7 @@ async function bootstrap(): Promise<void> {
         void loadLens("crescimento");
       });
       attachHexMunSwitcher(city.cd_mun);
+      syncBreadcrumb(city.nome);
     };
     renderTop80(cached);
     cityDrawer.classList.remove("hidden");
@@ -540,6 +583,7 @@ async function bootstrap(): Promise<void> {
         void loadLens("crescimento");
       });
       attachHexMunSwitcher(row.cd_mun);
+      syncBreadcrumb(row.nome);
     };
     renderCurrent(cached);
     cityDrawer.classList.remove("hidden");
@@ -705,7 +749,6 @@ async function bootstrap(): Promise<void> {
 
       let nextGrid: UfGridDataset;
       let nextLensIndex: LensIndex;
-      let nextSubtitle: string;
       let nextScopeBtnLabel: string;
 
       if (normalized === "BR") {
@@ -718,14 +761,12 @@ async function bootstrap(): Promise<void> {
         }
         nextGrid = brOverview.grid;
         nextLensIndex = idx;
-        nextSubtitle = "Brasil · 27 UFs · H3 res 3";
         nextScopeBtnLabel = "Ver SP (1:1)";
       } else if (normalized === "SP") {
         const [, idx] = await Promise.all([ensureSpLoaded(), ensureBrLensIndexLoaded()]);
         if (mySeq !== loadSeq || !spGrid) return;
         nextGrid = spGrid;
         nextLensIndex = { uf: "SP", lenses: idx.lenses };
-        nextSubtitle = "São Paulo · 1 Hex = 1 Município";
         nextScopeBtnLabel = "Brasil (27 UFs)";
       } else if (normalized in BR_UF_NAMES) {
         const idx = await ensureBrLensIndexLoaded();
@@ -739,7 +780,6 @@ async function bootstrap(): Promise<void> {
         }
         nextGrid = ufGrid;
         nextLensIndex = { uf: normalized, lenses: idx.lenses };
-        nextSubtitle = `${BR_UF_NAMES[normalized] ?? normalized} · 1 Hex = 1 Município`;
         nextScopeBtnLabel = "← Brasil (Res 3)";
       } else {
         renderStatus(status, `UF "${targetUf}" não encontrada. Exibindo Brasil.`, true);
@@ -769,7 +809,7 @@ async function bootstrap(): Promise<void> {
           cityDrawer.classList.add("hidden");
         }
       }
-      brandSubtitle.textContent = nextSubtitle;
+      syncBreadcrumb();
       btnScopeBr.textContent = nextScopeBtnLabel;
       btnPoints.classList.toggle("hidden", normalized !== "SP" && normalized !== "BR");
       btnExplorer.classList.remove("hidden");
@@ -791,11 +831,12 @@ async function bootstrap(): Promise<void> {
       renderer.resize();
 
       const mappedLensId = resolveLensAlias(preferredLensId);
-      const nextLens =
-        mappedLensId && lensIndex.lenses.some((l) => l.id === mappedLensId)
-          ? mappedLensId
-          : (lensIndex.lenses[0]?.id ?? "ouro");
+      const lensFound = Boolean(mappedLensId && lensIndex.lenses.some((l) => l.id === mappedLensId));
+      const nextLens = lensFound && mappedLensId ? mappedLensId : (lensIndex.lenses[0]?.id ?? "ouro");
       await loadLens(nextLens, mySeq);
+      if (preferredLensId && !lensFound) {
+        renderStatus(status, `Lente "${preferredLensId}" não encontrada; exibindo ${activeLensMeta?.civ_name ?? nextLens}.`);
+      }
     } catch (err) {
       if (mySeq !== loadSeq) return;
       const message = err instanceof Error ? err.message : String(err);
@@ -1270,19 +1311,26 @@ async function bootstrap(): Promise<void> {
     closeCityView();
     redraw();
   });
-  const closeSharePopover = (): void => {
-    sharePopover.classList.add("hidden");
-    btnShareMenu.setAttribute("aria-expanded", "false");
+  const closePopoverMenu = (btn: HTMLElement | null, pop: HTMLElement | null): void => {
+    pop?.classList.add("hidden");
+    btn?.setAttribute("aria-expanded", "false");
   };
-  btnShareMenu.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const isHidden = sharePopover.classList.contains("hidden");
-    sharePopover.classList.toggle("hidden", !isHidden);
-    btnShareMenu.setAttribute("aria-expanded", String(isHidden));
-    if (isHidden) {
-      applyClampedPopoverPosition(btnShareMenu, sharePopover);
-    }
-  });
+  const closeSharePopover = (): void => closePopoverMenu(btnShareMenu, sharePopover);
+  const closeDisplayPopover = (): void => closePopoverMenu(btnDisplayMenu, displayPopover);
+  const bindMenuToggle = (btn: HTMLElement | null, pop: HTMLElement | null): void => {
+    btn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!pop) return;
+      const isHidden = pop.classList.contains("hidden");
+      pop.classList.toggle("hidden", !isHidden);
+      btn.setAttribute("aria-expanded", String(isHidden));
+      if (isHidden) {
+        applyClampedPopoverPosition(btn, pop);
+      }
+    });
+  };
+  bindMenuToggle(btnShareMenu, sharePopover);
+  bindMenuToggle(btnDisplayMenu, displayPopover);
   const closeLensPopover = (): void => {
     const pop = lensButtons.querySelector<HTMLElement>('[data-testid="lens-popover"]');
     const btn = lensButtons.querySelector<HTMLElement>('[data-testid="lens-more-btn"]');
@@ -1296,6 +1344,11 @@ async function bootstrap(): Promise<void> {
     if (!sharePopover.classList.contains("hidden")) {
       if (target instanceof Node && !sharePopover.contains(target) && target !== btnShareMenu) {
         closeSharePopover();
+      }
+    }
+    if (displayPopover && !displayPopover.classList.contains("hidden")) {
+      if (target instanceof Node && !displayPopover.contains(target) && target !== btnDisplayMenu) {
+        closeDisplayPopover();
       }
     }
     if (target instanceof Node && !lensButtons.contains(target)) {
@@ -1984,6 +2037,8 @@ async function bootstrap(): Promise<void> {
         closeLensPopover();
       } else if (!sharePopover.classList.contains("hidden")) {
         closeSharePopover();
+      } else if (displayPopover && !displayPopover.classList.contains("hidden")) {
+        closeDisplayPopover();
       } else if (!feedbackModal.classList.contains("hidden")) {
         closeFeedback();
       } else if (!helpModal.classList.contains("hidden")) {

@@ -2135,14 +2135,37 @@ body[data-mode="civ"] .legend-title {
 }
 
 .city-tabs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 4px 0 6px;
   padding: 4px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 10px;
+}
+
+.crumb-btn {
+  border: 0;
+  background: transparent;
+  color: #7dd3fc;
+  font: inherit;
+  padding: 0 2px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.crumb-btn:hover {
+  color: #bae6fd;
+}
+
+.display-menu-wrap {
+  position: relative;
 }
 
 .city-tab-btn {
@@ -2265,6 +2288,9 @@ body[data-mode="civ"] .legend-title {
     scrollbar-width: none;
     width: 100%;
     gap: 6px;
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
   }
   .top-actions::-webkit-scrollbar,
   .lens-buttons::-webkit-scrollbar {

@@ -261,7 +261,7 @@ export function renderBrMunView(
     const tseSection = mountTseElectionsSection(container, row.cd_mun);
     anchor.replaceWith(tseSection);
   }
-  attachCityTabs(container, container.querySelector("#br-mun-hero-grid"), "resumo");
+  attachCityTabs(container, container.querySelector(".city-header"), "resumo");
   attachSheetHandle(container, onClose);
 
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
