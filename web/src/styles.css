@@ -2288,9 +2288,8 @@ body[data-mode="civ"] .legend-title {
     scrollbar-width: none;
     width: 100%;
     gap: 6px;
-    padding-right: 22px;
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+    padding-right: 18px;
+    box-shadow: inset -14px 0 12px -10px rgba(56, 189, 248, 0.35);
   }
   .top-actions::-webkit-scrollbar,
   .lens-buttons::-webkit-scrollbar {

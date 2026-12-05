@@ -361,7 +361,7 @@ async function bootstrap(): Promise<void> {
       ufBtn.type = "button";
       ufBtn.className = "crumb-btn";
       ufBtn.dataset.testid = "crumb-uf";
-      ufBtn.textContent = activeScope;
+      ufBtn.textContent = ufLabel;
       ufBtn.addEventListener("click", () => closeCityView());
       brandSubtitle.append(ufBtn, document.createTextNode(" › "));
     }
