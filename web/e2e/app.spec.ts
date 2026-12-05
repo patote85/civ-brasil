@@ -1181,7 +1181,7 @@ test("PR 41: SP and all 27 UFs expose the exact same 22 lenses and Ouro = PIB pe
   await expect(legend.locator('[data-testid="legend-direction"]')).toContainText("Maior é melhor");
   await page.locator('[data-testid="lens-more-btn"]').click();
   const spCount = await page.locator('[data-testid="lens-popover"] [data-lens-id]').count();
-  expect(spCount).toBe(26);
+  expect(spCount).toBe(28);
 
   await page.goto("/?uf=MT&lente=ouro");
   await expect(legend).toContainText("PIB per capita");
