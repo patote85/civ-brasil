@@ -60,10 +60,14 @@ export function extractMunMetric(
     }
     case "tesouro":
       return row.receita_pc ?? null;
+    case "autonomia_fiscal":
+      return row.autonomia_fiscal_pct ?? null;
     case "conectividade":
       return row.banda_larga_dens ?? null;
     case "dinamismo":
       return row.caged_admissoes_12m ?? null;
+    case "caged_saldo":
+      return row.caged_saldo_12m ?? null;
     case "trabalho_formal":
       return row.vinculos;
     case "ciencia":

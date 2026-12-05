@@ -154,7 +154,7 @@ export function renderBrMunView(
   ];
 
   const eduHealthCards: readonly [string, string][] = [
-    ["IDEB Médio", fmt(row.ideb_medio, "nota")],
+    ["IDEB Médio", row.ideb_medio == null ? "Sem dado oficial" : fmt(row.ideb_medio, "nota")],
     ["Leitos CNES", fmt(row.leitos, "leitos")],
     [
       "Mort. Infantil",
@@ -166,7 +166,7 @@ export function renderBrMunView(
 
   const infraCards: readonly [string, string][] = [
     ["Banda Larga (ANATEL)", fmt(row.banda_larga_dens, "/100 hab")],
-    ["Saneamento", fmt(row.saneamento_pct, "%")],
+    ["Saneamento", row.saneamento_pct == null ? "Sem dado oficial" : fmt(row.saneamento_pct, "%")],
     ["Água (Rede 2022)", fmt(row.agua_rede_pct, "%")],
     ["Aeródromos (ANAC)", fmt(row.aerodromos_publicos, "aeródromos")],
     ["Focos Calor (2025)", fmt(row.focos_calor, "focos")],

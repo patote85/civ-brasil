@@ -2,6 +2,7 @@ import { BIOME_ORDER, BIOME_STYLES } from "./art/terrain";
 import {
   buildLegendBuckets,
   computeLensHistogram,
+  computeLensPercentile,
   formatPtBrCompact,
   getLensDirection,
   NO_DATA_COLOR,
@@ -213,7 +214,8 @@ export function renderLensButtons(
 
         const titleLine = document.createElement("div");
         titleLine.className = "lens-menu-item-title";
-        titleLine.textContent = `${lens.civ_name} (${lens.br_name})`;
+        const yearTag = lens.ano_ref <= 2010 ? ` · ${lens.ano_ref}` : "";
+        titleLine.textContent = `${lens.civ_name} (${lens.br_name})${yearTag}`;
 
         const descLine = document.createElement("div");
         descLine.className = "lens-menu-item-desc";
@@ -483,9 +485,12 @@ export function buildTooltipHtml(
     ? `<div class="tooltip-muns">1 Hex = 1 Município · ${area.toFixed(1).replace(".", ",")} km²</div>`
     : `<div class="tooltip-muns">${munIndices.length} ${munIndices.length === 1 ? "município" : "municípios"} · ${area.toFixed(1).replace(".", ",")} km²</div><div class="tooltip-muns">${nomes}</div>`;
 
+  const pct = lensMeta.id === "terreno" ? null : computeLensPercentile(lensData.values, rawValue);
+  const pctText = pct !== null ? ` · P${pct} no mapa` : "";
+
   return [
     titleLine,
-    `<div class="tooltip-val">${escapeHtml(lensMeta.civ_name)}: ${escapeHtml(formattedVal)}</div>`,
+    `<div class="tooltip-val">${escapeHtml(lensMeta.civ_name)}: ${escapeHtml(formattedVal)}${escapeHtml(pctText)}</div>`,
     subLine,
   ].join("");
 }
