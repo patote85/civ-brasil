@@ -61,15 +61,22 @@
             <button id="btn-home-city" class="action-btn hidden" type="button" title="Ir para Minha Cidade">
               ★ Minha Cidade
             </button>
-            <button id="btn-mode" class="action-btn" type="button" title="Alternar modo visual (M)">
-              Modo: Civ
-            </button>
-            <button id="btn-banners" class="action-btn" type="button" title="Mostrar ou ocultar cidades">
-              Cidades: ON
-            </button>
-            <button id="btn-points" class="action-btn" type="button" title="Camada de pontos e recursos (R)">
-              Pontos: AUTO
-            </button>
+            <div class="display-menu-wrap">
+              <button id="btn-display-menu" class="action-btn" type="button" aria-expanded="false" title="Opções de exibição do mapa">
+                Exibir ▾
+              </button>
+              <div id="display-popover" class="share-popover hidden" role="menu">
+                <button id="btn-mode" class="share-item" type="button" role="menuitem" title="Alternar modo visual (M)">
+                  Modo: Civ
+                </button>
+                <button id="btn-banners" class="share-item" type="button" role="menuitem" title="Mostrar ou ocultar cidades">
+                  Cidades: ON
+                </button>
+                <button id="btn-points" class="share-item" type="button" role="menuitem" title="Camada de pontos e recursos (R)">
+                  Pontos: AUTO
+                </button>
+              </div>
+            </div>
           </div>
           <div class="top-group" data-top-group="compartilhar" aria-label="Compartilhar e Ajuda">
             <div class="share-menu-wrap">
