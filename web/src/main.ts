@@ -351,7 +351,7 @@ async function bootstrap(): Promise<void> {
     const ufLabel = BR_UF_NAMES[activeScope] ?? activeScope;
     if (!cityName) {
       const ufSpan = document.createElement("span");
-      ufSpan.textContent = activeScope === "SP" ? `${ufLabel} · 1 Hex = 1 Mun.` : ufLabel;
+      ufSpan.textContent = `${ufLabel} · 1 Hex = 1 Município`;
       brandSubtitle.appendChild(ufSpan);
       return;
     }

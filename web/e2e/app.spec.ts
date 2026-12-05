@@ -197,6 +197,7 @@ test("defaults to Civ 4X mode with Terreno biome lens and toggles cleanly to Atl
     await page.screenshot({ path: "../docs/evidencias/pr8/desktop-br-civ-4x.png" });
   }
 
+  await page.locator("#btn-display-menu").click();
   await page.locator("#btn-mode").click();
   await expect(page.locator("#btn-mode")).toHaveText("Modo: Atlas");
   await expect(page.locator("body")).toHaveAttribute("data-mode", "atlas");
@@ -525,7 +526,7 @@ test("PR 17: defaults to Brazil, supports global search, clamps popovers, collap
 
   await page.goto("/");
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
-  await expect(page.locator("#btn-points")).toBeVisible();
+  await expect(page.locator("#btn-display-menu")).toBeVisible();
 
   const viewport = page.viewportSize();
   expect(viewport).not.toBeNull();
@@ -707,6 +708,7 @@ test("PR 22: toggles BR wonders layer via #btn-points and hides #btn-points on n
   page.on("pageerror", (err) => consoleErrors.push(err.message));
 
   await page.goto("/");
+  await page.locator("#btn-display-menu").click();
   const btnPoints = page.locator("#btn-points");
   await expect(btnPoints).toBeVisible();
   await expect(btnPoints).toHaveText("Pontos: AUTO");
@@ -717,6 +719,7 @@ test("PR 22: toggles BR wonders layer via #btn-points and hides #btn-points on n
 
   await page.goto("/?uf=PE");
   await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
+  await page.locator("#btn-display-menu").click();
   await expect(btnPoints).toBeHidden();
 
   expect(consoleErrors).toEqual([]);
