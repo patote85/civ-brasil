@@ -222,6 +222,22 @@ export function buildLegendBuckets(
   return stops;
 }
 
+export function computeLensPercentile(
+  values: readonly (number | null)[],
+  target: number | null,
+): number | null {
+  if (target === null || !Number.isFinite(target)) return null;
+  let total = 0;
+  let leq = 0;
+  for (const v of values) {
+    if (v === null || !Number.isFinite(v)) continue;
+    total += 1;
+    if (v <= target) leq += 1;
+  }
+  if (total < 2) return null;
+  return Math.max(1, Math.min(99, Math.round((leq / total) * 100)));
+}
+
 export type LensDirectionKind = "higher" | "lower" | "neutral";
 
 const LOWER_LENSES = new Set([
@@ -244,6 +260,7 @@ const NEUTRAL_LENSES = new Set([
   "producao",
   "comida",
   "dinamismo",
+  "caged_saldo",
   "ciencia",
   "ciencia_educacao",
   "trabalho_formal",
