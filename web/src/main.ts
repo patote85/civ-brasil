@@ -15,6 +15,7 @@ import {
   parseCompactBrLens,
   type BrOverviewDataset,
 } from "./br/brData";
+import { renderStateView, searchUfs } from "./br/stateView";
 import { renderArranjoView, renderBrMunView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
 import { computeCityRanks } from "./compare/compare";
@@ -372,8 +373,37 @@ async function bootstrap(): Promise<void> {
     const ufLabel = BR_UF_NAMES[activeScope] ?? activeScope;
     if (!cityName) {
       const ufSpan = document.createElement("span");
-      ufSpan.textContent = `${ufLabel} · 1 Hex = 1 Município`;
-      brandSubtitle.appendChild(ufSpan);
+      ufSpan.textContent = `${ufLabel} · 1 Hex = 1 Município `;
+      const ufBtn = document.createElement("button");
+      ufBtn.type = "button";
+      ufBtn.className = "crumb-btn";
+      ufBtn.dataset.testid = "btn-state-profile";
+      ufBtn.textContent = "Perfil UF";
+      ufBtn.title = `Abrir ficha consolidada de ${ufLabel}`;
+      ufBtn.addEventListener("click", () => {
+        void Promise.all([ensureBrExplorerLoaded(), ensureBrOverviewForAlmanac()]).then(([loaded]) => {
+          const muns = loaded.explorer?.municipios ?? [];
+          const ufs = brOverview?.ufs ?? [];
+          renderStateView(
+            cityDrawer,
+            activeScope,
+            ufs,
+            muns,
+            (row) => {
+              if (activeScope === "SP") {
+                const p = cityByCd.get(row.cd_mun);
+                if (p) openCityView(p);
+                else openBrMunView(row);
+              } else {
+                openBrMunView(row);
+              }
+            },
+            closeCityView,
+          );
+          cityDrawer.classList.remove("hidden");
+        });
+      });
+      brandSubtitle.append(ufSpan, ufBtn);
       return;
     }
 
@@ -1523,7 +1553,28 @@ async function bootstrap(): Promise<void> {
             : allMatches.slice(0, 25);
 
         searchResults.replaceChildren();
-        if (prioritized.length === 0) {
+        const ufMatches = searchUfs(targetQuery);
+        for (const ufm of ufMatches) {
+          const li = document.createElement("li");
+          li.className = "search-result-item";
+          li.dataset.testid = `search-uf-${ufm.uf}`;
+          li.tabIndex = 0;
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = `${ufm.name} (${ufm.uf})`;
+          const tagSpan = document.createElement("span");
+          tagSpan.textContent = "Estado (UF)";
+          li.append(nameSpan, tagSpan);
+          const selectUf = (): void => {
+            closeSearch();
+            void loadScope(ufm.uf, activeLensMeta?.id ?? null);
+          };
+          li.addEventListener("click", selectUf);
+          li.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") selectUf();
+          });
+          searchResults.appendChild(li);
+        }
+        if (prioritized.length === 0 && ufMatches.length === 0) {
           const empty = document.createElement("li");
           empty.className = "search-result-item";
           empty.textContent = "Nenhum município encontrado.";
