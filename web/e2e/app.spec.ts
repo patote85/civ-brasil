@@ -793,7 +793,7 @@ test("PR 24: isolates SP points from BR map and opens UF when clicking a BR wond
   await page.locator("#btn-scope-br").click();
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
 
-  await page.goto("/?uf=BR&x=793&y=190&z=2.5");
+  await page.goto("/?uf=BR&x=823&y=190&z=2.5");
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil · 27 UFs");
   const canvasBox = await page.locator("#map-canvas").boundingBox();
   if (!canvasBox) throw new Error("Canvas boundingBox ausente");
