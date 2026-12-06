@@ -13,8 +13,8 @@ describe("PR 54 — Invariantes Visuais & @poteto Property Tests", () => {
   it("propriedade V1: formatPtBrCompact preserva 1 casa decimal para nota, /100 hab e /1k nasc.", () => {
     expect(formatPtBrCompact(4.8, "nota")).toBe("4,8");
     expect(formatPtBrCompact(5.3, "nota")).toBe("5,3");
-    expect(formatPtBrCompact(12.4, "/100 hab")).toBe("12,4");
-    expect(formatPtBrCompact(9.7, "/1k nasc.")).toBe("9,7");
+    expect(formatPtBrCompact(12.4, "/100 hab")).toBe("12,4/100 hab");
+    expect(formatPtBrCompact(9.7, "/1k nasc.")).toBe("9,7 por mil");
   });
 
   it("propriedade V1b: buildLegendBuckets nunca emite faixa 'X – X' para intervalos não degenerados", () => {

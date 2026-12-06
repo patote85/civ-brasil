@@ -54,8 +54,6 @@ describe("PR 44: Fresh Censo 2022 data and zero vs Sem dado audit", () => {
     expect(container.textContent).toContain("29,0 anos");
     expect(container.textContent).toContain("Alfabetização (15+)");
     expect(container.textContent).toContain("96,8%");
-    expect(container.textContent).toContain("C&T / hab (STN)");
-    expect(container.textContent).toContain("—");
     expect(container.textContent).not.toContain("R$ 0");
   });
 });

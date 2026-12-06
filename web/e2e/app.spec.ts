@@ -1282,8 +1282,7 @@ test("PR 44: displays fresh Censo 2022 indicators and Sem dado instead of false 
   await expect(drawer).toContainText("Idade Mediana");
   await expect(drawer).toContainText("Alfabetização (15+)");
   const cetCard = drawer.locator(".city-stat-card", { hasText: "C&T / hab (STN)" });
-  await expect(cetCard).toContainText("—");
-  await expect(cetCard).not.toContainText("R$ 0");
+  await expect(cetCard).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
 });

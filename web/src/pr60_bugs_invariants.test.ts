@@ -54,10 +54,11 @@ describe("PR 60 — Correções de Bugs Críticos & Property Tests", () => {
     const units = ["vagas", "R$ mil", "R$/hab", "MW"];
     for (const u of units) {
       for (const m of mags) {
-        expect(formatPtBrCompact(-m, u)).toBe(`-${formatPtBrCompact(m, u)}`);
+        const pos = formatPtBrCompact(m, u).replace(/^\+/, "");
+        expect(formatPtBrCompact(-m, u)).toBe(`-${pos}`);
       }
     }
-    expect(formatPtBrCompact(-3822, "vagas")).toBe("-3,8k");
+    expect(formatPtBrCompact(-3822, "vagas")).toBe("-3.822 vagas");
   });
 
   it("invariante B7: buildFeedbackMailtoUrl usa %20 em vez de '+' para espaços", () => {

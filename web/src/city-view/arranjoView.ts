@@ -146,16 +146,20 @@ export function renderBrMunView(
     ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],
   ];
 
+  const empPer100 = row.pop > 0 && row.vinculos != null ? (row.vinculos / row.pop) * 100 : null;
+  const leitosPer1k = row.pop > 0 && row.leitos != null ? (row.leitos / row.pop) * 1000 : null;
   const financesCards: readonly [string, string][] = [
     ["Receita/hab (SICONFI)", fmt(row.receita_pc, "R$")],
     ["Autonomia Fiscal", fmt(row.autonomia_fiscal_pct, "%")],
     ["Saldo CAGED (12m)", fmt(row.caged_saldo_12m, "vagas")],
-    ["C&T / hab (STN)", fmt(row.ciencia_tec_pc, "R$")],
+    ["Empregos / 100 hab", empPer100 != null ? `${empPer100.toFixed(1).replace(".", ",")}/100 hab` : "—"],
+    ...(row.ciencia_tec_pc != null ? ([["C&T / hab (STN)", fmt(row.ciencia_tec_pc, "R$")]] as [string, string][]) : []),
   ];
 
   const eduHealthCards: readonly [string, string][] = [
     ["IDEB Médio", row.ideb_medio == null ? "Sem dado oficial" : fmt(row.ideb_medio, "nota")],
     ["Leitos CNES", fmt(row.leitos, "leitos")],
+    ["Leitos / 1k hab", leitosPer1k != null ? `${leitosPer1k.toFixed(1).replace(".", ",")}/1k hab` : "—"],
     [
       "Mort. Infantil",
       row.mortalidade_infantil != null && row.pop < 5000

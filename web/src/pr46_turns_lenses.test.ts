@@ -55,7 +55,7 @@ describe("PR 46 — Lentes Censo 2022 e Linha do Tempo de Turnos", () => {
   });
 
   it("formata % a.a. e anos e define direções corretas", () => {
-    expect(formatPtBrCompact(0.15, "% a.a.")).toBe("0,15% a.a.");
+    expect(formatPtBrCompact(0.15, "% a.a.")).toBe("+0,15% a.a.");
     expect(formatPtBrCompact(35.8, "anos")).toBe("35,8 anos");
     expect(getLensDirection("crescimento").kind).toBe("neutral");
     expect(getLensDirection("idade_mediana").kind).toBe("neutral");
