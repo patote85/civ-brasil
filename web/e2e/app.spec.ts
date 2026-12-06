@@ -1135,14 +1135,16 @@ test("PR 40: frames city links, hides empty SP Comida, formats Zero bucket, Desc
   await page.locator('#city-drawer [aria-label="Fechar City View"]').click();
   const canvasBox = await page.locator("#map-canvas").boundingBox();
   if (!canvasBox) throw new Error("Canvas boundingBox ausente");
-  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  const clickX = canvasBox.width >= 720 ? canvasBox.x + canvasBox.width / 2 - 150 : canvasBox.x + canvasBox.width / 2;
+  const clickY = canvasBox.width >= 720 ? canvasBox.y + canvasBox.height / 2 : canvasBox.y + canvasBox.height / 2 - 85;
+  await page.mouse.click(clickX, clickY);
   await expect(page.locator("#city-drawer")).toContainText("Santos");
 
-  // 1b. ?uf=SP&cidade=3541000 (Praia Grande) frames camera at center
+  // 1b. ?uf=SP&cidade=3541000 (Praia Grande) frames camera at visible center
   await page.goto("/?uf=SP&cidade=3541000");
   await expect(page.locator("#city-drawer")).toContainText("Praia Grande");
   await page.locator('#city-drawer [aria-label="Fechar City View"]').click();
-  await page.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await page.mouse.click(clickX, clickY);
   await expect(page.locator("#city-drawer")).toContainText("Praia Grande");
 
   // 2. Empty search in SP does not dump alphabetical list (Adamantina)
