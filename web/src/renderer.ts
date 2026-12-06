@@ -257,6 +257,28 @@ const WORLD_PAD = 80;
 const WORLD_W = 1000 + WORLD_PAD * 2;
 const WORLD_H = 700 + WORLD_PAD * 2;
 
+export const BR_HUB_CALLOUT_OFFSETS: Readonly<Record<string, readonly [number, number]>> = {
+  RJ: [58, 12],
+  ES: [56, -8],
+  SE: [58, 14],
+  AL: [60, 0],
+  PB: [58, -14],
+  RN: [54, -22],
+};
+
+export function resolveBannerPos(
+  uf: string,
+  cdMun: string,
+  bx: number,
+  by: number,
+): readonly [number, number] {
+  if (uf === "BR") {
+    const off = BR_HUB_CALLOUT_OFFSETS[cdMun];
+    if (off) return [bx + off[0], by + off[1]];
+  }
+  return [bx, by];
+}
+
 export class HexMapRenderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -340,12 +362,13 @@ export class HexMapRenderer {
       const hub = grid.hubs[i];
       if (!hub) continue;
       const [bx, by] = this.worldToScreen(hub.x, hub.y, camera);
+      const [tx, ty] = resolveBannerPos(grid.uf, hub.cd_mun, bx, by);
       const popLabel = formatPtBrCompact(hub.pop, "habitantes");
       const popW = ctx.measureText(popLabel).width + 12;
       const nameW = ctx.measureText(`★ ${hub.nome}`).width + 14;
       const totalW = popW + nameW;
-      const rx = bx - totalW / 2;
-      const ry = by - 26;
+      const rx = tx - totalW / 2;
+      const ry = ty - 26;
       const rh = 19;
       if (sx >= rx && sx <= rx + totalW && sy >= ry && sy <= ry + rh) {
         ctx.restore();
@@ -696,6 +719,7 @@ export class HexMapRenderer {
       const [bx, by] = this.worldToScreen(hub.x, hub.y, camera);
       if (bx < -100 || bx > w + 100 || by < -50 || by > h + 50) continue;
 
+      const [tx, ty] = resolveBannerPos(grid.uf, hub.cd_mun, bx, by);
       const isCapital = CAPITAL_CDS.has(hub.cd_mun);
       const popLabel = formatBannerPrimaryValue(hub, grid, lensMeta, lensData);
       const pibLabel = hub.pib_mil > 0 ? formatPtBrCompact(hub.pib_mil, "R$ mil") : null;
@@ -706,10 +730,10 @@ export class HexMapRenderer {
         28 +
         (showYieldBadge && pibLabel ? ctx.measureText(pibLabel).width + 10 : 0);
       const rect = {
-        x0: bx - estW / 2 - 2,
-        y0: by - 27,
-        x1: bx + estW / 2 + 2,
-        y1: by - 6,
+        x0: tx - estW / 2 - 2,
+        y0: ty - 27,
+        x1: tx + estW / 2 + 2,
+        y1: ty - 6,
       };
 
       const collides = placed.some(
@@ -720,7 +744,18 @@ export class HexMapRenderer {
       }
 
       placed.push(rect);
-      drawCityBanner(ctx, bx, by, hub.nome, popLabel, pibLabel, isCapital, mode, showYieldBadge);
+      if (tx !== bx || ty !== by) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(bx, by - 4);
+        ctx.lineTo(tx, ty - 14);
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawCityBanner(ctx, tx, ty, hub.nome, popLabel, pibLabel, isCapital, mode, showYieldBadge);
     }
     ctx.restore();
   }

@@ -420,6 +420,23 @@ export function mountExplorer(
     ctx.lineWidth = 1;
     ctx.strokeRect(pad, 12, w - pad - 12, h - pad - 12);
 
+    const sortedX = [...xVals].sort((a, b) => a - b);
+    const sortedY = [...yVals].sort((a, b) => a - b);
+    const medX = sortedX[Math.floor(sortedX.length / 2)] ?? minX;
+    const medY = sortedY[Math.floor(sortedY.length / 2)] ?? minY;
+    const mpx = pad + ((medX - minX) / spanX) * (w - pad - 20) + 4;
+    const mpy = h - pad - ((medY - minY) / spanY) * (h - pad - 20) - 4;
+    ctx.save();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(mpx, 12);
+    ctx.lineTo(mpx, h - pad);
+    ctx.moveTo(pad, mpy);
+    ctx.lineTo(w - 12, mpy);
+    ctx.stroke();
+    ctx.restore();
+
     const needle = normalizeSearchText(query);
     const dotR = validRows.length > 1000 ? 1.7 : 2.8;
     for (let i = 0; i < validRows.length; i++) {
