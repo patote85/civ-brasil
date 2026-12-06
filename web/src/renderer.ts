@@ -536,32 +536,6 @@ export class HexMapRenderer {
     return performance.now() - t0;
   }
 
-  public exportPngDataUrl(lensMeta: LensMetadata, grid: UfGridDataset): string {
-    const off = document.createElement("canvas");
-    off.width = 1600;
-    off.height = 900;
-    const octx = off.getContext("2d");
-    if (!octx) {
-      throw new Error("Falha ao criar canvas de exportação PNG");
-    }
-    octx.fillStyle = "#081522";
-    octx.fillRect(0, 0, 1600, 900);
-    octx.drawImage(this.canvas, 0, 0, 1600, 900);
-    octx.fillStyle = "rgba(10, 16, 25, 0.88)";
-    octx.fillRect(24, 836, 780, 40);
-    octx.strokeStyle = "#d4a226";
-    octx.lineWidth = 1.2;
-    octx.strokeRect(24, 836, 780, 40);
-    octx.fillStyle = "#f8fafc";
-    octx.font = "600 18px system-ui, sans-serif";
-    octx.fillText(
-      `civ-brasil · ${grid.uf} · ${lensMeta.civ_name} (${lensMeta.br_name}) · ${lensMeta.source_label} (${lensMeta.ano_ref})`,
-      38,
-      862,
-    );
-    return off.toDataURL("image/png");
-  }
-
   private traceHex(
     ctx: CanvasRenderingContext2D,
     sx: number,

@@ -58,6 +58,10 @@ function renderResultHtml(res: CompareResult): string {
 export function renderCompareModal(container: HTMLElement, options: CompareModalOptions): void {
   let activeMode: "mun" | "uf" = options.mode;
   const sortedMuns = [...options.municipios].sort((a, b) => b.pop - a.pop);
+  const normSearchByCd = new Map<string, string>();
+  for (const m of sortedMuns) {
+    normSearchByCd.set(m.cd_mun, normalizeSearchText(`${m.nome} ${m.uf ?? ""}`));
+  }
   const sortedUfs = [...options.ufs].sort((a, b) => b.pop - a.pop);
 
   let selMunA = options.initialA && sortedMuns.some((m) => m.cd_mun === options.initialA)
@@ -95,7 +99,7 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
 
     const buildMunList = (selectedCd: string, normNeedle: string): ExplorerRow[] => {
       const filtered = sortedMuns
-        .filter((m) => !normNeedle || normalizeSearchText(m.nome).includes(normNeedle))
+        .filter((m) => !normNeedle || (normSearchByCd.get(m.cd_mun) ?? "").includes(normNeedle))
         .slice(0, 80);
       if (!filtered.some((m) => m.cd_mun === selectedCd)) {
         const selectedRow = sortedMuns.find((m) => m.cd_mun === selectedCd);

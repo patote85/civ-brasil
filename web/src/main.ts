@@ -44,7 +44,6 @@ import {
   parseUfGridDataset,
   rankHexMunicipalities,
   searchBrExplorer,
-  searchMunicipalities,
   tryParseOptional,
   type ArranjoProfile,
   type ArranjosDataset,
@@ -83,7 +82,6 @@ import {
 import { parseUrlState, serializeUrlState, type MapTurno, type PointsMode } from "./url-state/urlState";
 
 const GRID_URL = "/data/br/cartogram/sp.json";
-const LENS_INDEX_URL = "/data/sp/lentes/index.json";
 const POINTS_URL = "/data/sp/pontos.json";
 const CITIES_URL = "/data/sp/cities.json";
 const EXPLORER_URL = "/data/sp/explorer.json";
@@ -206,7 +204,6 @@ async function bootstrap(): Promise<void> {
   let grid: UfGridDataset;
   let lensIndex: LensIndex;
   let spGrid: UfGridDataset | null = null;
-  let spLensIndex: LensIndex | null = null;
   let brLensIndex: LensIndex | null = null;
   let brOverview: BrOverviewDataset | null = null;
   let activeLensMeta: LensMetadata;
@@ -710,18 +707,15 @@ async function bootstrap(): Promise<void> {
   };
 
   const ensureSpLoaded = async (): Promise<void> => {
-    if (spGrid && spLensIndex) return;
-    const [rawGrid, rawIndex, rawPoints, rawCities, rawExplorer, rawSources] = await Promise.all([
+    if (spGrid) return;
+    const [rawGrid, rawPoints, rawCities, rawExplorer] = await Promise.all([
       fetchJson(GRID_URL),
-      fetchJson(LENS_INDEX_URL),
       fetchJson(POINTS_URL).catch(() => null),
       fetchJson(CITIES_URL).catch(() => null),
       fetchJson(EXPLORER_URL).catch(() => null),
-      fetchJson(SOURCES_URL).catch(() => null),
       ensureBrExplorerLoaded().catch(() => null),
     ]);
     spGrid = parseUfGridDataset(rawGrid);
-    spLensIndex = parseLensIndex(rawIndex);
     ufGridCache.set("SP", spGrid);
     pointsData = tryParseOptional(rawPoints, parsePointsDataset);
     const parsedCities = tryParseOptional(rawCities, parseCitiesDataset);
@@ -732,7 +726,6 @@ async function bootstrap(): Promise<void> {
       }
     }
     explorerData = tryParseOptional(rawExplorer, parseExplorerDataset);
-    sourcesCatalog = tryParseOptional(rawSources, parseSourcesCatalog);
   };
 
   const loadScope = async (
@@ -1565,67 +1558,11 @@ async function bootstrap(): Promise<void> {
       }
     }
 
-    if (!query.trim()) {
-      if (recents.length === 0) {
-        const hint = document.createElement("li");
-        hint.className = "search-result-item";
-        hint.textContent = "Digite o nome de qualquer município do Brasil…";
-        searchResults.appendChild(hint);
-      }
-      return;
-    }
-
-    const matches = searchMunicipalities(grid, query, 20);
-    if (matches.length === 0 && recents.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "search-result-item";
-      empty.textContent = "Nenhum município encontrado.";
-      searchResults.appendChild(empty);
-      return;
-    }
-    for (const match of matches) {
-      const li = document.createElement("li");
-      li.className = "search-result-item";
-      li.tabIndex = 0;
-      const nameSpan = document.createElement("span");
-      nameSpan.textContent = match.nome;
-      const scopeSpan = document.createElement("span");
-      scopeSpan.textContent = activeScope === "BR" ? "Visão UF" : activeScope;
-      li.append(nameSpan, scopeSpan);
-      const selectMatch = (): void => {
-        selectedIndex = match.hexIndex;
-        camera.x = match.x;
-        camera.y = match.y;
-        camera.zoom = 2.8;
-        searchModal.classList.add("hidden");
-        if (activeScope === "BR" && brOverview) {
-          const ufTarget = brOverview.ufDom[match.hexIndex];
-          if (ufTarget && ufTarget in BR_UF_NAMES) {
-            void loadScope(ufTarget, activeLensMeta?.id ?? null);
-            return;
-          }
-        }
-        const profile =
-          activeScope === "SP" ? cityByNormName.get(normalizeSearchText(match.nome)) : undefined;
-        if (profile) {
-          openCityView(profile);
-        } else if (activeScope === "SP" && explorerData) {
-          const norm = normalizeSearchText(match.nome);
-          const spRow = explorerData.municipios.find((r) => normalizeSearchText(r.nome) === norm);
-          if (spRow) openBrMunView(spRow);
-          else syncUrl();
-        } else if (activeScope !== "BR") {
-          void inspectBrMun(activeScope, [match.nome]);
-        } else {
-          syncUrl();
-        }
-        redraw();
-      };
-      li.addEventListener("click", selectMatch);
-      li.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter") selectMatch();
-      });
-      searchResults.appendChild(li);
+    if (recents.length === 0) {
+      const hint = document.createElement("li");
+      hint.className = "search-result-item";
+      hint.textContent = "Digite o nome de qualquer município do Brasil…";
+      searchResults.appendChild(hint);
     }
   };
 
