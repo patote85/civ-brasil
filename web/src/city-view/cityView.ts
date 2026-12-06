@@ -96,6 +96,9 @@ export function renderCityView(
       ? `${densVal.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} hab/km²`
       : "—";
 
+  const heroSection = document.createElement("section");
+  heroSection.className = "city-section";
+  heroSection.dataset.cityTab = "resumo";
   const yieldsGrid = document.createElement("div");
   yieldsGrid.className = "city-stats-grid";
   yieldsGrid.append(
@@ -105,7 +108,8 @@ export function renderCityView(
     makeStatCard("Vínculos RAIS", formatPtBrCompact(city.vinculos, "vínculos")),
     makeStatCard("Estab. RAIS", formatPtBrCompact(city.estabelecimentos_rais, "estab")),
   );
-  container.appendChild(yieldsGrid);
+  heroSection.appendChild(yieldsGrid);
+  container.appendChild(heroSection);
 
   const distSection = makeSection("Distritos Especializados (QL ≥ 2 · CNAE 2 dígitos)");
   distSection.dataset.cityTab = "econ";

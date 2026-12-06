@@ -241,7 +241,9 @@ export function renderBrMunView(
       </div>
     </div>
 
-    <div class="city-stats-grid" id="br-mun-hero-grid">${heroCards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
+    <section class="city-section" data-city-tab="resumo">
+      <div class="city-stats-grid" id="br-mun-hero-grid">${heroCards.map(([l, v]) => statCardHtml(l, v)).join("")}</div>
+    </section>
 
     ${sectionHtml("Finanças Públicas & Dinamismo (SICONFI · CAGED · STN)", financesCards, "econ")}
     ${sectionHtml("Ciência, Educação & Saúde (INEP · CNES · DATASUS)", eduHealthCards, "social")}
