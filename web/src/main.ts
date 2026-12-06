@@ -372,11 +372,13 @@ async function bootstrap(): Promise<void> {
 
     const ufLabel = BR_UF_NAMES[activeScope] ?? activeScope;
     if (!cityName) {
+      const ufSpan = document.createElement("span");
+      ufSpan.textContent = `${ufLabel} · 1 Hex = 1 Município `;
       const ufBtn = document.createElement("button");
       ufBtn.type = "button";
       ufBtn.className = "crumb-btn";
       ufBtn.dataset.testid = "btn-state-profile";
-      ufBtn.textContent = `${ufLabel} · Perfil UF`;
+      ufBtn.textContent = "Perfil UF";
       ufBtn.title = `Abrir ficha consolidada de ${ufLabel}`;
       ufBtn.addEventListener("click", () => {
         void Promise.all([ensureBrExplorerLoaded(), ensureBrOverviewForAlmanac()]).then(([loaded]) => {
@@ -401,7 +403,7 @@ async function bootstrap(): Promise<void> {
           cityDrawer.classList.remove("hidden");
         });
       });
-      brandSubtitle.appendChild(ufBtn);
+      brandSubtitle.append(ufSpan, ufBtn);
       return;
     }
 
