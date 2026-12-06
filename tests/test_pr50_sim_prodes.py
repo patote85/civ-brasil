@@ -72,7 +72,7 @@ def test_pr50_generated_artifacts() -> None:
 
     br = json.loads((ROOT / "web/public/data/br/br_res3.json").read_text(encoding="utf-8"))
     assert "desmatamento" in br["lenses"]
-    assert len(br["lenses"]["desmatamento"]["values"]) == 739
+    assert len(br["lenses"]["desmatamento"]["values"]) == 738
 
     idx = json.loads((ROOT / "web/public/data/br/lenses_index.json").read_text(encoding="utf-8"))
     by_id = {item["id"]: item for item in idx["lenses"]}

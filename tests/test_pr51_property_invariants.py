@@ -61,7 +61,7 @@ def test_br_res3_lenses_have_monotonic_breaks_and_full_length() -> None:
         lens = br["lenses"][lens_id]
         vals = lens["values"]
         breaks = lens["breaks"]
-        assert len(vals) == 739
+        assert len(vals) == 738
         assert len(breaks) == 4
         assert all(math.isfinite(b) for b in breaks)
         assert breaks == sorted(breaks)

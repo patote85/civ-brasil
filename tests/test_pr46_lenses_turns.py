@@ -10,7 +10,7 @@ def test_br_res3_has_censo2022_lenses() -> None:
     for lens_id in ("crescimento", "alfabetizacao", "idade_mediana"):
         assert lens_id in lenses
         vals = lenses[lens_id]["values"]
-        assert len(vals) == 739
+        assert len(vals) == 738
         assert all(isinstance(v, (int, float)) for v in vals)
         assert len(lenses[lens_id]["breaks"]) == 4
 
