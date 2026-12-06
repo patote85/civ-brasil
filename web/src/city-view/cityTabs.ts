@@ -33,14 +33,14 @@ export function attachCityTabs(
       btn.setAttribute("aria-selected", String(isSelected));
     }
     const currentSections = Array.from(container.querySelectorAll<HTMLElement>(".city-section"));
-    const hasResumo = currentSections.some((s) => s.dataset.cityTab === "resumo");
-    currentSections.forEach((sec, idx) => {
+    const firstNonResumo = currentSections.find((s) => s.dataset.cityTab !== "resumo");
+    currentSections.forEach((sec) => {
       const secTab = (sec.dataset.cityTab as CityTabId | undefined) ?? "all";
       const show =
         tabId === "all" ||
         (tabId === "resumo"
           ? secTab === "resumo" ||
-            (!hasResumo && idx === 0) ||
+            sec === firstNonResumo ||
             sec.querySelector('[data-testid="conselheiros-list"]') !== null
           : secTab === tabId);
       sec.classList.toggle("hidden", !show);
