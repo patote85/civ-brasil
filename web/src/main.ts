@@ -264,7 +264,25 @@ async function bootstrap(): Promise<void> {
       : "Ano de referência dos dados oficiais";
   };
 
-  const syncUrl = (): void => {
+  let isRestoringHistory = false;
+  let initialBootComplete = false;
+  let lastFocusedEl: HTMLElement | null = null;
+  const showModal = (el: HTMLElement): void => {
+    if (el.classList.contains("hidden") && document.activeElement instanceof HTMLElement) {
+      lastFocusedEl = document.activeElement;
+    }
+    el.classList.remove("hidden");
+  };
+  const hideModal = (el: HTMLElement): void => {
+    if (el.classList.contains("hidden")) return;
+    el.classList.add("hidden");
+    if (lastFocusedEl && lastFocusedEl.isConnected) {
+      lastFocusedEl.focus();
+    }
+    lastFocusedEl = null;
+  };
+
+  const syncUrl = (push = false): void => {
     const nextHref = serializeUrlState(window.location.href, {
       uf: activeScope,
       lensId: activeLensMeta?.id ?? null,
@@ -278,7 +296,13 @@ async function bootstrap(): Promise<void> {
       camY: skipCameraInUrl ? null : camera.y,
       camZ: skipCameraInUrl ? null : camera.zoom,
     });
-    window.history.replaceState(null, "", nextHref);
+    const currentHref = `${window.location.pathname}${window.location.search}`;
+    if (nextHref === currentHref) return;
+    if (push && !isRestoringHistory && initialBootComplete) {
+      window.history.pushState(null, "", nextHref);
+    } else {
+      window.history.replaceState(null, "", nextHref);
+    }
   };
 
   const shouldRenderPoints = (): boolean => {
@@ -375,7 +399,7 @@ async function bootstrap(): Promise<void> {
     activeHexRows = [];
     cityDrawer.classList.add("hidden");
     syncBreadcrumb();
-    syncUrl();
+    syncUrl(true);
   };
 
   const conselheirosCache = new Map<string, ConselheirosUfDataset>();
@@ -473,7 +497,7 @@ async function bootstrap(): Promise<void> {
     };
     renderTop80(cached);
     cityDrawer.classList.remove("hidden");
-    syncUrl();
+    syncUrl(true);
     if (!cached) {
       void loadConselheirosForMun("sp", city.cd_mun).then((msgs) => {
         if (activeCityCd === city.cd_mun && msgs && msgs.length > 0) {
@@ -532,7 +556,7 @@ async function bootstrap(): Promise<void> {
     };
     renderCurrent(cached);
     cityDrawer.classList.remove("hidden");
-    syncUrl();
+    syncUrl(true);
     if (nucleo && !cached) {
       void loadConselheirosForMun(nucleo.uf, nucleo.cd_mun).then((msgs) => {
         if (activeArranjoSlug === arranjo.slug && msgs && msgs.length > 0) {
@@ -584,7 +608,7 @@ async function bootstrap(): Promise<void> {
     };
     renderCurrent(cached);
     cityDrawer.classList.remove("hidden");
-    syncUrl();
+    syncUrl(true);
     if (!cached) {
       void loadConselheirosForMun(ufCode, row.cd_mun).then((msgs) => {
         if (activeBrMunCd === row.cd_mun && msgs && msgs.length > 0) {
@@ -824,6 +848,7 @@ async function bootstrap(): Promise<void> {
       const mappedLensId = resolveLensAlias(preferredLensId);
       const lensFound = Boolean(mappedLensId && lensIndex.lenses.some((l) => l.id === mappedLensId));
       const nextLens = lensFound && mappedLensId ? mappedLensId : (lensIndex.lenses[0]?.id ?? "ouro");
+      syncUrl(true);
       await loadLens(nextLens, mySeq);
       if (preferredLensId && !lensFound) {
         renderStatus(status, `Lente "${preferredLensId}" não encontrada; exibindo ${activeLensMeta?.civ_name ?? nextLens}.`);
@@ -948,6 +973,36 @@ async function bootstrap(): Promise<void> {
     renderStatus(status, `Falha ao carregar dados: ${message}`, true);
     return;
   }
+
+  initialBootComplete = true;
+  window.addEventListener("popstate", () => {
+    const nextState = parseUrlState(window.location.search);
+    isRestoringHistory = true;
+    void (async () => {
+      try {
+        const targetScope = nextState.uf ?? "BR";
+        if (targetScope !== activeScope) {
+          await loadScope(targetScope, nextState.lensId, true);
+        } else if (nextState.lensId && nextState.lensId !== activeLensMeta?.id) {
+          await loadLens(nextState.lensId);
+        }
+        if (nextState.cityCd) {
+          if (activeScope === "SP") {
+            const p = cityByCd.get(nextState.cityCd);
+            if (p) openCityView(p);
+          } else {
+            const loaded = await ensureBrExplorerLoaded();
+            const row = loaded.explorer?.municipios.find((m) => m.cd_mun === nextState.cityCd);
+            if (row) openBrMunView(row);
+          }
+        } else {
+          closeCityView();
+        }
+      } finally {
+        isRestoringHistory = false;
+      }
+    })();
+  });
 
   const activePointers = new Map<number, { x: number; y: number }>();
   let pinchStartDist = 0;
@@ -1451,7 +1506,9 @@ async function bootstrap(): Promise<void> {
     }
   };
 
+  let activeSearchIdx = -1;
   const renderSearchList = (query: string): void => {
+    activeSearchIdx = -1;
     if (query.trim().length > 0) {
       const targetQuery = query;
       void ensureBrExplorerLoaded().then((loaded) => {
@@ -1575,15 +1632,19 @@ async function bootstrap(): Promise<void> {
     }
   };
 
+  const closeSearch = (): void => {
+    hideModal(searchModal);
+  };
+
   const openSearch = (): void => {
-    searchModal.classList.remove("hidden");
+    showModal(searchModal);
     searchInput.value = "";
     renderSearchList("");
     searchInput.focus();
   };
 
   const closeExplorer = (): void => {
-    explorerModal.classList.add("hidden");
+    hideModal(explorerModal);
   };
 
   const openExplorer = async (): Promise<void> => {
@@ -1647,11 +1708,11 @@ async function bootstrap(): Promise<void> {
       );
       mountedExplorerScope = scopeKey;
     }
-    explorerModal.classList.remove("hidden");
+    showModal(explorerModal);
   };
 
   const closeAlmanac = (): void => {
-    almanacModal.classList.add("hidden");
+    hideModal(almanacModal);
   };
 
   const ensureSourcesLoaded = async (): Promise<SourcesCatalog | null> => {
@@ -1683,7 +1744,7 @@ async function bootstrap(): Promise<void> {
         void loadScope(ufTarget, activeLensMeta?.id ?? null);
       },
     });
-    almanacModal.classList.remove("hidden");
+    showModal(almanacModal);
   };
 
   btnAlmanac.addEventListener("click", () => {
@@ -1701,7 +1762,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const closeAdvisors = (): void => {
-    advisorsModal.classList.add("hidden");
+    hideModal(advisorsModal);
   };
   const openAdvisors = async (): Promise<void> => {
     let targetRows: readonly ExplorerRow[] = [];
@@ -1741,7 +1802,7 @@ async function bootstrap(): Promise<void> {
       },
       closeAdvisors,
     );
-    advisorsModal.classList.remove("hidden");
+    showModal(advisorsModal);
   };
 
   btnAdvisors.addEventListener("click", () => {
@@ -1753,7 +1814,7 @@ async function bootstrap(): Promise<void> {
 
   function closeCompare(): void {
     if (!compareModal) return;
-    compareModal.classList.add("hidden");
+    hideModal(compareModal);
     activeCompareIds = null;
     syncUrl();
   }
@@ -1781,7 +1842,7 @@ async function bootstrap(): Promise<void> {
       },
       onClose: closeCompare,
     });
-    compareModal.classList.remove("hidden");
+    showModal(compareModal);
   }
   btnCompare.addEventListener("click", () => {
     const prefill = activeCityCd ?? activeBrMunCd ?? undefined;
@@ -1833,7 +1894,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const closeFeedback = (): void => {
-    feedbackModal.classList.add("hidden");
+    hideModal(feedbackModal);
   };
   const openFeedback = (): void => {
     const scopeText =
@@ -1841,7 +1902,7 @@ async function bootstrap(): Promise<void> {
     const lensText = activeLensMeta ? `${activeLensMeta.civ_name} (${activeLensMeta.id})` : "nenhuma";
     const ctx = `Escopo: ${scopeText} · Lente: ${lensText} · URL: ${window.location.href}`;
     renderFeedbackModal(feedbackModal, ctx, closeFeedback);
-    feedbackModal.classList.remove("hidden");
+    showModal(feedbackModal);
   };
   btnFeedback.addEventListener("click", openFeedback);
   feedbackModal.addEventListener("click", (e) => {
@@ -1878,14 +1939,14 @@ async function bootstrap(): Promise<void> {
   });
 
   const closeDaily = (): void => {
-    dailyModal.classList.add("hidden");
+    hideModal(dailyModal);
   };
   btnDaily.addEventListener("click", () => {
     document.getElementById("welcome-card")?.classList.add("hidden");
     void ensureBrExplorerLoaded().then((loaded) => {
       const rows = loaded.explorer?.municipios ?? explorerData?.municipios ?? [];
       renderDailyChallengeModal(dailyModal, rows, jumpToExplorerRow, closeDaily);
-      dailyModal.classList.remove("hidden");
+      showModal(dailyModal);
     });
   });
   dailyModal.addEventListener("click", (e) => {
@@ -1893,11 +1954,11 @@ async function bootstrap(): Promise<void> {
   });
 
   const closeHelp = (): void => {
-    helpModal.classList.add("hidden");
+    hideModal(helpModal);
   };
   const openHelp = (): void => {
     renderHelpModal(helpModal, closeHelp);
-    helpModal.classList.remove("hidden");
+    showModal(helpModal);
   };
   btnHelp.addEventListener("click", openHelp);
   helpModal.addEventListener("click", (e) => {
@@ -1905,11 +1966,32 @@ async function bootstrap(): Promise<void> {
   });
 
   btnSearch.addEventListener("click", openSearch);
-  btnCloseSearch.addEventListener("click", () => searchModal.classList.add("hidden"));
+  btnCloseSearch.addEventListener("click", closeSearch);
   searchModal.addEventListener("click", (e) => {
-    if (e.target === searchModal) searchModal.classList.add("hidden");
+    if (e.target === searchModal) closeSearch();
   });
   searchInput.addEventListener("input", () => renderSearchList(searchInput.value));
+  searchInput.addEventListener("keydown", (e) => {
+    const items = Array.from(
+      searchResults.querySelectorAll<HTMLLIElement>('.search-result-item[tabindex="0"]'),
+    );
+    if (items.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeSearchIdx = (activeSearchIdx + 1) % items.length;
+      items.forEach((el, idx) => el.classList.toggle("active", idx === activeSearchIdx));
+      items[activeSearchIdx]?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeSearchIdx = activeSearchIdx <= 0 ? items.length - 1 : activeSearchIdx - 1;
+      items.forEach((el, idx) => el.classList.toggle("active", idx === activeSearchIdx));
+      items[activeSearchIdx]?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const target = items[activeSearchIdx >= 0 ? activeSearchIdx : 0];
+      target?.click();
+    }
+  });
 
   window.addEventListener("keydown", (e) => {
     const target = e.target;
@@ -1919,7 +2001,7 @@ async function bootstrap(): Promise<void> {
       target instanceof HTMLSelectElement;
     if (isInput) {
       if (e.key === "Escape") {
-        searchModal.classList.add("hidden");
+        closeSearch();
         closeExplorer();
         closeAlmanac();
         closeAdvisors();
@@ -2005,7 +2087,7 @@ async function bootstrap(): Promise<void> {
       } else if (!explorerModal.classList.contains("hidden")) {
         closeExplorer();
       } else if (!searchModal.classList.contains("hidden")) {
-        searchModal.classList.add("hidden");
+        closeSearch();
       } else if (!tourCard.classList.contains("hidden")) {
         closeTour();
       } else if (!cityDrawer.classList.contains("hidden")) {
