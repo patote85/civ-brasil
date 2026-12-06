@@ -207,6 +207,8 @@ def build_uf_cartogram(
         cd = str(cd_raw)
         w = max(float(area_raw), 1e-6)
         lat, lon = h3.cell_to_latlng(str(cell))
+        if lon > -34.0 and cd == "3205309":
+            continue
         sum_lat[cd] += lat * w
         sum_lon[cd] += lon * w
         sum_area[cd] += float(area_raw)

@@ -211,17 +211,24 @@ def _project_cells_equirectangular(
     return cx_list, cy_list, hex_offsets, project_xy
 
 
+def _is_uninhabited_oceanic_cell(cell: str, pop: float) -> bool:
+    lat, lon = h3.cell_to_latlng(cell)
+    del lat
+    return lon > -34.0 and pop <= 0.0
+
+
 def export_br_res3_web_bundle(
     hexes: Sequence[BrRes3Hex],
     uf_summaries: Sequence[Mapping[str, Any]],
     output_path: Path,
 ) -> None:
+    hexes = [h for h in hexes if not _is_uninhabited_oceanic_cell(h.h3, h.pop)]
     cells = [h.h3 for h in hexes]
-    cx_list, cy_list, hex_offsets, _project_xy = _project_cells_equirectangular(cells)
+    cx_list, cy_list, hex_offsets, project_xy = _project_cells_equirectangular(cells)
 
-    uf_cx_acc: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    uf_cx_acc: dict[str, list[tuple[float, float, float]]] = defaultdict(list)
     for h, cx, cy in zip(hexes, cx_list, cy_list, strict=True):
-        uf_cx_acc[h.uf_dom].append((cx, cy))
+        uf_cx_acc[h.uf_dom].append((cx, cy, max(h.pop, 1.0)))
 
     sorted_summaries = sorted(uf_summaries, key=lambda s: str(s["uf"]))
     enriched_ufs: list[dict[str, Any]] = []
@@ -235,8 +242,15 @@ def export_br_res3_web_bundle(
         uf_labels.append(f"{uf_nome} ({uf_code})")
         uf_to_idx[uf_code] = idx
         pts = uf_cx_acc.get(uf_code, [])
-        cx = round(sum(p[0] for p in pts) / len(pts), 1) if pts else 500.0
-        cy = round(sum(p[1] for p in pts) / len(pts), 1) if pts else 350.0
+        if pts:
+            w_sum = sum(p[2] for p in pts)
+            cx = round(sum(p[0] * p[2] for p in pts) / w_sum, 1)
+            cy = round(sum(p[1] * p[2] for p in pts) / w_sum, 1)
+        elif uf_code == "DF":
+            bx, by = project_xy(-47.93, -15.78)
+            cx, cy = round(bx, 1), round(by, 1)
+        else:
+            cx, cy = 500.0, 350.0
         enriched_ufs.append({**dict(summary), "cx": cx, "cy": cy})
         hubs.append(
             {
@@ -328,12 +342,32 @@ def export_uf_compact_grid_and_base_lenses(
     for row in mun_hex_rows:
         grouped_rows[row.h3].append(row)
 
-    ordered_cells = sorted(grouped_rows.keys())
+    ordered_cells = [
+        c
+        for c in sorted(grouped_rows.keys())
+        if not _is_uninhabited_oceanic_cell(c, pop_by_hex.get(c, 0.0))
+    ]
     nomes_by_cd = {m.cd_mun: m.nome for m in municipios}
     unique_muns = sorted({nomes_by_cd[r.cd_mun] for r in mun_hex_rows})
     mun_to_idx = {name: i for i, name in enumerate(unique_muns)}
 
-    cx_list, cy_list, hex_offsets, project_xy = _project_cells_equirectangular(ordered_cells)
+    continental_cells = [c for c in ordered_cells if h3.cell_to_latlng(c)[1] <= -34.0]
+    if len(continental_cells) > 0 and len(continental_cells) < len(ordered_cells):
+        cont_cx, cont_cy, hex_offsets, project_xy = _project_cells_equirectangular(
+            continental_cells
+        )
+        cont_map = dict(zip(continental_cells, zip(cont_cx, cont_cy, strict=True), strict=True))
+        cx_list = []
+        cy_list = []
+        for c in ordered_cells:
+            if c in cont_map:
+                cx_list.append(cont_map[c][0])
+                cy_list.append(cont_map[c][1])
+            else:
+                cx_list.append(920.0)
+                cy_list.append(140.0)
+    else:
+        cx_list, cy_list, hex_offsets, project_xy = _project_cells_equirectangular(ordered_cells)
     area_list: list[int | float] = []
     mun_idx_list: list[list[int]] = []
     area_exact: list[float] = []
