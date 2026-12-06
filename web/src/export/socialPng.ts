@@ -125,3 +125,75 @@ export function composeSocialPng(
 
   return out;
 }
+
+export interface CityCardMeta {
+  readonly nome: string;
+  readonly uf: string;
+  readonly pop: number;
+  readonly pibMil: number;
+  readonly pibPc: number | null;
+  readonly axes: readonly { readonly label: string; readonly score: number }[];
+}
+
+export function composeCityCardPng(
+  meta: CityCardMeta,
+  createCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
+): HTMLCanvasElement {
+  const W = 1200;
+  const H = 630;
+  const out = createCanvas();
+  out.width = W;
+  out.height = H;
+  const ctx = out.getContext("2d");
+  if (!ctx) return out;
+
+  ctx.fillStyle = "#0a1019";
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "#d4a226";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, W - 36, H - 36);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f6e05e";
+  ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("CIV-BRASIL · RETRATO MUNICIPAL", 54, 72);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "800 48px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`${meta.nome} (${meta.uf})`, 54, 134);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
+  const pibBi = (meta.pibMil / 1e6).toFixed(2).replace(".", ",");
+  const pibPcStr = meta.pibPc != null ? `R$ ${Math.round(meta.pibPc).toLocaleString("pt-BR")}` : "—";
+  ctx.fillText(
+    `População: ${meta.pop.toLocaleString("pt-BR")} hab · PIB: R$ ${pibBi} bi · PIB/hab: ${pibPcStr}`,
+    54,
+    182,
+  );
+
+  let y = 250;
+  for (const ax of meta.axes.slice(0, 5)) {
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(ax.label, 54, y);
+
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(240, y - 18, 760, 22);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(240, y - 18, Math.max(16, (760 * Math.min(100, Math.max(0, ax.score))) / 100), 22);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.textAlign = "right";
+    ctx.fillText(`${ax.score}/100`, 1080, y);
+    y += 58;
+  }
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "500 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText("civ-brasil.vercel.app · Dados Públicos Oficiais (IBGE, INEP, CNES, RAIS, TSE)", 54, H - 46);
+  return out;
+}
