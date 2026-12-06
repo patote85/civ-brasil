@@ -1,5 +1,6 @@
 import type { BrUfSummary } from "../br/brData";
 import { normalizeSearchText, type ExplorerRow } from "../data";
+import { escapeHtml } from "../ui";
 import { compareMunicipalities, compareUfs, findSimilarCities, type CompareResult } from "./compare";
 
 export interface CompareModalOptions {
@@ -10,14 +11,6 @@ export interface CompareModalOptions {
   readonly initialB?: string;
   readonly onStateChange?: (pair: [string, string] | null) => void;
   readonly onClose: () => void;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function renderResultHtml(res: CompareResult): string {

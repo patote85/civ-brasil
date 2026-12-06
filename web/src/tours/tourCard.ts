@@ -1,12 +1,5 @@
+import { escapeHtml } from "../ui";
 import type { BrasilTour } from "./tours";
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 export function renderTourCard(
   container: HTMLElement,
