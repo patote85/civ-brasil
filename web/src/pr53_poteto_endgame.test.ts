@@ -110,6 +110,6 @@ describe("PR 53 — Poteto Endgame Property Tests", () => {
     };
     const container = document.createElement("div");
     renderBrMunView(container, bora, null, () => undefined, () => undefined, []);
-    expect(container.textContent).toContain("250 (base pequena)");
+    expect(container.textContent).toContain("250,0 por mil (base pequena)");
   });
 });

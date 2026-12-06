@@ -253,11 +253,15 @@ export function renderCityView(
       if (unit === "R$") return `R$ ${Math.round(val).toLocaleString("pt-BR")}`;
       return formatPtBrCompact(val, unit);
     };
+    const empPer100 = fullRow.pop > 0 && fullRow.vinculos != null ? (fullRow.vinculos / fullRow.pop) * 100 : null;
+    const leitosPer1k = fullRow.pop > 0 && fullRow.leitos != null ? (fullRow.leitos / fullRow.pop) * 1000 : null;
     natGrid.append(
       makeStatCard("Receita/hab (SICONFI)", fmtOpt(fullRow.receita_pc, "R$")),
       makeStatCard("Autonomia Fiscal", fmtOpt(fullRow.autonomia_fiscal_pct, "%")),
       makeStatCard("Saldo CAGED (12m)", fmtOpt(fullRow.caged_saldo_12m, "vagas")),
-      makeStatCard("C&T / hab (STN)", fmtOpt(fullRow.ciencia_tec_pc, "R$")),
+      ...(fullRow.ciencia_tec_pc != null ? [makeStatCard("C&T / hab (STN)", fmtOpt(fullRow.ciencia_tec_pc, "R$"))] : []),
+      makeStatCard("Empregos / 100 hab", empPer100 != null ? `${empPer100.toFixed(1).replace(".", ",")}/100 hab` : "—"),
+      makeStatCard("Leitos / 1k hab", leitosPer1k != null ? `${leitosPer1k.toFixed(1).replace(".", ",")}/1k hab` : "—"),
       makeStatCard("Banda Larga (ANATEL)", fmtOpt(fullRow.banda_larga_dens, "/100 hab")),
       makeStatCard("Saneamento", fmtOpt(fullRow.saneamento_pct, "%")),
       makeStatCard("Água (Rede 2022)", fmtOpt(fullRow.agua_rede_pct, "%")),
@@ -273,7 +277,7 @@ export function renderCityView(
       makeStatCard(
         "Crescimento 2010–22",
         fullRow.crescimento_2010_2022_pct != null
-          ? `${fullRow.crescimento_2010_2022_pct.toFixed(2).replace(".", ",")}% a.a.`
+          ? formatPtBrCompact(fullRow.crescimento_2010_2022_pct, "% a.a.")
           : "Sem dado",
       ),
       makeStatCard(

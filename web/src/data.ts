@@ -181,12 +181,17 @@ export function formatPtBrCompact(value: number, unit: string): string {
   if (unit === "QL") return `${f(value)}x QL`;
   if (unit === "MW") return abs >= 1e3 ? `${sign}${f(abs / 1e3, 2)} GW` : `${f(value)} MW`;
   if (unit === "%") return `${f(value)}%`;
-  if (unit === "% a.a.") return `${f(value, 2)}% a.a.`;
+  if (unit === "% a.a.") return `${value > 0 ? "+" : ""}${f(value, 2)}% a.a.`;
   if (unit === "anos") {
     const r = Number(value.toFixed(1));
     return `${Number.isInteger(r) ? String(r) : f(value)} anos`;
   }
-  if (unit === "nota" || unit === "/100 hab" || unit === "/1k nasc.") return f(value, 1);
+  if (unit === "nota") return f(value, 1);
+  if (unit === "/100 hab") return `${f(value, 1)}/100 hab`;
+  if (unit === "/1k nasc." || unit === "/1k") return `${f(value, 1)} por mil`;
+  if (unit === "vagas") {
+    return `${value > 0 ? "+" : ""}${Math.round(value).toLocaleString("pt-BR")} vagas`;
+  }
   if (unit === "km²") return `${f(value)} km²`;
   if (unit === "índice") return f(value, 3);
   if (unit === "/100k") return `${f(value)}/100k`;
