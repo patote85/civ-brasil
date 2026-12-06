@@ -803,11 +803,9 @@ async function bootstrap(): Promise<void> {
       lockedBucket = null;
       lastTooltipKey = "";
       activeBrMunCd = null;
-      if (normalized !== "SP") {
-        activeCityCd = null;
-        if (!activeArranjoSlug) {
-          cityDrawer.classList.add("hidden");
-        }
+      activeCityCd = null;
+      if (!activeArranjoSlug) {
+        cityDrawer.classList.add("hidden");
       }
       syncBreadcrumb();
       btnScopeBr.textContent = nextScopeBtnLabel;
@@ -1136,7 +1134,7 @@ async function bootstrap(): Promise<void> {
       if (hub) {
         const profile = cityByCd.get(hub.cd_mun) ?? cityByNormName.get(normalizeSearchText(hub.nome));
         if (profile) {
-          if (profile.hex_idx >= 0) selectedIndex = profile.hex_idx;
+          syncSelectedHex(profile.cd_mun);
           openCityView(profile);
           redraw();
           return;
@@ -1226,8 +1224,13 @@ async function bootstrap(): Promise<void> {
     "wheel",
     (e) => {
       e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const [wx, wy] = renderer.screenToWorld(e.clientX - rect.left, e.clientY - rect.top, camera);
       const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
-      camera.zoom = Math.max(0.75, Math.min(7.0, camera.zoom * factor));
+      const nextCam = zoomAtPoint(camera, wx, wy, camera.zoom * factor);
+      camera.x = nextCam.x;
+      camera.y = nextCam.y;
+      camera.zoom = nextCam.zoom;
       syncUrl();
       redraw();
     },
@@ -1248,8 +1251,10 @@ async function bootstrap(): Promise<void> {
   let minimapDragging = false;
   const jumpMinimap = (e: PointerEvent): void => {
     const rect = minimap.getBoundingClientRect();
-    camera.x = Math.max(0, Math.min(1000, ((e.clientX - rect.left) / minimap.width) * 1000));
-    camera.y = Math.max(0, Math.min(700, ((e.clientY - rect.top) / minimap.height) * 700));
+    const mw = Math.max(1, rect.width);
+    const mh = Math.max(1, rect.height);
+    camera.x = Math.max(0, Math.min(1000, ((e.clientX - rect.left) / mw) * 1000));
+    camera.y = Math.max(0, Math.min(700, ((e.clientY - rect.top) / mh) * 700));
     syncUrl();
     redraw();
   };
@@ -2041,6 +2046,8 @@ async function bootstrap(): Promise<void> {
         closeDisplayPopover();
       } else if (!feedbackModal.classList.contains("hidden")) {
         closeFeedback();
+      } else if (!dailyModal.classList.contains("hidden")) {
+        closeDaily();
       } else if (!helpModal.classList.contains("hidden")) {
         closeHelp();
       } else if (!compareModal.classList.contains("hidden")) {

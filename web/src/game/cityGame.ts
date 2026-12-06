@@ -272,7 +272,8 @@ export function attachCitySealsAndHome(
   if (seals.length === 0) return;
 
   const sealsBar = document.createElement("div");
-  sealsBar.className = "city-seals-bar";
+  sealsBar.className = "city-section city-seals-bar";
+  sealsBar.dataset.cityTab = "resumo";
   sealsBar.dataset.testid = "city-seals-bar";
   for (const s of seals) {
     const badge = document.createElement("span");
@@ -282,9 +283,9 @@ export function attachCitySealsAndHome(
     sealsBar.appendChild(badge);
   }
 
-  const header = container.querySelector(".city-header");
-  if (header) {
-    header.after(sealsBar);
+  const tabsOrHeader = container.querySelector(".city-tabs-bar") ?? container.querySelector(".city-header");
+  if (tabsOrHeader) {
+    tabsOrHeader.after(sealsBar);
   }
 }
 
@@ -305,33 +306,36 @@ export function renderDailyChallengeModal(
     const isCorrect = picked !== null && picked === challenge.winner;
     const winnerRow = challenge.winner === "A" ? challenge.cityA : challenge.cityB;
 
+    const esc = (s: string): string =>
+      s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
     container.innerHTML = `
       <div class="modal-card" data-testid="daily-challenge-card">
         <div class="modal-header">
           <div>
-            <h2>Desafio do Dia · ${challenge.dateStr}</h2>
-            <p class="almanac-sub">${challenge.metricLabel} · Dados oficiais</p>
+            <h2>Desafio do Dia · ${esc(challenge.dateStr)}</h2>
+            <p class="almanac-sub">${esc(challenge.metricLabel)} · Dados oficiais</p>
           </div>
           <button type="button" class="action-btn" data-testid="daily-close-btn">Fechar (Esc)</button>
         </div>
-        <p class="daily-question">${challenge.question}</p>
+        <p class="daily-question">${esc(challenge.question)}</p>
         <div class="daily-choices">
           <button type="button" class="daily-choice-btn ${picked === "A" ? (challenge.winner === "A" ? "correct" : "wrong") : ""}" data-testid="daily-choice-a" ${picked ? "disabled" : ""}>
-            <strong>${challenge.cityA.nome} (${challenge.cityA.uf ?? ""})</strong>
-            <span>${picked ? challenge.formattedA : "Escolher"}</span>
+            <strong>${esc(challenge.cityA.nome)} (${esc(challenge.cityA.uf ?? "")})</strong>
+            <span>${picked ? esc(challenge.formattedA) : "Escolher"}</span>
           </button>
           <button type="button" class="daily-choice-btn ${picked === "B" ? (challenge.winner === "B" ? "correct" : "wrong") : ""}" data-testid="daily-choice-b" ${picked ? "disabled" : ""}>
-            <strong>${challenge.cityB.nome} (${challenge.cityB.uf ?? ""})</strong>
-            <span>${picked ? challenge.formattedB : "Escolher"}</span>
+            <strong>${esc(challenge.cityB.nome)} (${esc(challenge.cityB.uf ?? "")})</strong>
+            <span>${picked ? esc(challenge.formattedB) : "Escolher"}</span>
           </button>
         </div>
         ${
           picked
             ? `<div class="daily-result" data-testid="daily-result">
-                <p>${isCorrect ? "🎉 Acertou!" : "Quase!"} <strong>${winnerRow.nome} (${winnerRow.uf ?? ""})</strong> lidera com <strong>${challenge.winner === "A" ? challenge.formattedA : challenge.formattedB}</strong>.</p>
+                <p>${isCorrect ? "🎉 Acertou!" : "Quase!"} <strong>${esc(winnerRow.nome)} (${esc(winnerRow.uf ?? "")})</strong> lidera com <strong>${esc(challenge.winner === "A" ? challenge.formattedA : challenge.formattedB)}</strong>.</p>
                 <div class="daily-result-actions">
                   <button type="button" class="action-btn" data-testid="daily-share-btn">Compartilhar resultado</button>
-                  <button type="button" class="action-btn" data-testid="daily-open-winner">Ver ${winnerRow.nome} no mapa →</button>
+                  <button type="button" class="action-btn" data-testid="daily-open-winner">Ver ${esc(winnerRow.nome)} no mapa →</button>
                 </div>
               </div>`
             : ""
@@ -380,7 +384,8 @@ export function attachTurnTimeline(
       : "—";
 
   const sec = document.createElement("section");
-  sec.className = "turn-timeline";
+  sec.className = "city-section turn-timeline";
+  sec.dataset.cityTab = "resumo";
   sec.dataset.testid = "turn-timeline";
   sec.innerHTML = `
     <div class="turn-timeline-head">
@@ -397,9 +402,9 @@ export function attachTurnTimeline(
       <div class="turn-step"><strong>2024–2026 · Turno atual</strong><span>${row.caged_saldo_12m != null ? `Saldo CAGED 12m: ${row.caged_saldo_12m >= 0 ? "+" : ""}${Math.round(row.caged_saldo_12m).toLocaleString("pt-BR")}` : "Eleições 2024 · CAGED"}</span></div>
     </div>
   `;
-  const anchor = container.querySelector(".city-tabs-bar, .city-footer");
-  if (anchor?.parentNode) {
-    anchor.parentNode.insertBefore(sec, anchor);
+  const anchor = container.querySelector(".city-seals-bar, .city-tabs-bar");
+  if (anchor) {
+    anchor.after(sec);
   } else {
     container.appendChild(sec);
   }

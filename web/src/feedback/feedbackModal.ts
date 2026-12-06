@@ -48,11 +48,7 @@ export function buildFeedbackMailtoUrl(input: FeedbackSubmission): string {
     input.message.trim(),
   ].filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""));
 
-  const params = new URLSearchParams({
-    subject,
-    body: bodyLines.join("\n"),
-  });
-  return `mailto:${FEEDBACK_TARGET_EMAIL}?${params.toString()}`;
+  return `mailto:${FEEDBACK_TARGET_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join("\n"))}`;
 }
 
 function loadSavedIdentity(): { name: string; email: string } {

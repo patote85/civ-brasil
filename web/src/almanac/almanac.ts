@@ -255,7 +255,7 @@ export function renderAlmanac(
         "O que é: o civ-brasil é um visualizador exploratório interativo (não um jogo jogável com turnos ou vitória) que traduz estatísticas públicas brasileiras para a linguagem visual de estratégia 4X.",
       ),
       makeNote(
-        "Malha hexagonal H3: na visão Brasil, cada hexágono H3 resolução 3 cobre ~12.393 km²; dentro de cada UF, cada hexágono H3 resolução 5 cobre ~252,9 km². As contagens são reconciliadas dasimetricamente via Grade Estatística 1 km do IBGE (Censo 2022) com conservação estrita de somas.",
+        "Malha hexagonal H3: na visão Brasil, cada hexágono H3 resolução 3 cobre ~12.393 km² com reconciliação dasimétrica via Grade Estatística 1 km do IBGE (Censo 2022). Dentro de cada UF, cada hexágono representa exatamente 1 município (cartograma topológico 1:1 com áreas preservadas nos indicadores).",
       ),
       makeNote(
         "Sem dado vs Zero: células em cinza-ardósia ('Sem dado') indicam ausência de cobertura ou dado suprimido na fonte original — nunca são substituídas por zero para não distorcer médias ou quantis.",

@@ -160,20 +160,22 @@ export function colorForValue(
 
 export function formatPtBrCompact(value: number, unit: string): string {
   const f = (v: number, d = 1): string => v.toFixed(d).replace(".", ",");
+  const sign = value < 0 ? "-" : "";
+  const abs = Math.abs(value);
   if (unit === "R$ mil") {
-    const r = value * 1000;
-    if (r >= 1e12) return `R$ ${f(r / 1e12, 2)} tri`;
-    if (r >= 1e9) return `R$ ${f(r / 1e9)} bi`;
-    if (r >= 1e6) return `R$ ${f(r / 1e6)} mi`;
-    return `R$ ${Math.round(r).toLocaleString("pt-BR")}`;
+    const r = abs * 1000;
+    if (r >= 1e12) return `${sign}R$ ${f(r / 1e12, 2)} tri`;
+    if (r >= 1e9) return `${sign}R$ ${f(r / 1e9)} bi`;
+    if (r >= 1e6) return `${sign}R$ ${f(r / 1e6)} mi`;
+    return `${sign}R$ ${Math.round(r).toLocaleString("pt-BR")}`;
   }
   if (unit === "R$/hab") {
-    if (value >= 1e6) return `R$ ${f(value / 1e6, 2)}M`;
-    if (value >= 1e3) return `R$ ${f(value / 1e3)}k`;
-    return `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
+    if (abs >= 1e6) return `${sign}R$ ${f(abs / 1e6, 2)}M`;
+    if (abs >= 1e3) return `${sign}R$ ${f(abs / 1e3)}k`;
+    return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`;
   }
   if (unit === "QL") return `${f(value)}x QL`;
-  if (unit === "MW") return value >= 1e3 ? `${f(value / 1e3, 2)} GW` : `${f(value)} MW`;
+  if (unit === "MW") return abs >= 1e3 ? `${sign}${f(abs / 1e3, 2)} GW` : `${f(value)} MW`;
   if (unit === "%") return `${f(value)}%`;
   if (unit === "% a.a.") return `${f(value, 2)}% a.a.`;
   if (unit === "anos") {
@@ -184,8 +186,8 @@ export function formatPtBrCompact(value: number, unit: string): string {
   if (unit === "km²") return `${f(value)} km²`;
   if (unit === "índice") return f(value, 3);
   if (unit === "/100k") return `${f(value)}/100k`;
-  if (value >= 1e6) return `${f(value / 1e6, 2)}M`;
-  if (value >= 1e3) return `${f(value / 1e3)}k`;
+  if (abs >= 1e6) return `${sign}${f(abs / 1e6, 2)}M`;
+  if (abs >= 1e3) return `${sign}${f(abs / 1e3)}k`;
   return Math.round(value).toLocaleString("pt-BR");
 }
 
