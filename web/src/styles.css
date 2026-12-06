@@ -453,7 +453,8 @@ body {
 }
 
 .search-result-item:hover,
-.search-result-item:focus-visible {
+.search-result-item:focus-visible,
+.search-result-item.active {
   background: #1b2c42;
   outline: none;
 }
@@ -2279,7 +2280,8 @@ body[data-mode="civ"] .legend-title {
     padding: 6px 8px;
     gap: 6px;
   }
-  .yields-bar {
+  .yields-bar,
+  kbd {
     display: none;
   }
   .top-actions {
