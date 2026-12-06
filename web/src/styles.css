@@ -2280,6 +2280,12 @@ body[data-mode="civ"] .legend-title {
     padding: 6px 8px;
     gap: 6px;
   }
+  .subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 52vw;
+  }
   .yields-bar,
   kbd {
     display: none;
