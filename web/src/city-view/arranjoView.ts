@@ -7,6 +7,7 @@ import {
 } from "../data";
 import { escapeHtml } from "../ui";
 import { attachCityTabs } from "./cityTabs";
+import { renderCivicRadarSection } from "./civicRadar";
 import { mountTseElectionsSection } from "./eleicoesSection";
 import { attachSheetHandle } from "./mobileSheet";
 
@@ -266,6 +267,10 @@ export function renderBrMunView(
   if (anchor) {
     const tseSection = mountTseElectionsSection(container, row.cd_mun);
     anchor.replaceWith(tseSection);
+  }
+  const heroSec = container.querySelector("#br-mun-hero-grid")?.parentElement;
+  if (heroSec) {
+    heroSec.after(renderCivicRadarSection(row));
   }
   attachCityTabs(container, container.querySelector(".city-header"), "resumo");
   attachSheetHandle(container, onClose);
