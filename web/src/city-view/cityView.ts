@@ -6,6 +6,7 @@ import {
   type ExplorerRow,
 } from "../data";
 import { mountTseElectionsSection } from "./eleicoesSection";
+import { renderCivicRadarSection } from "./civicRadar";
 import { attachCityTabs } from "./cityTabs";
 import { attachSheetHandle } from "./mobileSheet";
 
@@ -110,8 +111,11 @@ export function renderCityView(
   );
   heroSection.appendChild(yieldsGrid);
   container.appendChild(heroSection);
+  if (fullRow) {
+    container.appendChild(renderCivicRadarSection(fullRow));
+  }
 
-  const distSection = makeSection("Distritos Especializados (QL ≥ 2 · CNAE 2 dígitos)");
+  const distSection = makeSection("Vocações Econômicas (QL ≥ 2 · CNAE 2 dígitos)");
   distSection.dataset.cityTab = "econ";
   if (city.districts.length === 0) {
     const empty = document.createElement("p");
