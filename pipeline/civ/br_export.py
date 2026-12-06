@@ -192,7 +192,7 @@ BR_22_LENSES: tuple[dict[str, Any], ...] = (
         "kind": "sum",
         "unit": "vagas",
         "scale": "quantile",
-        "palette": "production",
+        "palette": "diverging",
         "note": "Saldo líquido de admissões menos desligamentos formais nos últimos 12 meses.",
     },
     {

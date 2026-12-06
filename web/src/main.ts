@@ -849,6 +849,13 @@ async function bootstrap(): Promise<void> {
       }
       return fallbackIdx;
     };
+    const framePointForDrawer = (wx: number, wy: number, zoom = 2.8): void => {
+      const isDesktop = window.innerWidth >= 720;
+      camera.zoom = zoom;
+      camera.x = isDesktop ? Math.min(1000, wx + 150 / zoom) : wx;
+      camera.y = isDesktop ? wy : Math.min(700, wy + 85 / zoom);
+    };
+
     const selectAndFrameCityHex = (cdMun: string, fallbackIdx: number): void => {
       const idx = resolveHexIdxForCd(cdMun, fallbackIdx);
       if (idx >= 0) {
@@ -857,9 +864,7 @@ async function bootstrap(): Promise<void> {
           const cx = grid.cx[idx];
           const cy = grid.cy[idx];
           if (cx !== undefined && cy !== undefined) {
-            camera.x = cx;
-            camera.y = cy;
-            camera.zoom = 2.8;
+            framePointForDrawer(cx, cy, 2.8);
             skipCameraInUrl = true;
           }
         }

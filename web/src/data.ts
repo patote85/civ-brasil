@@ -121,6 +121,10 @@ const PALETTES: Record<string, { atlas: readonly string[]; civ: readonly string[
     atlas: ["#263240", "#4b5e73", "#d97706", "#ea580c", "#dc2626"],
     civ: ["#293845", "#516478", "#d97706", "#ea580c", "#dc2626"],
   },
+  diverging: {
+    atlas: ["#dc2626", "#f59e0b", "#475569", "#22d3ee", "#10b981"],
+    civ: ["#dc2626", "#f59e0b", "#4b5e73", "#38bdf8", "#10b981"],
+  },
 };
 
 export function getPaletteColors(palette: string, mode: VisualMode): readonly string[] {
