@@ -1003,18 +1003,34 @@ def export_br_pr10_bundle(
 
     active_set = set(BR_ACTIVE_NATIONAL_LENSES)
     lenses_out = [{**lens, "available": lens["id"] in active_set} for lens in BR_22_LENSES]
+    lenses_index_path = output_dir / "lenses_index.json"
+    if lenses_index_path.is_file():
+        existing_idx = json.loads(lenses_index_path.read_text(encoding="utf-8"))
+        known_ids = {str(x["id"]) for x in lenses_out}
+        for prev in existing_idx.get("lenses", []):
+            if str(prev.get("id")) not in known_ids:
+                lenses_out.append(prev)
     lenses_payload = {"uf": "BR", "lenses": lenses_out}
     lenses_bytes = json.dumps(lenses_payload, separators=(",", ":"), ensure_ascii=False).encode(
         "utf-8"
     )
-    atomic_write_bytes(output_dir / "lenses_index.json", lenses_bytes)
+    atomic_write_bytes(lenses_index_path, lenses_bytes)
     written["lenses_index.json"] = len(lenses_bytes)
 
     explorer_payload = build_br_explorer_columnar(indicators_path, arranjos_path)
+    explorer_path = output_dir / "explorer_br.json"
+    if explorer_path.is_file():
+        prev_exp = json.loads(explorer_path.read_text(encoding="utf-8"))
+        prev_cols = prev_exp.get("cols", {})
+        cur_cols = explorer_payload["cols"]
+        if prev_cols.get("cd_mun") == cur_cols.get("cd_mun"):
+            for col_name, col_vals in prev_cols.items():
+                if col_name not in cur_cols:
+                    cur_cols[col_name] = col_vals
     explorer_bytes = json.dumps(explorer_payload, separators=(",", ":"), ensure_ascii=False).encode(
         "utf-8"
     )
-    atomic_write_bytes(output_dir / "explorer_br.json", explorer_bytes)
+    atomic_write_bytes(explorer_path, explorer_bytes)
     written["explorer_br.json"] = len(explorer_bytes)
 
     arranjos_payload = build_arranjos_dataset(indicators_path, arranjos_path)

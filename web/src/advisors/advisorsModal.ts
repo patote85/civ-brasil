@@ -16,10 +16,14 @@ function topBy(
   return valid.slice(0, limit);
 }
 
-function medianOf(values: number[]): number | null {
+export function medianOf(values: number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)] ?? null;
+  const mid = Math.floor(s.length / 2);
+  if (s.length % 2 === 1) return s[mid] ?? null;
+  const lo = s[mid - 1];
+  const hi = s[mid];
+  return lo !== undefined && hi !== undefined ? (lo + hi) / 2 : null;
 }
 
 interface AdvisorSection {
