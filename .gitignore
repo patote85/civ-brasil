@@ -17,3 +17,7 @@ agy-*.log
 data/raw/
 web/test-results/
 web/playwright-report/
+mutants/
+reports/mutation/
+web/reports/
+web/.stryker-tmp/

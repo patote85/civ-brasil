@@ -38,3 +38,117 @@ jobs:
 
       - name: E2E (Playwright)
         run: make e2e
+
+  mutation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup
+        run: make setup
+
+      - name: Mutation testing
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          rm -rf mutants reports/mutation web/reports web/.stryker-tmp
+          mkdir -p reports/mutation
+          uv run mutmut run
+          uv run mutmut export-cicd-stats
+          uv run mutmut results > reports/mutation/python-results.txt
+          cp mutants/mutmut-cicd-stats.json reports/mutation/python-stats.json
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
+
+          stats = json.loads(Path("reports/mutation/python-stats.json").read_text(encoding="utf-8"))
+          accounted = (
+              stats["killed"]
+              + stats["survived"]
+              + stats["no_tests"]
+              + stats["skipped"]
+              + stats["suspicious"]
+              + stats["timeout"]
+              + stats["check_was_interrupted_by_user"]
+              + stats["segfault"]
+          )
+          if (
+              stats["total"] <= 0
+              or accounted != stats["total"]
+              or stats["check_was_interrupted_by_user"]
+              or stats["segfault"]
+          ):
+              raise SystemExit(f"mutmut did not finish a complete run: {stats}")
+          tested = stats["total"] - stats["skipped"]
+          score = 0.0 if tested <= 0 else (stats["killed"] + stats["timeout"]) / tested * 100
+          Path("reports/mutation/python-score.txt").write_text(f"{score:.1f}\n", encoding="utf-8")
+          print(
+              f"python mutation score {score:.1f}% "
+              f"(killed={stats['killed']} timeout={stats['timeout']} "
+              f"survived={stats['survived']} no_tests={stats['no_tests']} "
+              f"skipped={stats['skipped']} total={stats['total']})"
+          )
+          PY
+          npm --prefix web run mutation
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("web/reports/mutation/mutation.json").read_text(encoding="utf-8")
+          )
+          files = report.get("files")
+          if not isinstance(files, dict) or not files:
+              raise SystemExit("stryker report has no files")
+          counts = {}
+          for file_report in files.values():
+              for mutant in file_report.get("mutants", []):
+                  status = str(mutant.get("status", "")).lower()
+                  counts[status] = counts.get(status, 0) + 1
+          total = sum(counts.values())
+          if total <= 0 or counts.get("init", 0):
+              raise SystemExit(f"stryker did not finish a complete run: {counts}")
+          detected = counts.get("killed", 0) + counts.get("timeout", 0)
+          valid = detected + counts.get("survived", 0) + counts.get("nocoverage", 0)
+          score = 0.0 if valid <= 0 else detected / valid * 100
+          covered = detected + counts.get("survived", 0)
+          covered_score = 0.0 if covered <= 0 else detected / covered * 100
+          Path("reports/mutation/typescript-score.txt").write_text(
+              f"{score:.2f}\n", encoding="utf-8"
+          )
+          Path("reports/mutation/typescript-counts.json").write_text(
+              json.dumps({"counts": counts, "mutationScore": score, "coveredScore": covered_score}, indent=2)
+              + "\n",
+              encoding="utf-8",
+          )
+          print(
+              f"typescript mutation score {score:.2f}% "
+              f"(covered {covered_score:.2f}%) counts={counts}"
+          )
+          PY
+          end=$(date +%s)
+          elapsed=$((end - start))
+          printf '%s\n' "$elapsed" > reports/mutation/elapsed-seconds.txt
+          echo "mutation_elapsed_seconds=${elapsed}"
+
+      - name: Upload mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: |
+            reports/mutation/
+            web/reports/mutation/
+          if-no-files-found: error
