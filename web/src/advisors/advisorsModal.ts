@@ -162,7 +162,23 @@ export function renderGlobalAdvisors(
 
     const h3 = document.createElement("h3");
     h3.className = "advisor-title";
-    h3.textContent = sec.title;
+    const avatarFile = sec.title.includes("Ciência")
+      ? "science.png"
+      : sec.title.includes("Desenvolvimento")
+        ? "culture.png"
+        : sec.title.includes("Saúde")
+          ? "security.png"
+          : sec.title.includes("Demografia")
+            ? "territory.png"
+            : "econ.png";
+    const img = document.createElement("img");
+    img.className = "advisor-avatar";
+    img.src = `assets/advisors/${avatarFile}`;
+    img.alt = "";
+    img.width = 32;
+    img.height = 42;
+    img.style.cssText = "border-radius:4px;vertical-align:middle;margin-right:8px;border:1px solid #d4a226;";
+    h3.append(img, document.createTextNode(sec.title));
 
     const p = document.createElement("p");
     p.className = "almanac-note";
