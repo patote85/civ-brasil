@@ -292,6 +292,7 @@ export class HexMapRenderer {
   private minimapBgCanvas: HTMLCanvasElement | null = null;
   private minimapBgCtx: CanvasRenderingContext2D | null = null;
   private minimapBgKey = "";
+  private readonly wonderSprites = new Map<string, HTMLImageElement>();
 
   constructor(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -303,6 +304,19 @@ export class HexMapRenderer {
     this.ctx = ctx;
     this.minimap = minimap;
     this.mctx = mctx;
+    if (typeof Image !== "undefined") {
+      for (const id of [
+        "cristo-redentor",
+        "cataratas-iguacu",
+        "teatro-amazonas",
+        "itaipu",
+        "fernando-noronha",
+      ]) {
+        const img = new Image();
+        img.src = `assets/wonders/${id}.png`;
+        this.wonderSprites.set(id, img);
+      }
+    }
   }
 
   public resize(): void {
@@ -856,23 +870,29 @@ export class HexMapRenderer {
             ? "#38bdf8"
             : "#facc15";
 
-      // Diamond wonder marker
+      const sprite = this.wonderSprites.get(wonder.id);
       const r = Math.min(7, Math.max(4.5, 5.2 * Math.sqrt(camera.zoom)));
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - r);
-      ctx.lineTo(sx + r, sy);
-      ctx.lineTo(sx, sy + r);
-      ctx.lineTo(sx - r, sy);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.lineWidth = 1.3;
-      ctx.strokeStyle = "#0a1019";
-      ctx.stroke();
+      if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+        const size = Math.min(34, Math.max(20, 22 * Math.sqrt(camera.zoom)));
+        ctx.drawImage(sprite, sx - size / 2, sy - size / 2, size, size);
+      } else {
+        // Diamond wonder marker fallback
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - r);
+        ctx.lineTo(sx + r, sy);
+        ctx.lineTo(sx, sy + r);
+        ctx.lineTo(sx - r, sy);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = "#0a1019";
+        ctx.stroke();
+      }
 
       if (camera.zoom >= 1.35) {
         ctx.fillStyle = "#f8fafc";
-        ctx.fillText(`✦ ${wonder.name}`, sx, sy - r - 4);
+        ctx.fillText(`✦ ${wonder.name}`, sx, sy - r - 10);
       }
     }
     ctx.restore();
