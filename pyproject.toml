@@ -18,6 +18,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "import-linter==2.17",
+    "mutmut==3.10.0",
     "mypy==2.4.1",
     "pytest==9.2.0",
     "ruff==0.17.6",
@@ -74,3 +75,31 @@ name = "Pipeline não importa web"
 type = "forbidden"
 source_modules = ["pipeline"]
 forbidden_modules = ["web"]
+
+[tool.mutmut]
+source_paths = ["pipeline"]
+only_mutate = [
+    "pipeline/civ/*",
+    "pipeline/reconcile/*",
+    "pipeline/grid/*",
+    "pipeline/types.py",
+    "pipeline/sources/tse/eleicoes.py",
+]
+pytest_add_cli_args_test_selection = ["tests"]
+also_copy = [
+    "data",
+    "qa",
+    "docs",
+    ".github",
+    ".gitignore",
+    "Makefile",
+    "vercel.json",
+    "GEMINI.md",
+    "web/public",
+    "web/src",
+    "web/e2e",
+    "web/package.json",
+    "web/vercel.json",
+    "web/vite.config.ts",
+    "web/index.html",
+]

@@ -20,6 +20,18 @@ Inspirado no [USA Civ](https://karpathy.ai/usaciv/) de Andrej Karpathy. Cobertur
 - `make verify`: valida o build, invariantes espaciais/estatísticos e orçamento de performance (`perf.json`).
 - `make e2e`: executa os testes end-to-end Playwright em desktop (`1280×800`) e mobile (`375×812`).
 
+## Testes
+
+`make check` roda `pytest` e `vitest`. Esse comando não calcula score de mutação.
+
+O job `mutation` mede quantos mutantes do domínio a suíte atual derruba. Qualquer score deixa o job verde. O job fica vermelho se a ferramenta quebrar, se um mutante ficar sem veredito, se a execução for interrompida ou se houver segfault.
+
+Python usa mutmut nestes caminhos: `pipeline/civ`, `pipeline/reconcile`, `pipeline/grid`, `pipeline/types.py` e `pipeline/sources/tse/eleicoes.py`. Loaders de fonte, `pipeline/verify.py` e os scripts `run_*.py` ficam de fora. O comando é `uv run mutmut run`. O score publicado segue `mutmut badge`, isto é `(killed + timeout) / (total - skipped)`.
+
+TypeScript usa Stryker nos arquivos listados em `web/stryker.config.mjs`. O conjunto é dados, termômetro cívico, ranking, selos, URL, cartograma, parse do Brasil, busca de UF e formatação de voto. Canvas, modais e cascas de DOM ficam de fora. O comando é `npm --prefix web run mutation`. O score publicado é o `mutationScore` do Stryker, isto é `(killed + timeout) / (killed + timeout + survived + noCoverage)`. `thresholds.break` é `null`.
+
+Os relatórios ficam em `reports/mutation/` e `web/reports/mutation/`. O job envia os dois diretórios como artefato.
+
 ## Fontes, licença e relato de erros
 
 - Todas as fontes oficiais, licenças, URLs e hashes SHA-256 estão documentados no Almanaque dentro do aplicativo e em `data/manifest.json`.
