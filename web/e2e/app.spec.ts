@@ -160,10 +160,11 @@ test("loads Brazil H3 res 3 overview and drills down on-demand into AM, PE, and 
   await expect(page.locator("#brand-subtitle")).toContainText("Pernambuco");
   await expect(page.locator("#status")).toContainText("185 hexes");
 
-  // Return to Brasil via topbar button and then back to SP pilot
+  // Return to Brasil via topbar button and then select SP via neutral UF selector
   await page.locator("#btn-scope-br").click();
   await expect(page.locator("#brand-subtitle")).toContainText("Brasil");
   await page.locator("#btn-scope-br").click();
+  await page.locator('[data-testid="uf-opt-SP"]').click();
   await expect(page.locator("#brand-subtitle")).toContainText("São Paulo");
   await expect(page.locator("#status")).toContainText("645 hexes");
 
@@ -1468,7 +1469,7 @@ test("PR 52 — turno 2010 atualiza totais/Ano, esconde slider em Crescimento, d
   });
 
   await page.goto("/?uf=BR&lente=populacao&turno=2010");
-  await expect(page.locator("#btn-scope-br")).toHaveText("Ver SP (1:1)");
+  await expect(page.locator("#btn-scope-br")).toHaveText("Explorar UF ▾");
   await expect(page.locator("#legend")).toContainText("2010");
   await expect(page.locator("#yields-bar")).not.toContainText("203,08M");
   await expect(page.locator("#status")).not.toContainText(" ms");

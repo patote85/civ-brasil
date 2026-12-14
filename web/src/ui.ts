@@ -155,6 +155,8 @@ export function renderLensButtons(
     }
   }
 
+  const segGroup = document.createElement("div");
+  segGroup.className = "lens-segmented";
   for (const lens of quickLenses) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -165,8 +167,9 @@ export function renderLensButtons(
     btn.title = `${lens.civ_name} (${lens.br_name})`;
     btn.dataset.lensId = lens.id;
     btn.addEventListener("click", () => onSelect(lens.id));
-    container.appendChild(btn);
+    segGroup.appendChild(btn);
   }
+  container.appendChild(segGroup);
 
   if (lenses.length > quickLenses.length) {
     const activeMeta = lenses.find((l) => l.id === activeId);

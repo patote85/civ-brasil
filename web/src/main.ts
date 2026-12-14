@@ -112,6 +112,7 @@ async function bootstrap(): Promise<void> {
   const status = document.getElementById("status");
   const tooltip = document.getElementById("tooltip");
   const btnScopeBr = document.getElementById("btn-scope-br");
+  const ufPopover = document.getElementById("uf-popover");
   const btnMode = document.getElementById("btn-mode");
   const btnBanners = document.getElementById("btn-banners");
   const btnPoints = document.getElementById("btn-points");
@@ -357,7 +358,7 @@ async function bootstrap(): Promise<void> {
   const syncBreadcrumb = (cityName?: string): void => {
     brandSubtitle.replaceChildren();
     if (activeScope === "BR" && !cityName) {
-      brandSubtitle.textContent = "Brasil · 27 UFs · H3 res 3";
+      brandSubtitle.textContent = "Brasil · 27 UFs";
       return;
     }
     const brBtn = document.createElement("button");
@@ -808,13 +809,13 @@ async function bootstrap(): Promise<void> {
         }
         nextGrid = brOverview.grid;
         nextLensIndex = idx;
-        nextScopeBtnLabel = "Ver SP (1:1)";
+        nextScopeBtnLabel = "Explorar UF ▾";
       } else if (normalized === "SP") {
         const [, idx] = await Promise.all([ensureSpLoaded(), ensureBrLensIndexLoaded()]);
         if (mySeq !== loadSeq || !spGrid) return;
         nextGrid = spGrid;
         nextLensIndex = { uf: "SP", lenses: idx.lenses };
-        nextScopeBtnLabel = "Brasil (27 UFs)";
+        nextScopeBtnLabel = "← Brasil (27 UFs)";
       } else if (normalized in BR_UF_NAMES) {
         const idx = await ensureBrLensIndexLoaded();
         if (mySeq !== loadSeq) return;
@@ -827,7 +828,7 @@ async function bootstrap(): Promise<void> {
         }
         nextGrid = ufGrid;
         nextLensIndex = { uf: normalized, lenses: idx.lenses };
-        nextScopeBtnLabel = "← Brasil (Res 3)";
+        nextScopeBtnLabel = "← Brasil (27 UFs)";
       } else {
         renderStatus(status, `UF "${targetUf}" não encontrada. Exibindo Brasil.`, true);
         return;
@@ -856,6 +857,8 @@ async function bootstrap(): Promise<void> {
       }
       syncBreadcrumb();
       btnScopeBr.textContent = nextScopeBtnLabel;
+      ufPopover?.classList.add("hidden");
+      btnScopeBr.setAttribute("aria-expanded", "false");
       btnPoints.classList.toggle("hidden", normalized !== "SP" && normalized !== "BR");
       btnExplorer.classList.remove("hidden");
       searchInput.placeholder =
@@ -1377,15 +1380,56 @@ async function bootstrap(): Promise<void> {
     redraw();
   };
 
-  btnScopeBr.addEventListener("click", () => {
+  const closePopoverMenu = (btn: HTMLElement | null, pop: HTMLElement | null): void => {
+    pop?.classList.add("hidden");
+    btn?.setAttribute("aria-expanded", "false");
+  };
+  const closeSharePopover = (): void => closePopoverMenu(btnShareMenu, sharePopover);
+  const closeDisplayPopover = (): void => closePopoverMenu(btnDisplayMenu, displayPopover);
+  const closeUfPopover = (): void => closePopoverMenu(btnScopeBr, ufPopover);
+
+  const ensureUfPopoverBuilt = (): void => {
+    if (!ufPopover || ufPopover.childElementCount > 0) return;
+    const entries = Object.entries(BR_UF_NAMES).sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+    for (const [uf, nome] of entries) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "share-item uf-opt-btn";
+      item.role = "menuitem";
+      item.dataset.testid = `uf-opt-${uf}`;
+      item.dataset.uf = uf;
+      const code = document.createElement("strong");
+      code.textContent = uf;
+      const label = document.createElement("span");
+      label.textContent = nome;
+      item.append(code, label);
+      item.addEventListener("click", () => {
+        closeUfPopover();
+        void loadScope(uf);
+      });
+      ufPopover.appendChild(item);
+    }
+  };
+
+  btnScopeBr.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeSharePopover();
+    closeDisplayPopover();
+    if (activeScope === "BR" && ufPopover) {
+      ensureUfPopoverBuilt();
+      const willOpen = ufPopover.classList.contains("hidden");
+      ufPopover.classList.toggle("hidden", !willOpen);
+      btnScopeBr.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen) {
+        applyClampedPopoverPosition(btnScopeBr, ufPopover);
+      }
+      return;
+    }
+    closeUfPopover();
     activeArranjoSlug = null;
     activeBrMunCd = null;
     cityDrawer.classList.add("hidden");
-    if (activeScope === "BR") {
-      void loadScope("SP");
-    } else {
-      void loadScope("BR");
-    }
+    void loadScope("BR");
   });
   btnMode.addEventListener("click", toggleMode);
   btnBanners.addEventListener("click", () => {
@@ -1403,16 +1447,11 @@ async function bootstrap(): Promise<void> {
     closeCityView();
     redraw();
   });
-  const closePopoverMenu = (btn: HTMLElement | null, pop: HTMLElement | null): void => {
-    pop?.classList.add("hidden");
-    btn?.setAttribute("aria-expanded", "false");
-  };
-  const closeSharePopover = (): void => closePopoverMenu(btnShareMenu, sharePopover);
-  const closeDisplayPopover = (): void => closePopoverMenu(btnDisplayMenu, displayPopover);
   const bindMenuToggle = (btn: HTMLElement | null, pop: HTMLElement | null): void => {
     btn?.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!pop) return;
+      if (pop !== ufPopover) closeUfPopover();
       const isHidden = pop.classList.contains("hidden");
       pop.classList.toggle("hidden", !isHidden);
       btn.setAttribute("aria-expanded", String(isHidden));
@@ -1441,6 +1480,11 @@ async function bootstrap(): Promise<void> {
     if (displayPopover && !displayPopover.classList.contains("hidden")) {
       if (target instanceof Node && !displayPopover.contains(target) && target !== btnDisplayMenu) {
         closeDisplayPopover();
+      }
+    }
+    if (ufPopover && !ufPopover.classList.contains("hidden")) {
+      if (target instanceof Node && !ufPopover.contains(target) && target !== btnScopeBr) {
+        closeUfPopover();
       }
     }
     if (target instanceof Node && !lensButtons.contains(target)) {
@@ -2119,6 +2163,8 @@ async function bootstrap(): Promise<void> {
       const lensPop = lensButtons.querySelector<HTMLElement>('[data-testid="lens-popover"]');
       if (lensPop && !lensPop.classList.contains("hidden")) {
         closeLensPopover();
+      } else if (ufPopover && !ufPopover.classList.contains("hidden")) {
+        closeUfPopover();
       } else if (!sharePopover.classList.contains("hidden")) {
         closeSharePopover();
       } else if (displayPopover && !displayPopover.classList.contains("hidden")) {

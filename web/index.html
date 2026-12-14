@@ -29,15 +29,22 @@
         <div class="brand">
           <h1>civ-brasil</h1>
           <span id="brand-subtitle" class="subtitle">Brasil · 27 UFs</span>
-          <span class="turn-badge" title="Ano de referência dos dados oficiais">Turno 2022–2026</span>
         </div>
-        <div id="yields-bar" class="yields-bar" aria-label="Totais do escopo ativo"></div>
         <div class="top-actions">
           <div class="top-group" data-top-group="explorar" aria-label="Explorar">
-            <button id="btn-scope-br" class="action-btn" type="button" title="Alternar entre Brasil e mapa estadual (1 Hex = 1 Município)">
-              Brasil (27 UFs)
-            </button>
-            <button id="btn-search" class="action-btn" type="button" title="Buscar município (/)">
+            <div class="scope-menu-wrap">
+              <button
+                id="btn-scope-br"
+                class="action-btn scope-trigger"
+                type="button"
+                aria-expanded="false"
+                title="Explorar estado (UF) ou voltar ao mapa do Brasil"
+              >
+                Explorar UF ▾
+              </button>
+              <div id="uf-popover" class="share-popover uf-popover hidden" role="menu" data-testid="uf-popover"></div>
+            </div>
+            <button id="btn-search" class="action-btn action-search" type="button" title="Buscar município (/)">
               Buscar <kbd>/</kbd>
             </button>
             <button id="btn-explorer" class="action-btn" type="button" title="Abrir Explorer de municípios (E)">
@@ -123,6 +130,7 @@
         <div id="map-container" class="map-container">
           <canvas id="map-canvas" aria-label="Mapa hexagonal do Brasil"></canvas>
         </div>
+        <div id="yields-bar" class="yields-bar" aria-label="Totais do escopo ativo"></div>
         <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
         <aside id="legend" class="legend" aria-label="Legenda da lente ativa"></aside>
         <aside id="city-drawer" class="city-drawer hidden" aria-label="City View do município"></aside>
