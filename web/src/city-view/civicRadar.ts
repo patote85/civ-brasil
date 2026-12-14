@@ -56,11 +56,16 @@ export function renderCivicRadarSection(row: ExplorerRow): HTMLElement {
     labelRow.append(left, right);
 
     const track = document.createElement("div");
-    track.className = "city-bar-track";
+    track.className = "city-bar-track civic-bar-track";
+    const tierClass =
+      ax.score >= 70 ? "civic-fill-high" : ax.score >= 40 ? "civic-fill-mid" : "civic-fill-low";
     const fill = document.createElement("div");
-    fill.className = "city-bar-fill";
+    fill.className = `city-bar-fill ${tierClass}`;
     fill.style.width = `${Math.max(4, ax.score)}%`;
-    track.appendChild(fill);
+    const mid = document.createElement("span");
+    mid.className = "civic-bar-mid";
+    mid.title = "Referência 50/100";
+    track.append(fill, mid);
 
     item.append(labelRow, track);
     bars.appendChild(item);

@@ -45,6 +45,7 @@ export function renderCityView(
   ranks?: CityRankSummary | null,
   onCompare?: () => void,
   fullRow?: ExplorerRow | null,
+  onShareCard?: () => void,
 ): void {
   container.replaceChildren();
 
@@ -78,6 +79,16 @@ export function renderCityView(
     cmpBtn.addEventListener("click", onCompare);
     actionsWrap.appendChild(cmpBtn);
   }
+  if (onShareCard) {
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "action-btn";
+    shareBtn.dataset.testid = "btn-city-card-png";
+    shareBtn.textContent = "Cartão PNG";
+    shareBtn.title = "Baixar retrato municipal 1200×630 em PNG";
+    shareBtn.addEventListener("click", onShareCard);
+    actionsWrap.appendChild(shareBtn);
+  }
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "action-btn";
@@ -96,6 +107,11 @@ export function renderCityView(
     densVal !== null && Number.isFinite(densVal)
       ? `${densVal.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} hab/km²`
       : "—";
+  const pibPcVal = fullRow?.pib_pc ?? (city.pop > 0 ? (city.pib_mil * 1000) / city.pop : null);
+  const pibPcStr =
+    pibPcVal !== null && Number.isFinite(pibPcVal)
+      ? `R$ ${Math.round(pibPcVal).toLocaleString("pt-BR")}`
+      : "—";
 
   const heroSection = document.createElement("section");
   heroSection.className = "city-section";
@@ -106,6 +122,7 @@ export function renderCityView(
     makeStatCard("Habitantes (2022)", `${city.pop.toLocaleString("pt-BR")} hab.`),
     makeStatCard("Densidade Pop.", densStr),
     makeStatCard("Ouro (PIB)", formatPtBrCompact(city.pib_mil, "R$ mil")),
+    makeStatCard("PIB per capita", pibPcStr),
     makeStatCard("Vínculos RAIS", formatPtBrCompact(city.vinculos, "vínculos")),
     makeStatCard("Estab. RAIS", formatPtBrCompact(city.estabelecimentos_rais, "estab")),
   );

@@ -18,9 +18,10 @@ import {
 import { renderStateView, searchUfs } from "./br/stateView";
 import { renderArranjoView, renderBrMunView } from "./city-view/arranjoView";
 import { renderCityView } from "./city-view/cityView";
+import { computeCivicRadar } from "./city-view/civicRadar";
 import { computeCityRanks } from "./compare/compare";
 import { renderCompareModal } from "./compare/compareModal";
-import { composeSocialPng } from "./export/socialPng";
+import { composeCityCardPng, composeSocialPng } from "./export/socialPng";
 import { renderFeedbackModal } from "./feedback/feedbackModal";
 import {
   attachCitySealsAndHome,
@@ -483,6 +484,30 @@ async function bootstrap(): Promise<void> {
   };
   syncHomeCityBtn();
 
+  const downloadCityCardPng = (row: ExplorerRow, ufFallback: string): void => {
+    const axes = computeCivicRadar(row);
+    const canvas = composeCityCardPng({
+      nome: row.nome,
+      uf: (row.uf ?? ufFallback).toUpperCase(),
+      pop: row.pop,
+      pibMil: row.pib_mil ?? 0,
+      pibPc:
+        row.pib_pc ??
+        (row.pop > 0 && row.pib_mil != null ? (row.pib_mil * 1000) / row.pop : null),
+      axes,
+    });
+    const slug = row.nome
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const a = document.createElement("a");
+    a.download = `civ-brasil-${slug || row.cd_mun}.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  };
+
   const openCityView = (city: CityProfile, hexRows: ExplorerRow[] = []): void => {
     syncSelectedHex(city.cd_mun);
     activeArranjoSlug = null;
@@ -517,7 +542,9 @@ async function bootstrap(): Promise<void> {
     };
     const cached = conselheirosCache.get("sp")?.by_mun[city.cd_mun];
     const renderTop80 = (msgs = cached): void => {
-      renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare, fullRow);
+      renderCityView(cityDrawer, city, closeCityView, msgs, ranks, onCompare, fullRow, () =>
+        downloadCityCardPng(sealRow, "SP"),
+      );
       attachCitySealsAndHome(cityDrawer, sealRow, "SP", syncHomeCityBtn);
       attachTurnTimeline(cityDrawer, sealRow, () => {
         closeCityView();
@@ -628,6 +655,7 @@ async function bootstrap(): Promise<void> {
         msgs,
         ranks,
         onCompare,
+        () => downloadCityCardPng(row, ufCode.toUpperCase()),
       );
       attachCitySealsAndHome(cityDrawer, row, ufCode.toUpperCase(), syncHomeCityBtn);
       attachTurnTimeline(cityDrawer, row, () => {

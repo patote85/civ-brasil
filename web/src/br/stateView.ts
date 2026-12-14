@@ -73,7 +73,7 @@ export function renderStateView(
           .map(
             (c) => `
           <li class="city-district-item">
-            <button type="button" class="action-btn state-city-jump" data-cd-mun="${escapeHtml(c.cd_mun)}" style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" class="action-btn state-city-jump" data-cd-mun="${escapeHtml(c.cd_mun)}">
               <span>${escapeHtml(c.nome)}</span>
               <span>${escapeHtml(formatPtBrCompact(c.pop, "habitantes"))} · ${escapeHtml(formatPtBrCompact(c.pib_mil, "R$ mil"))}</span>
             </button>
