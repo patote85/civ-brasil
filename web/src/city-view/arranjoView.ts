@@ -242,7 +242,7 @@ export function renderBrMunView(
     <div class="city-header">
       <div>
         <h2 class="city-title">${escapeHtml(row.nome)}${row.uf ? ` (${escapeHtml(row.uf)})` : ""}</h2>
-        <div class="city-subtitle">IBGE ${escapeHtml(row.cd_mun)}${row.regiao ? ` · Região ${escapeHtml(row.regiao)}` : ""}${row.baixa_populacao ? " · < 20k hab" : ""} · City View</div>
+        <div class="city-subtitle">IBGE ${escapeHtml(row.cd_mun)}${row.regiao ? ` · Região ${escapeHtml(row.regiao)}` : ""}${row.baixa_populacao ? " · < 20k hab" : ""} · Painel do município</div>
         ${rankHtml}
       </div>
       <div class="city-header-actions">

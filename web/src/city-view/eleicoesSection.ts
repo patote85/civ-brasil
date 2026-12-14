@@ -64,7 +64,7 @@ export function populateTseElectionsSection(
   section.replaceChildren();
   const h3 = document.createElement("h3");
   h3.className = "city-section-title";
-  h3.textContent = "Eleições — Executivo (TSE)";
+  h3.textContent = "Eleições · Executivo (TSE)";
   section.appendChild(h3);
 
   const munData = dataset?.m[cdMun];

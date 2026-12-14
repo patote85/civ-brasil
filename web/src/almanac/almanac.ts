@@ -258,7 +258,7 @@ export function renderAlmanac(
         "Malha hexagonal H3: na visão Brasil, cada hexágono H3 resolução 3 cobre ~12.393 km² com reconciliação dasimétrica via Grade Estatística 1 km do IBGE (Censo 2022). Dentro de cada UF, cada hexágono representa exatamente 1 município (cartograma topológico 1:1 com áreas preservadas nos indicadores).",
       ),
       makeNote(
-        "Sem dado vs Zero: células em cinza-ardósia ('Sem dado') indicam ausência de cobertura ou dado suprimido na fonte original — nunca são substituídas por zero para não distorcer médias ou quantis.",
+        "Sem dado vs Zero: células em cinza-ardósia ('Sem dado') indicam ausência de cobertura ou dado suprimido na fonte original, nunca são substituídas por zero para não distorcer médias ou quantis.",
       ),
     ];
 

@@ -1813,7 +1813,11 @@ body[data-mode="civ"] .city-drawer {
 .explorer-row:hover,
 .explorer-row:focus-visible {
   background: var(--surface-3);
-  outline: none;
+}
+
+.explorer-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .explorer-pager {
@@ -2924,6 +2928,57 @@ body[data-mode="civ"] .city-drawer {
   .turn-timeline-steps {
     grid-template-columns: 1fr;
   }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.city-drawer:not(.hidden) {
+  animation: drawer-enter var(--dur-med) var(--ease-out);
+}
+
+.modal:not(.hidden) > div,
+.lens-popover:not(.hidden),
+.uf-popover:not(.hidden),
+.search-popover:not(.hidden),
+.share-popover:not(.hidden),
+.welcome-card:not(.hidden),
+.tour-card:not(.hidden) {
+  animation: panel-enter var(--dur-med) var(--ease-out);
+}
+
+@media (max-width: 720px) {
+  .city-drawer:not(.hidden) {
+    animation-name: panel-enter;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
