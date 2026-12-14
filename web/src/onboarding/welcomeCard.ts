@@ -40,9 +40,9 @@ export function renderWelcomeCard(
 
   const header = document.createElement("div");
   header.className = "welcome-header";
-  const title = document.createElement("strong");
+  const title = document.createElement("h2");
   title.className = "welcome-title";
-  title.textContent = "Bem-vindo ao civ-brasil";
+  title.textContent = "Explore o Brasil em hexágonos";
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.className = "welcome-close";
@@ -51,12 +51,12 @@ export function renderWelcomeCard(
   closeBtn.addEventListener("click", callbacks.onDismiss);
   header.append(title, closeBtn);
 
-  const steps = document.createElement("ol");
+  const steps = document.createElement("ul");
   steps.className = "welcome-steps";
   const items: readonly [string, string][] = [
-    ["1. Escolha uma lente", "PIB, Saúde, Educação, Terreno, Queimadas e mais."],
-    ["2. Busque sua cidade", "Pesquise entre todos os 5.570 municípios do país."],
-    ["3. Clique em um hexágono", "1 Hex = 1 Município com dados oficiais e TSE."],
+    ["Escolha uma lente", "PIB, Saúde, Educação, Terreno, Queimadas e mais."],
+    ["Busque sua cidade", "Pesquise entre todos os 5.570 municípios do país."],
+    ["Clique em um hexágono", "Cada célula mostra indicadores oficiais e eleições."],
   ];
   for (const [lead, desc] of items) {
     const li = document.createElement("li");
@@ -71,33 +71,6 @@ export function renderWelcomeCard(
   const actions = document.createElement("div");
   actions.className = "welcome-actions";
 
-  const btnSearch = document.createElement("button");
-  btnSearch.type = "button";
-  btnSearch.className = "action-btn";
-  btnSearch.textContent = "Buscar cidade";
-  btnSearch.addEventListener("click", () => {
-    callbacks.onDismiss();
-    callbacks.onOpenSearch();
-  });
-
-  const btnTours = document.createElement("button");
-  btnTours.type = "button";
-  btnTours.className = "action-btn";
-  btnTours.textContent = "Histórias";
-  btnTours.addEventListener("click", () => {
-    callbacks.onDismiss();
-    callbacks.onOpenTours();
-  });
-
-  const btnLenses = document.createElement("button");
-  btnLenses.type = "button";
-  btnLenses.className = "action-btn";
-  btnLenses.textContent = "Lentes";
-  btnLenses.addEventListener("click", () => {
-    callbacks.onDismiss();
-    callbacks.onExploreLenses();
-  });
-
   const btnStart = document.createElement("button");
   btnStart.type = "button";
   btnStart.id = "btn-welcome-dismiss";
@@ -105,6 +78,27 @@ export function renderWelcomeCard(
   btnStart.textContent = "Começar";
   btnStart.addEventListener("click", callbacks.onDismiss);
 
-  actions.append(btnSearch, btnLenses, btnTours, btnStart);
+  const secondary = document.createElement("div");
+  secondary.className = "welcome-secondary-actions";
+
+  const makeLinkBtn = (label: string, onClick: () => void): HTMLButtonElement => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "welcome-secondary-link";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      callbacks.onDismiss();
+      onClick();
+    });
+    return b;
+  };
+
+  secondary.append(
+    makeLinkBtn("Buscar cidade", callbacks.onOpenSearch),
+    makeLinkBtn("Lentes", callbacks.onExploreLenses),
+    makeLinkBtn("Histórias", callbacks.onOpenTours),
+  );
+
+  actions.append(btnStart, secondary);
   container.append(header, steps, actions);
 }

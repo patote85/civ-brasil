@@ -25,8 +25,8 @@ export function renderTourCard(
   container.innerHTML = `
     <div class="tour-card-header">
       <div>
-        <div class="tour-kicker">História ${safeIdx + 1} de ${tours.length} · ${escapeHtml(tour.subtitle)}</div>
         <h3 class="tour-title">${escapeHtml(tour.title)}</h3>
+        <div class="tour-meta">História ${safeIdx + 1} de ${tours.length} · ${escapeHtml(tour.subtitle)}</div>
       </div>
       <button type="button" class="action-btn" data-testid="tour-close-btn" aria-label="Fechar tour">✕</button>
     </div>
