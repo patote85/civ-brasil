@@ -106,6 +106,7 @@ export function renderBrMunView(
   conselheiros?: readonly ConselheiroMessage[],
   ranks?: CityRankSummary | null,
   onCompare?: () => void,
+  onShareCard?: () => void,
 ): void {
   const fmt = (val: number | null | undefined, unit: string): string => {
     if (val === null || val === undefined || !Number.isFinite(val)) return "—";
@@ -145,6 +146,7 @@ export function renderBrMunView(
     ["Ouro (PIB)", fmt(row.pib_mil, "R$ mil")],
     ["PIB per capita", fmt(row.pib_pc, "R$")],
     ["Vínculos RAIS", fmt(row.vinculos, "vínculos")],
+    ["Leitos CNES", fmt(row.leitos, "leitos")],
   ];
 
   const empPer100 = row.pop > 0 && row.vinculos != null ? (row.vinculos / row.pop) * 100 : null;
@@ -232,6 +234,9 @@ export function renderBrMunView(
   const compareBtnHtml = onCompare
     ? `<button type="button" class="action-btn" data-testid="btn-city-compare">Comparar…</button>`
     : "";
+  const shareBtnHtml = onShareCard
+    ? `<button type="button" class="action-btn" data-testid="btn-city-card-png" title="Baixar retrato municipal 1200×630 em PNG">Cartão PNG</button>`
+    : "";
 
   container.innerHTML = `
     <div class="city-header">
@@ -242,6 +247,7 @@ export function renderBrMunView(
       </div>
       <div class="city-header-actions">
         ${compareBtnHtml}
+        ${shareBtnHtml}
         <button type="button" class="action-btn" id="btn-close-br-mun" aria-label="Fechar City View">Fechar</button>
       </div>
     </div>
@@ -278,6 +284,9 @@ export function renderBrMunView(
   container.querySelector("#btn-close-br-mun")?.addEventListener("click", onClose);
   if (onCompare) {
     container.querySelector('[data-testid="btn-city-compare"]')?.addEventListener("click", onCompare);
+  }
+  if (onShareCard) {
+    container.querySelector('[data-testid="btn-city-card-png"]')?.addEventListener("click", onShareCard);
   }
   if (arranjo) {
     container.querySelector("#btn-open-mun-arranjo")?.addEventListener("click", () => {

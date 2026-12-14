@@ -147,53 +147,60 @@ export function composeCityCardPng(
   const ctx = out.getContext("2d");
   if (!ctx) return out;
 
-  ctx.fillStyle = "#0a1019";
+  ctx.fillStyle = "#08111b";
   ctx.fillRect(0, 0, W, H);
 
-  ctx.strokeStyle = "#d4a226";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(18, 18, W - 36, H - 36);
+  ctx.strokeStyle = "#e5b94c";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+
+  ctx.strokeStyle = "#1b2d44";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(30, 30, W - 60, H - 60);
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#f6e05e";
-  ctx.font = "700 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText("CIV-BRASIL · RETRATO MUNICIPAL", 54, 72);
+  ctx.fillStyle = "#e5b94c";
+  ctx.font = "600 20px 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+  ctx.fillText("Retrato municipal · civ-brasil", 60, 76);
 
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "800 48px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${meta.nome} (${meta.uf})`, 54, 134);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.font = "700 48px 'Fraunces', Georgia, serif";
+  ctx.fillText(`${meta.nome} (${meta.uf})`, 60, 136);
 
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = "500 24px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = "#b6c4d6";
+  ctx.font = "500 22px 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
   const pibBi = (meta.pibMil / 1e6).toFixed(2).replace(".", ",");
   const pibPcStr = meta.pibPc != null ? `R$ ${Math.round(meta.pibPc).toLocaleString("pt-BR")}` : "—";
   ctx.fillText(
     `População: ${meta.pop.toLocaleString("pt-BR")} hab · PIB: R$ ${pibBi} bi · PIB/hab: ${pibPcStr}`,
-    54,
+    60,
     182,
   );
 
-  let y = 250;
+  let y = 252;
   for (const ax of meta.axes.slice(0, 5)) {
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+    const clamped = Math.min(100, Math.max(0, ax.score));
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "600 20px 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(ax.label, 54, y);
+    ctx.fillText(ax.label, 60, y);
 
-    ctx.fillStyle = "#1e293b";
-    ctx.fillRect(240, y - 18, 760, 22);
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(240, y - 18, Math.max(16, (760 * Math.min(100, Math.max(0, ax.score))) / 100), 22);
+    ctx.fillStyle = "#142234";
+    ctx.fillRect(240, y - 17, 760, 20);
+    ctx.fillStyle = clamped >= 70 ? "#34d399" : clamped >= 40 ? "#e5b94c" : "#f87171";
+    ctx.fillRect(240, y - 17, Math.max(12, (760 * clamped) / 100), 20);
+    ctx.fillStyle = "rgba(241, 245, 249, 0.45)";
+    ctx.fillRect(240 + 380 - 1, y - 20, 2, 26);
 
-    ctx.fillStyle = "#f8fafc";
+    ctx.fillStyle = "#f1f5f9";
     ctx.textAlign = "right";
-    ctx.fillText(`${ax.score}/100`, 1080, y);
+    ctx.fillText(`${ax.score}/100`, 1090, y);
     y += 58;
   }
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "500 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText("civ-brasil.vercel.app · Dados Públicos Oficiais (IBGE, INEP, CNES, RAIS, TSE)", 54, H - 46);
+  ctx.fillStyle = "#9db0c7";
+  ctx.font = "500 17px 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+  ctx.fillText("civ-brasil.vercel.app · Dados Públicos Oficiais (IBGE, INEP, CNES, RAIS, TSE)", 60, H - 52);
   return out;
 }
