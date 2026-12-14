@@ -1,0 +1,5 @@
+# PR #79 — Rodada @poteto de invariantes & QA visual real
+
+- Adiciona invariantes estáticos em `tests/test_frontend_invariants.py`: verifica os 5 subsets `.woff2` locais (`Fraunces` e `Plus Jakarta Sans`), os 6 retratos `96×128` PNG do Nano Banana 3, tokens `:root`, ausência de `transition: all` / `ui-monospace` / `mask-image` em `.top-actions`, presença de `tabular-nums` e `prefers-reduced-motion: reduce`, e zero URLs externas de CDN.
+- Adiciona invariantes comportamentais em `web/src/pr79_design_invariants.test.ts`: cobre os 6 retratos distintos sem `style` inline em Conselheiros, barra `explorer-presets` e ordenação `null`-last no Explorer, botão `btn-city-card-png` com subtitle `Painel do município` e `aria-label="Fechar City View"`, e CTA único primário no `welcomeCard`.
+- Executa auditoria visual real em Playwright (desktop `1280×800` e mobile `390×844`) inspecionando 8 capturas de tela e métricas DOM (`topbar <= 64 px`, `0` overflow horizontal, colunas do Explorer e fontes `>= 13 px` acima da dobra).
