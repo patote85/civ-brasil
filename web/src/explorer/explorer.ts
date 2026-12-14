@@ -110,7 +110,11 @@ export function mountExplorer(
   searchInput.placeholder = "Filtrar município sem acento (ex.: sao jose)…";
   searchInput.ariaLabel = "Filtrar municípios no Explorer";
 
-  const makeSelect = (label: string, initial: MetricKey, onChange: (k: MetricKey) => void): HTMLElement => {
+  const makeSelect = (
+    label: string,
+    initial: MetricKey,
+    onChange: (k: MetricKey) => void,
+  ): { wrap: HTMLElement; sel: HTMLSelectElement } => {
     const wrap = document.createElement("label");
     wrap.className = "explorer-axis-label";
     wrap.textContent = label;
@@ -128,7 +132,7 @@ export function mountExplorer(
       renderAll();
     });
     wrap.appendChild(sel);
-    return wrap;
+    return { wrap, sel };
   };
 
   const logBtn = document.createElement("button");
@@ -175,15 +179,48 @@ export function mountExplorer(
     controls.append(regWrap, ufWrap);
   }
 
-  controls.append(
-    makeSelect("Eixo X:", xKey, (k) => {
-      xKey = k;
-    }),
-    makeSelect("Eixo Y:", yKey, (k) => {
-      yKey = k;
-    }),
-    logBtn,
-  );
+  const xAxisSel = makeSelect("Eixo X:", xKey, (k) => {
+    xKey = k;
+  });
+  const yAxisSel = makeSelect("Eixo Y:", yKey, (k) => {
+    yKey = k;
+  });
+  controls.append(xAxisSel.wrap, yAxisSel.wrap, logBtn);
+
+  const presets: readonly { label: string; key: MetricKey; asc: boolean; y: MetricKey }[] = [
+    { label: "Maior Pop.", key: "pop", asc: false, y: "idhm" },
+    { label: "Maior PIB/hab", key: "pib_pc", asc: false, y: "pib_pc" },
+    { label: "Melhor IDEB", key: "ideb_medio", asc: false, y: "ideb_medio" },
+    { label: "Mais Leitos", key: "leitos", asc: false, y: "leitos" },
+    { label: "Menor Homicídio", key: "homicidio_100k", asc: true, y: "homicidio_100k" },
+  ];
+
+  const presetsBar = document.createElement("div");
+  presetsBar.className = "explorer-presets";
+  presetsBar.dataset.testid = "explorer-presets";
+  const presetsLabel = document.createElement("span");
+  presetsLabel.className = "explorer-presets-label";
+  presetsLabel.textContent = "Rankings rápidos:";
+  presetsBar.appendChild(presetsLabel);
+
+  const presetBtns: { def: (typeof presets)[number]; btn: HTMLButtonElement }[] = [];
+  for (const p of presets) {
+    const pBtn = document.createElement("button");
+    pBtn.type = "button";
+    pBtn.className = "explorer-preset-btn";
+    pBtn.dataset.preset = p.key;
+    pBtn.textContent = p.label;
+    pBtn.addEventListener("click", () => {
+      sortKey = p.key;
+      sortAsc = p.asc;
+      yKey = p.y;
+      yAxisSel.sel.value = p.y;
+      page = 0;
+      renderAll();
+    });
+    presetsBar.appendChild(pBtn);
+    presetBtns.push({ def: p, btn: pBtn });
+  }
 
   const body = document.createElement("div");
   body.className = "explorer-body";
@@ -204,7 +241,7 @@ export function mountExplorer(
   const scatterHint = document.createElement("div");
   scatterHint.className = "explorer-scatter-hint";
   scatterHint.textContent =
-    "Clique em qualquer ponto ou linha da tabela para destacar o município no mapa. Notas: IDHM/Gini referem-se a 2010; role a tabela horizontalmente para ver todas as colunas.";
+    "Clique em qualquer ponto ou linha da tabela para destacar o município no mapa. IDHM e Gini são do Censo 2010.";
   scatterWrap.append(scatterCanvas, scatterLegend, scatterHint);
 
   const tableWrap = document.createElement("div");
@@ -214,35 +251,40 @@ export function mountExplorer(
 
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
-  const tableCols: readonly { key: MetricKey | "nome"; label: string; unit: string }[] = [
-    { key: "nome", label: "Município", unit: "" },
-    { key: "pop", label: "Pop.", unit: "habitantes" },
-    { key: "pib_pc", label: "PIB/hab", unit: "R$" },
-    { key: "vinculos", label: "Vínculos", unit: "vínculos" },
-    { key: "idhm", label: "IDHM (2010)", unit: "índice" },
-    { key: "gini", label: "Gini (2010)", unit: "índice" },
-    { key: "participacao_pct", label: "Part. TSE", unit: "%" },
-    { key: "homicidio_100k", label: "Hom./100k", unit: "/100k" },
+  const tableCols: readonly { key: MetricKey | "nome"; label: string; unit: string; title: string }[] = [
+    { key: "nome", label: "Município", unit: "", title: "Nome do município e UF" },
+    { key: "pop", label: "Pop.", unit: "habitantes", title: "População (Censo 2022)" },
+    { key: "pib_pc", label: "PIB/hab", unit: "R$", title: "PIB per capita (IBGE)" },
+    { key: "vinculos", label: "Vínculos", unit: "vínculos", title: "Vínculos formais (RAIS)" },
+    { key: "ideb_medio", label: "IDEB", unit: "nota", title: "IDEB Médio (INEP)" },
+    { key: "leitos", label: "Leitos", unit: "leitos", title: "Leitos hospitalares (CNES)" },
+    { key: "idhm", label: "IDHM", unit: "índice", title: "IDHM (Censo 2010)" },
+    { key: "gini", label: "Gini", unit: "índice", title: "Índice de Gini (Censo 2010)" },
+    { key: "participacao_pct", label: "Part. TSE", unit: "%", title: "Participação eleitoral (TSE)" },
+    { key: "homicidio_100k", label: "Hom./100k", unit: "/100k", title: "Homicídios por 100 mil hab." },
   ];
 
+  const sortBtns: { col: (typeof tableCols)[number]; btn: HTMLButtonElement }[] = [];
   for (const col of tableCols) {
     const th = document.createElement("th");
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "explorer-sort-btn";
+    btn.title = col.title;
     btn.textContent = col.label;
     btn.addEventListener("click", () => {
       if (sortKey === col.key) {
         sortAsc = !sortAsc;
       } else {
         sortKey = col.key;
-        sortAsc = col.key === "nome";
+        sortAsc = col.key === "nome" || col.key === "homicidio_100k";
       }
       page = 0;
       renderTable();
     });
     th.appendChild(btn);
     headRow.appendChild(th);
+    sortBtns.push({ col, btn });
   }
   thead.appendChild(headRow);
 
@@ -266,7 +308,7 @@ export function mountExplorer(
   tableWrap.append(table, pager);
 
   body.append(scatterWrap, tableWrap);
-  card.append(header, controls, body);
+  card.append(header, controls, presetsBar, body);
   container.appendChild(card);
 
   let projectedPoints: { px: number; py: number; row: ExplorerRow }[] = [];
@@ -287,14 +329,28 @@ export function mountExplorer(
       }
       const va = a[sortKey];
       const vb = b[sortKey];
-      const na = va === null ? Number.NEGATIVE_INFINITY : va;
-      const nb = vb === null ? Number.NEGATIVE_INFINITY : vb;
+      const na = va !== null && va !== undefined && Number.isFinite(va) ? va : null;
+      const nb = vb !== null && vb !== undefined && Number.isFinite(vb) ? vb : null;
+      if (na === null && nb === null) return 0;
+      if (na === null) return 1;
+      if (nb === null) return -1;
       return sortAsc ? na - nb : nb - na;
     });
     return list;
   };
 
   const renderTable = (): void => {
+    for (const sb of sortBtns) {
+      const isActive = sb.col.key === sortKey;
+      sb.btn.textContent = isActive ? `${sb.col.label} ${sortAsc ? "↑" : "↓"}` : sb.col.label;
+      sb.btn.classList.toggle("active", isActive);
+    }
+    for (const pb of presetBtns) {
+      const match = pb.def.key === sortKey && pb.def.asc === sortAsc;
+      pb.btn.classList.toggle("active", match);
+      pb.btn.setAttribute("aria-pressed", match ? "true" : "false");
+    }
+
     const rows = getFiltered();
     lastFilteredCount = rows.length;
     const paginate = rows.length > 650;
@@ -330,7 +386,7 @@ export function mountExplorer(
         const arrBtn = document.createElement("button");
         arrBtn.type = "button";
         arrBtn.className = "arranjo-pill";
-        arrBtn.textContent = `Arranjo`;
+        arrBtn.textContent = "↳ Arranjo";
         arrBtn.title = `Abrir City View do arranjo ${row.arranjo}`;
         arrBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -343,7 +399,7 @@ export function mountExplorer(
 
       for (const col of tableCols.slice(1)) {
         const td = document.createElement("td");
-        const val = row[col.key as MetricKey];
+        const val = row[col.key as MetricKey] ?? null;
         td.textContent = formatExplorerValue(val, col.unit);
         tr.appendChild(td);
       }
@@ -389,7 +445,7 @@ export function mountExplorer(
     projectedPoints = [];
 
     if (!ctx) return;
-    ctx.fillStyle = "#0b1422";
+    ctx.fillStyle = "#08111b";
     ctx.fillRect(0, 0, w, h);
 
     if (validRows.length === 0) return;
@@ -416,7 +472,7 @@ export function mountExplorer(
     const spanX = Math.max(1e-6, maxX - minX);
     const spanY = Math.max(1e-6, maxY - minY);
 
-    ctx.strokeStyle = "#22344b";
+    ctx.strokeStyle = "#1b2d44";
     ctx.lineWidth = 1;
     ctx.strokeRect(pad, 12, w - pad - 12, h - pad - 12);
 
@@ -453,16 +509,16 @@ export function mountExplorer(
       ctx.arc(px, py, matched ? dotR : 1.5, 0, Math.PI * 2);
       ctx.fillStyle = matched
         ? row.baixa_populacao
-          ? "#f59e0b"
-          : "#38bdf8"
-        : "rgba(100,116,139,0.28)";
+          ? "#e5b94c"
+          : "#56b4e9"
+        : "rgba(148, 163, 184, 0.24)";
       ctx.fill();
     }
 
     const xLabel = METRICS.find((m) => m.key === xKey)?.label ?? xKey;
     const yLabel = METRICS.find((m) => m.key === yKey)?.label ?? yKey;
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillStyle = "#9db0c7";
+    ctx.font = "11px 'Plus Jakarta Sans', system-ui, sans-serif";
     ctx.fillText(`${xLabel}${useLog ? " (log)" : ""}`, pad, h - 10);
     ctx.fillText(yLabel, pad + 4, 24);
   };
