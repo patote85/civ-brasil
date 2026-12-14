@@ -32,7 +32,20 @@ describe("PR 71 Nano Banana 3 assets integration", () => {
     const container = document.createElement("div");
     renderGlobalAdvisors(container, "ES", rows, vi.fn(), vi.fn());
     const imgs = container.querySelectorAll("img.advisor-avatar");
-    expect(imgs.length).toBeGreaterThanOrEqual(5);
-    expect(imgs[0]?.getAttribute("src")).toMatch(/^assets\/advisors\/.+\.png$/);
+    expect(imgs.length).toBe(6);
+    const srcs = Array.from(imgs).map((el) => el.getAttribute("src"));
+    expect(new Set(srcs)).toEqual(
+      new Set([
+        "assets/advisors/econ.png",
+        "assets/advisors/territory.png",
+        "assets/advisors/culture.png",
+        "assets/advisors/science.png",
+        "assets/advisors/health.png",
+        "assets/advisors/security.png",
+      ]),
+    );
+    for (const img of imgs) {
+      expect(img.getAttribute("style")).toBeNull();
+    }
   });
 });

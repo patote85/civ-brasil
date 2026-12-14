@@ -27,6 +27,7 @@ export function medianOf(values: number[]): number | null {
 }
 
 interface AdvisorSection {
+  readonly avatar: string;
   readonly title: string;
   readonly summary: string;
   readonly topLabel: string;
@@ -97,6 +98,7 @@ export function renderGlobalAdvisors(
 
   const sections: readonly AdvisorSection[] = [
     {
+      avatar: "econ.png",
       title: "Conselheiro de Economia (Ouro)",
       summary: `PIB agregado de ${formatPtBrCompact(totalPibMil, "R$ mil")} e mediana municipal de ${medPibPc !== null ? `R$ ${Math.round(medPibPc).toLocaleString("pt-BR")}/hab` : "—"}.`,
       topLabel: "Maior PIB per capita",
@@ -106,6 +108,7 @@ export function renderGlobalAdvisors(
       })),
     },
     {
+      avatar: "territory.png",
       title: "Conselheiro de Demografia (Cidadãos)",
       summary: `População total de ${formatPtBrCompact(totalPop, "habitantes")}; ${smallMunCount.toLocaleString("pt-BR")} municípios têm menos de 20 mil habitantes.`,
       topLabel: "Maiores cidades",
@@ -115,6 +118,7 @@ export function renderGlobalAdvisors(
       })),
     },
     {
+      avatar: "culture.png",
       title: "Conselheiro de Produção & Trabalho",
       summary: `${formatPtBrCompact(totalVinculos, "vínculos")} vínculos formais RAIS registrados nos estabelecimentos locais.`,
       topLabel: "Principais polos de emprego formal",
@@ -124,6 +128,7 @@ export function renderGlobalAdvisors(
       })),
     },
     {
+      avatar: "science.png",
       title: "Conselheiro de Educação & Ciência",
       summary: `IDEB médio municipal mediano de ${medIdeb !== null ? medIdeb.toFixed(1).replace(".", ",") : "—"} na rede pública.`,
       topLabel: "Maiores notas no IDEB Médio",
@@ -133,6 +138,7 @@ export function renderGlobalAdvisors(
       })),
     },
     {
+      avatar: "health.png",
       title: "Conselheiro de Saúde & Saneamento",
       summary: `${formatPtBrCompact(totalLeitos, "leitos")} leitos CNES e mediana de ${medSan !== null ? `${medSan.toFixed(1).replace(".", ",")}%` : "—"} em saneamento adequado.`,
       topLabel: "Maior rede hospitalar (leitos)",
@@ -142,6 +148,7 @@ export function renderGlobalAdvisors(
       })),
     },
     {
+      avatar: "security.png",
       title: "Conselheiro de Sociedade & Segurança",
       summary: `IDHM mediano (2010) de ${medIdhm !== null ? medIdhm.toFixed(3).replace(".", ",") : "—"}. Taxas de homicídio em municípios < 20k hab exigem leitura cautelosa.`,
       topLabel: "Maior IDHM (2010)",
@@ -160,25 +167,21 @@ export function renderGlobalAdvisors(
     cardEl.className = "almanac-info-card";
     cardEl.dataset.testid = "advisor-card";
 
+    const head = document.createElement("div");
+    head.className = "advisor-head";
+
     const h3 = document.createElement("h3");
     h3.className = "advisor-title";
-    const avatarFile = sec.title.includes("Ciência")
-      ? "science.png"
-      : sec.title.includes("Desenvolvimento")
-        ? "culture.png"
-        : sec.title.includes("Saúde")
-          ? "security.png"
-          : sec.title.includes("Demografia")
-            ? "territory.png"
-            : "econ.png";
+    h3.textContent = sec.title;
+
     const img = document.createElement("img");
     img.className = "advisor-avatar";
-    img.src = `assets/advisors/${avatarFile}`;
+    img.src = `assets/advisors/${sec.avatar}`;
     img.alt = "";
-    img.width = 32;
-    img.height = 42;
-    img.style.cssText = "border-radius:4px;vertical-align:middle;margin-right:8px;border:1px solid #d4a226;";
-    h3.append(img, document.createTextNode(sec.title));
+    img.width = 40;
+    img.height = 53;
+    img.loading = "lazy";
+    head.append(img, h3);
 
     const p = document.createElement("p");
     p.className = "almanac-note";
@@ -209,7 +212,7 @@ export function renderGlobalAdvisors(
       ul.appendChild(li);
     }
 
-    cardEl.append(h3, p, lbl, ul);
+    cardEl.append(head, p, lbl, ul);
     gridEl.appendChild(cardEl);
   }
 
