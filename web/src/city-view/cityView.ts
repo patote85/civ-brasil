@@ -58,7 +58,7 @@ export function renderCityView(
   title.textContent = city.nome;
   const sub = document.createElement("div");
   sub.className = "city-subtitle";
-  sub.textContent = `IBGE ${city.cd_mun} · City View`;
+  sub.textContent = `IBGE ${city.cd_mun} · Painel do município`;
   titleWrap.append(title, sub);
   if (ranks) {
     const rankBadge = document.createElement("div");
@@ -132,7 +132,7 @@ export function renderCityView(
     container.appendChild(renderCivicRadarSection(fullRow));
   }
 
-  const distSection = makeSection("Vocações Econômicas (QL ≥ 2 · CNAE 2 dígitos)");
+  const distSection = makeSection("Vocações econômicas (setores mais fortes que a média nacional)");
   distSection.dataset.cityTab = "econ";
   if (city.districts.length === 0) {
     const empty = document.createElement("p");
