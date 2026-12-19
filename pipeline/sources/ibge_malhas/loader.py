@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -115,13 +116,19 @@ def _atomic_write_bytes(path: Path, data: bytes) -> None:
 
 
 def _default_fetcher(url: str) -> bytes:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme.lower() != "https" or not parsed.hostname:
+        raise FetchError(f"URL não permitida ao buscar {url}")
+    max_bytes = 128 * 1024 * 1024
     request = urllib.request.Request(url, headers={"User-Agent": "civ-brasil/0.1"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             status = getattr(response, "status", 200)
             if status != 200:
                 raise FetchError(f"HTTP {status} ao buscar {url}")
-            payload = bytes(response.read())
+            payload = bytes(response.read(max_bytes + 1))
+            if len(payload) > max_bytes:
+                raise FetchError(f"Resposta excede limite de {max_bytes} bytes ao buscar {url}")
     except (urllib.error.URLError, OSError) as exc:
         raise FetchError(f"Falha ao buscar {url}: {exc}") from exc
     if not payload:

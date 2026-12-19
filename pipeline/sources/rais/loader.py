@@ -179,6 +179,17 @@ def load_rais_from_file(
         with tempfile.TemporaryDirectory(prefix="civbr_rais_") as tmp_dir:
             tmp_root = Path(tmp_dir)
             with py7zr.SevenZipFile(path, mode="r") as archive:
+                total_uncompressed = 0
+                max_uncompressed = 2 * 1024 * 1024 * 1024
+                for info in archive.list():
+                    member_path = Path(info.filename)
+                    if member_path.is_absolute() or ".." in member_path.parts:
+                        raise ValueError(f"Caminho inválido em arquivo 7z: {info.filename}")
+                    if getattr(info, "is_symlink", False):
+                        raise ValueError(f"Symlink não permitido em arquivo 7z: {info.filename}")
+                    total_uncompressed += int(getattr(info, "uncompressed", 0) or 0)
+                    if total_uncompressed > max_uncompressed:
+                        raise ValueError(f"Arquivo 7z excede limite descomprimido em {path}")
                 archive.extractall(path=tmp_root)
             candidates = sorted(
                 p
