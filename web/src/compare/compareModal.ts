@@ -20,11 +20,11 @@ function renderResultHtml(res: CompareResult): string {
       <div class="compare-metric-row" data-testid="compare-metric-row">
         <div class="compare-side-a ${m.winner === "A" ? "winner" : ""}">
           <span class="compare-val">${escapeHtml(m.formattedA)}</span>
-          <div class="compare-bar-track left"><div class="compare-bar-fill a" style="width:${m.pctA}%"></div></div>
+          <div class="compare-bar-track left"><div class="compare-bar-fill a" data-pct="${m.pctA}"></div></div>
         </div>
         <div class="compare-metric-label">${escapeHtml(m.label)}</div>
         <div class="compare-side-b ${m.winner === "B" ? "winner" : ""}">
-          <div class="compare-bar-track right"><div class="compare-bar-fill b" style="width:${m.pctB}%"></div></div>
+          <div class="compare-bar-track right"><div class="compare-bar-fill b" data-pct="${m.pctB}"></div></div>
           <span class="compare-val">${escapeHtml(m.formattedB)}</span>
         </div>
       </div>`,
@@ -199,6 +199,11 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
         <div class="compare-body">${bodyHtml}</div>
       </div>
     `;
+
+    container.querySelectorAll<HTMLElement>(".compare-bar-fill[data-pct]").forEach((bar) => {
+      const pct = Number(bar.dataset.pct);
+      bar.style.width = `${Number.isFinite(pct) ? Math.max(0, Math.min(100, pct)) : 0}%`;
+    });
 
     container.querySelectorAll<HTMLButtonElement>(".compare-similar-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
