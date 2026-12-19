@@ -42,8 +42,14 @@ const valid = {{
   context: "Escopo: BR · Lente: terreno",
 }};
 
-assert.equal(sanitizeSingleLine("Maria\\r\\nBcc: evil@x.com\\x00\\tTest"), "Maria Bcc: evil@x.com Test");
-assert.equal(sanitizeMultiline("Linha 1\\r\\nLinha 2\\rLinha 3\\x00"), "Linha 1\\nLinha 2\\nLinha 3");
+assert.equal(
+  sanitizeSingleLine("Maria\\r\\nBcc: evil@x.com\\x00\\tTest"),
+  "Maria Bcc: evil@x.com Test",
+);
+assert.equal(
+  sanitizeMultiline("Linha 1\\r\\nLinha 2\\rLinha 3\\x00"),
+  "Linha 1\\nLinha 2\\nLinha 3",
+);
 
 const resCt = makeRes();
 await handler({{
