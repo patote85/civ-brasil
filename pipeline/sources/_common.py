@@ -84,7 +84,19 @@ def atomic_write_bytes(path: Path, data: bytes) -> None:
         raise
 
 
+MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
+
+
+def validate_fetch_url(url: str, *, allow_ftp: bool = False) -> None:
+    parsed = urllib.parse.urlparse(url)
+    scheme = parsed.scheme.lower()
+    allowed = {"https", "ftp"} if allow_ftp else {"https"}
+    if scheme not in allowed or not parsed.hostname:
+        raise FetchError(f"URL não permitida ou inválida ({scheme or 'sem esquema'}): {url}")
+
+
 def default_fetcher(url: str) -> bytes:
+    validate_fetch_url(url)
     last_exc: Exception | None = None
     for attempt in range(3):
         request = urllib.request.Request(url, headers={"User-Agent": "civ-brasil/0.3"})
@@ -93,7 +105,9 @@ def default_fetcher(url: str) -> bytes:
                 status = getattr(response, "status", 200)
                 if status != 200:
                     raise FetchError(f"HTTP {status} ao buscar {url}")
-                payload = bytes(response.read())
+                payload = bytes(response.read(MAX_DOWNLOAD_BYTES + 1))
+                if len(payload) > MAX_DOWNLOAD_BYTES:
+                    raise FetchError(f"Resposta excede limite de {MAX_DOWNLOAD_BYTES} bytes: {url}")
                 if not payload:
                     raise FetchError(f"Resposta vazia ao buscar {url}")
                 return payload
@@ -132,8 +146,10 @@ def build_inep_ssl_context(raw_root: Path | None = None) -> ssl.SSLContext:
 def make_http_stream_downloader(
     ssl_context: ssl.SSLContext | None = None,
     timeout: int = 300,
+    max_bytes: int = MAX_DOWNLOAD_BYTES,
 ) -> StreamDownloader:
     def _download(url: str, dest: Path) -> None:
+        validate_fetch_url(url)
         last_exc: Exception | None = None
         for attempt in range(3):
             request = urllib.request.Request(url, headers={"User-Agent": "civ-brasil/0.3"})
@@ -150,8 +166,10 @@ def make_http_stream_downloader(
                         chunk = resp.read(262144)
                         if not chunk:
                             break
-                        out.write(chunk)
                         total += len(chunk)
+                        if total > max_bytes:
+                            raise FetchError(f"Download excede limite de {max_bytes} bytes: {url}")
+                        out.write(chunk)
                     out.flush()
                     os.fsync(out.fileno())
                 if total == 0:
@@ -326,6 +344,11 @@ def ensure_raw_artifact(
     if not payload:
         raise FetchError(f"Resposta vazia ao buscar {url}")
     actual_sha = sha256_bytes(payload)
+    if expected_manifest_sha is not None and actual_sha != expected_manifest_sha:
+        raise IntegrityError(
+            f"SHA-256 baixado diverge do manifesto para {filename}: "
+            f"esperado {expected_manifest_sha}, obtido {actual_sha}"
+        )
     if expected_sums_sha is not None and actual_sha != expected_sums_sha:
         raise IntegrityError(
             f"SHA-256 baixado diverge de SHA256SUMS para {filename}: "
@@ -403,6 +426,11 @@ def ensure_raw_artifact_stream(
     try:
         downloader(url, tmp_path)
         actual_sha = sha256_file(tmp_path)
+        if expected_manifest_sha is not None and actual_sha != expected_manifest_sha:
+            raise IntegrityError(
+                f"SHA-256 baixado diverge do manifesto para {filename}: "
+                f"esperado {expected_manifest_sha}, obtido {actual_sha}"
+            )
         if expected_sums_sha is not None and actual_sha != expected_sums_sha:
             raise IntegrityError(
                 f"SHA-256 baixado diverge de SHA256SUMS para {filename}: "
