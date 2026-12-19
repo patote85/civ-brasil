@@ -154,7 +154,19 @@ export function mountExplorer(
     const regSel = document.createElement("select");
     regSel.className = "explorer-select";
     regSel.dataset.testid = "explorer-region-filter";
-    regSel.innerHTML = `<option value="">Todas</option>${regioesList.map((r) => `<option value="${r}">${r}</option>`).join("")}`;
+    const fillSelect = (sel: HTMLSelectElement, items: readonly string[]): void => {
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = "Todas";
+      sel.appendChild(allOpt);
+      for (const item of items) {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = item;
+        sel.appendChild(opt);
+      }
+    };
+    fillSelect(regSel, regioesList);
     regSel.addEventListener("change", () => {
       regiaoFilter = regSel.value;
       page = 0;
@@ -168,7 +180,7 @@ export function mountExplorer(
     const ufSel = document.createElement("select");
     ufSel.className = "explorer-select";
     ufSel.dataset.testid = "explorer-uf-filter";
-    ufSel.innerHTML = `<option value="">Todas</option>${ufsList.map((u) => `<option value="${u}">${u}</option>`).join("")}`;
+    fillSelect(ufSel, ufsList);
     ufSel.addEventListener("change", () => {
       ufFilter = ufSel.value;
       page = 0;

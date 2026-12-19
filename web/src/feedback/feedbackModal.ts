@@ -235,6 +235,16 @@ export function renderFeedbackModal(
   ctxNote.className = "feedback-context";
   ctxNote.textContent = `Contexto anexado automaticamente: ${contextLabel}`;
 
+  const rememberLabel = document.createElement("label");
+  rememberLabel.className = "feedback-remember";
+  const rememberChk = document.createElement("input");
+  rememberChk.type = "checkbox";
+  rememberChk.id = "feedback-remember";
+  rememberChk.checked = Boolean(saved.name || saved.email);
+  const rememberText = document.createElement("span");
+  rememberText.textContent = "Lembrar nome e e-mail neste navegador";
+  rememberLabel.append(rememberChk, rememberText);
+
   const statusBox = document.createElement("div");
   statusBox.id = "feedback-status";
   statusBox.className = "feedback-status hidden";
@@ -256,7 +266,7 @@ export function renderFeedbackModal(
 
   actions.append(submitBtn, directMailLink);
 
-  form.append(idGrid, ratingWrap, catLabel, msgLabel, ctxNote, statusBox, actions);
+  form.append(idGrid, ratingWrap, catLabel, msgLabel, ctxNote, rememberLabel, statusBox, actions);
 
   const updateMailtoHref = (): void => {
     directMailLink.href = buildFeedbackMailtoUrl({
@@ -289,7 +299,15 @@ export function renderFeedbackModal(
       return;
     }
 
-    saveIdentity(payload.name, payload.email);
+    if (rememberChk.checked) {
+      saveIdentity(payload.name, payload.email);
+    } else {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
     updateMailtoHref();
     submitBtn.disabled = true;
     submitBtn.textContent = "Enviando…";

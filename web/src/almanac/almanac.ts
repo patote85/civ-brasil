@@ -511,7 +511,7 @@ export function renderAlmanac(
         tdOrg.textContent = src.orgao;
 
         const tdKey = document.createElement("td");
-        if (/^(https?|ftp):\/\//i.test(src.url.trim())) {
+        if (/^https:\/\//i.test(src.url.trim())) {
           const link = document.createElement("a");
           link.href = src.url.trim();
           link.target = "_blank";
