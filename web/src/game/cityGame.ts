@@ -1,4 +1,5 @@
 import { formatPtBrCompact, type ExplorerRow } from "../data";
+import { escapeHtml } from "../ui";
 
 export interface CitySeal {
   readonly id: string;
@@ -306,8 +307,7 @@ export function renderDailyChallengeModal(
     const isCorrect = picked !== null && picked === challenge.winner;
     const winnerRow = challenge.winner === "A" ? challenge.cityA : challenge.cityB;
 
-    const esc = (s: string): string =>
-      s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    const esc = escapeHtml;
 
     container.innerHTML = `
       <div class="modal-card" data-testid="daily-challenge-card">

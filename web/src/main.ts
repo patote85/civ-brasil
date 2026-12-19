@@ -65,6 +65,7 @@ import { computeContinentalCamera, HexMapRenderer, type CameraState } from "./re
 import {
   applyClampedPopoverPosition,
   buildTooltipHtml,
+  escapeHtml,
   renderLegend,
   renderLensButtons,
   renderStatus,
@@ -446,7 +447,7 @@ async function bootstrap(): Promise<void> {
       conselheirosCache.set(key, parsed);
       ds = parsed;
     }
-    return ds.by_mun[cdMun];
+    return Object.hasOwn(ds.by_mun, cdMun) ? ds.by_mun[cdMun] : undefined;
   };
 
   const resolveFullMunRow = (row: ExplorerRow): ExplorerRow => {
@@ -844,7 +845,7 @@ async function bootstrap(): Promise<void> {
         nextGrid = spGrid;
         nextLensIndex = { uf: "SP", lenses: idx.lenses };
         nextScopeBtnLabel = "← Brasil (27 UFs)";
-      } else if (normalized in BR_UF_NAMES) {
+      } else if (Object.hasOwn(BR_UF_NAMES, normalized)) {
         const idx = await ensureBrLensIndexLoaded();
         if (mySeq !== loadSeq) return;
         let ufGrid = ufGridCache.get(normalized);
@@ -1168,7 +1169,7 @@ async function bootstrap(): Promise<void> {
         tooltip.style.top = `${Math.min(window.innerHeight - 110, e.clientY + 14)}px`;
         const wonderKey = `wonder:${wonder.id}`;
         if (lastTooltipKey !== wonderKey) {
-          tooltip.innerHTML = `<div class="tooltip-title">✦ ${wonder.name} (${wonder.uf})</div><div class="tooltip-muns">${wonder.summary}</div>`;
+          tooltip.innerHTML = `<div class="tooltip-title">✦ ${escapeHtml(wonder.name)} (${escapeHtml(wonder.uf)})</div><div class="tooltip-muns">${escapeHtml(wonder.summary)}</div>`;
           lastTooltipKey = wonderKey;
         }
         return;
@@ -1566,7 +1567,9 @@ async function bootstrap(): Promise<void> {
       directionLabel,
     });
     const link = document.createElement("a");
-    link.download = `civ-brasil-${grid.uf.toLowerCase()}-${activeLensMeta.id}${activeTurno === "2010" ? "-2010" : ""}.png`;
+    const safeUf = grid.uf.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "mapa";
+    const safeLens = activeLensMeta.id.toLowerCase().replace(/[^a-z0-9_-]/g, "") || "lente";
+    link.download = `civ-brasil-${safeUf}-${safeLens}${activeTurno === "2010" ? "-2010" : ""}.png`;
     link.href = outCanvas.toDataURL("image/png");
     link.click();
   });
@@ -2023,7 +2026,7 @@ async function bootstrap(): Promise<void> {
     const scopeText =
       activeScope === "BR" ? "Brasil (27 UFs)" : `${activeScope} (${BR_UF_NAMES[activeScope] ?? activeScope})`;
     const lensText = activeLensMeta ? `${activeLensMeta.civ_name} (${activeLensMeta.id})` : "nenhuma";
-    const ctx = `Escopo: ${scopeText} · Lente: ${lensText} · URL: ${window.location.href}`;
+    const ctx = `Escopo: ${scopeText} · Lente: ${lensText}`;
     renderFeedbackModal(feedbackModal, ctx, closeFeedback);
     showModal(feedbackModal);
   };

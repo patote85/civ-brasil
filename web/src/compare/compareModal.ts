@@ -117,13 +117,13 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
       ? (listA as ExplorerRow[])
           .map(
             (m) =>
-              `<option value="${m.cd_mun}" ${m.cd_mun === selMunA ? "selected" : ""}>${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</option>`,
+              `<option value="${escapeHtml(m.cd_mun)}" ${m.cd_mun === selMunA ? "selected" : ""}>${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</option>`,
           )
           .join("")
       : (listA as BrUfSummary[])
           .map(
             (u) =>
-              `<option value="${u.uf}" ${u.uf === selUfA ? "selected" : ""}>${escapeHtml(u.nome)} (${u.uf})</option>`,
+              `<option value="${escapeHtml(u.uf)}" ${u.uf === selUfA ? "selected" : ""}>${escapeHtml(u.nome)} (${escapeHtml(u.uf)})</option>`,
           )
           .join("");
 
@@ -131,13 +131,13 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
       ? (listB as ExplorerRow[])
           .map(
             (m) =>
-              `<option value="${m.cd_mun}" ${m.cd_mun === selMunB ? "selected" : ""}>${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</option>`,
+              `<option value="${escapeHtml(m.cd_mun)}" ${m.cd_mun === selMunB ? "selected" : ""}>${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</option>`,
           )
           .join("")
       : (listB as BrUfSummary[])
           .map(
             (u) =>
-              `<option value="${u.uf}" ${u.uf === selUfB ? "selected" : ""}>${escapeHtml(u.nome)} (${u.uf})</option>`,
+              `<option value="${escapeHtml(u.uf)}" ${u.uf === selUfB ? "selected" : ""}>${escapeHtml(u.nome)} (${escapeHtml(u.uf)})</option>`,
           )
           .join("");
 
@@ -156,7 +156,7 @@ export function renderCompareModal(container: HTMLElement, options: CompareModal
               ${similar
                 .map(
                   (m) =>
-                    `<button type="button" class="compare-similar-chip ${m.cd_mun === selMunB ? "active" : ""}" data-testid="compare-similar-chip" data-cd="${m.cd_mun}">${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</button>`,
+                    `<button type="button" class="compare-similar-chip ${m.cd_mun === selMunB ? "active" : ""}" data-testid="compare-similar-chip" data-cd="${escapeHtml(m.cd_mun)}">${escapeHtml(m.nome)} (${escapeHtml(m.uf ?? "")})</button>`,
                 )
                 .join("")}
             </div>

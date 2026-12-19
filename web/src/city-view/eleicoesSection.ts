@@ -39,11 +39,20 @@ export async function loadTseElections(): Promise<TseElectionsDataset | null> {
   if (cachedDataset) return cachedDataset;
   if (!inflight) {
     inflight = fetch("data/br/eleicoes_tse.json")
-      .then((res) => (res.ok ? (res.json() as Promise<TseElectionsDataset>) : null))
-      .then((data) => {
-        if (data && data.m) {
-          cachedDataset = data;
-          return data;
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: unknown) => {
+        if (
+          typeof data === "object" &&
+          data !== null &&
+          "m" in data &&
+          typeof data.m === "object" &&
+          data.m !== null &&
+          "anos" in data &&
+          typeof data.anos === "object" &&
+          data.anos !== null
+        ) {
+          cachedDataset = data as TseElectionsDataset;
+          return cachedDataset;
         }
         return null;
       })
@@ -67,7 +76,8 @@ export function populateTseElectionsSection(
   h3.textContent = "Eleições · Executivo (TSE)";
   section.appendChild(h3);
 
-  const munData = dataset?.m[cdMun];
+  const munData =
+    dataset && Object.hasOwn(dataset.m, cdMun) ? dataset.m[cdMun] : undefined;
   if (!dataset || !munData) {
     const empty = document.createElement("p");
     empty.className = "city-empty";
